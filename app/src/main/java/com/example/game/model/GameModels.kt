@@ -9,7 +9,7 @@ enum class ScreenMode {
 }
 
 enum class ZoneId(val index: Int, val code: String, val displayName: String, val startX: Float) {
-    Z01(0, "Z01", "Sepultura do Templo", 2.0f),
+    Z01(0, "Z01", "Sepultura do Templo", 5.0f),
     Z02(1, "Z02", "Rua dos Ferreiros", 24.0f),
     Z03(2, "Z03", "Moinho das Águas", 48.0f),
     Z04(3, "Z04", "Santuário do Sino", 71.0f)

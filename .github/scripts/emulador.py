@@ -53,8 +53,8 @@ def dedo(cmd): return threading.Thread(target=lambda: sh(cmd))
 d = dedo("input touchscreen swipe 420 880 640 880 5000"); d.start()
 time.sleep(1.5); foto("05-analogico"); time.sleep(1.5); foto("06-analogico"); d.join()
 # os botões da esquerda, acima do analógico: o toque tem de valer para eles e não para o analógico
-d = dedo("input swipe 266 635 266 635 900"); d.start(); time.sleep(0.6); foto("07-escudo"); d.join()
-sh("input tap 428 646"); foto("07-relampago")
+d = dedo("input swipe 395 635 395 635 900"); d.start(); time.sleep(0.6); foto("07-escudo"); d.join()
+sh("input tap 557 646"); foto("07-relampago")
 ATACAR = "2228 918"
 sh("; ".join([f"input tap {ATACAR}"] * 6)); foto("07-espada")
 sh("input swipe 2228 918 2228 770 250; input swipe 2228 918 2228 770 250"); foto("08-corte-alto")

@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.game.model.DialogueBanner
 import com.example.game.model.HudSnapshot
 import com.example.ui.theme.*
 
@@ -264,32 +265,7 @@ fun KageHudOverlay(
                             }
                         }
                     }
-                    // Brief narrative dialogue strip (UI01 bottom bar style)
-                    AnimatedVisibility(visible = hud.dialogue != null, enter = fadeIn(), exit = fadeOut()) {
-                        hud.dialogue?.let { dlg ->
-                            Surface(
-                                color = KageIndigo.copy(alpha = 0.90f),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.border(1.5.dp, KageCopper, RoundedCornerShape(8.dp))
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = dlg.speaker.uppercase(),
-                                        style = MaterialTheme.typography.labelSmall.copy(color = KageAmber)
-                                    )
-                                    Text(
-                                        text = dlg.text,
-                                        style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText),
-                                        maxLines = if (short) 3 else 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    if (!hud.bossActive) DialogueStrip(hud.dialogue, short)
                 }
             }
         }
@@ -302,6 +278,8 @@ fun KageHudOverlay(
                 .offset(x = (-32).dp), // clear of the sword buttons on narrow phones
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // The Guardian is tall: what is said in that fight goes under the path, off its head and arms
+            if (hud.bossActive) DialogueStrip(hud.dialogue, short, Modifier.widthIn(max = if (short) 236.dp else 330.dp))
             // Interact prompt near R01
             AnimatedVisibility(visible = hud.nearR01, enter = fadeIn(), exit = fadeOut()) {
                 Surface(
@@ -442,6 +420,36 @@ private fun BossHealthPanel(hud: HudSnapshot, modifier: Modifier = Modifier) {
                             )
                         )
                 )
+            }
+        }
+    }
+}
+
+/** Brief narrative dialogue strip (UI01 bottom bar style). */
+@Composable
+private fun DialogueStrip(line: DialogueBanner?, short: Boolean, modifier: Modifier = Modifier) {
+    AnimatedVisibility(visible = line != null, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+        line?.let { dlg ->
+            Surface(
+                color = KageIndigo.copy(alpha = 0.90f),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.border(1.5.dp, KageCopper, RoundedCornerShape(8.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = dlg.speaker.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(color = KageAmber)
+                    )
+                    Text(
+                        text = dlg.text,
+                        style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText),
+                        maxLines = if (short) 3 else 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

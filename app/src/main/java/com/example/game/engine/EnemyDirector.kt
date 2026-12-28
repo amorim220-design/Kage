@@ -28,7 +28,7 @@ object EnemyDirector {
 
         return mutableListOf(
             // Z01 — Sepultura: lone Ash Wanderer to practice 3-hit combo, parry & dash
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z01, 15.5f),
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z01, 18.5f),
 
             // Z02 — Rua dos Ferreiros: 2 E01, then 1 E01 + 1 E02
             spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 27.5f),
