@@ -17,7 +17,7 @@ def teclas(seq, espera):
 
 subprocess.run(["adb", "install", "-r", glob.glob("apk/*.apk")[0]], check=True)
 pkg = re.search(r"package:(\S*kagethunder\S*)", sh("pm list packages")).group(1)
-sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1; settings put secure immersive_mode_confirmations confirmed; logcat -c")
+sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1; settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1; logcat -c")
 print(sh(f"am start -W -n {pkg}/com.example.MainActivity"))
 time.sleep(12)
 foto("01-titulo")
