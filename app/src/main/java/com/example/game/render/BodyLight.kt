@@ -50,12 +50,12 @@ internal class BodyLight {
             val side = (points[i * 2] / half).coerceIn(-1f, 1f)
             val up = (-points[i * 2 + 1] / (tall * ppu)).coerceIn(0f, 1f)
             // The moon is behind the clouds, high on the left
-            val night = 0.50f + 0.30f * up - 0.07f * side
+            val night = 0.60f + 0.22f * up - 0.07f * side
             val w = warm * (0.42f + 0.58f * side * warmSide).coerceAtLeast(0f) * (1.05f - 0.45f * up)
             val b = blue * (0.40f + 0.60f * side * blueSide).coerceAtLeast(0f) * (1f - 0.5f * abs(up - 0.62f))
-            val r = night * 0.90f * (1f - 0.22f * b) + 0.85f * w
-            val g = night * 0.96f + 0.38f * w + 0.20f * b
-            val l = night * 1.05f * (1f - 0.25f * w) + 0.40f * b
+            val r = night * 0.90f * (1f - 0.12f * b) + 0.85f * w
+            val g = night * 0.96f + 0.38f * w + 0.13f * b
+            val l = night * 1.05f * (1f - 0.25f * w) + 0.26f * b
             colors[i] = OPAQUE or (level(r) shl 16) or (level(g) shl 8) or level(l)
         }
     }

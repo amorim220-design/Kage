@@ -457,8 +457,8 @@ private fun DrawScope.drawKage(
     val altitude = (p.y - GameConstants.groundElevationAt(p.x)).coerceAtLeast(0f)
     contactShadow(assets.vfx.soft, sx, groundY, p.x, ppu, 1.15f * (1f - altitude * 0.22f).coerceIn(0.35f, 1f), 0.62f * (1f - altitude * 0.30f).coerceIn(0.25f, 1f))
 
-    // In a fight, a breath of light behind Kage keeps the figure readable on a small screen
-    if (Bodies.fight > 0.02f) softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.15f * Bodies.fight, HALO_KAGE, BlendMode.SrcOver)
+    // A breath of light behind Kage keeps the figure readable on a small screen
+    softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.10f + 0.06f * Bodies.fight, HALO_KAGE, BlendMode.SrcOver)
 
     val pose = kagePose
     if (!pose.setAttack(p.action, p.moveTime, assets)) {
