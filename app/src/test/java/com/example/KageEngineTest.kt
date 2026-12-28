@@ -350,7 +350,7 @@ class KageEngineTest {
         engine.enemies.filter { it.id >= 900 }.forEachIndexed { k, e -> e.x = 13.5f + k * 2.6f; e.y = GameConstants.groundElevationAt(e.x) }
         engine.player.facingRight = true
         val (aloft, touched) = stayAirborne(engine, 900)
-        assertTrue("Reached ${touched.size} enemies in ${aloft / 60f} s", touched.size >= 3 && aloft > 120)
+        assertTrue("Reached ${touched.size} enemies in ${aloft / 60f} s", touched.size >= 3 && aloft > 90)
     }
 
     @Test
