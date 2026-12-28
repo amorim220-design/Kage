@@ -33,6 +33,7 @@ class CombatSounds(context: Context) {
         "garra" to Cue(listOf("garra"), 0.80f, 120, 0.05f),
         "coluna" to Cue(listOf("coluna"), 0.70f, 90, 0.08f),
         "aviso" to Cue(listOf("aviso"), 0.32f, 60, 0.04f),
+        "brasa" to Cue(listOf("acende"), 0.34f, 140, 0.12f),
         "acende" to Cue(listOf("acende"), 0.75f, 500, 0f),
         "trovoada" to Cue(listOf("trovoada0", "trovoada1"), 0.55f, 2500, 0.10f)
     )
