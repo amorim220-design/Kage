@@ -36,6 +36,8 @@ class KageGameEngine {
         private set
     var r01Collected: Boolean = false
     var highBrightness: Boolean = false
+    var difficulty: Difficulty = Difficulty.NORMAL
+        private set
 
     private var dialogueBanner: DialogueBanner? = null
     private var statusToast: String? = null
@@ -63,7 +65,7 @@ class KageGameEngine {
 
     fun resetStage(startZone: ZoneId = ZoneId.Z01, keepTitle: Boolean = false) {
         enemies.clear()
-        enemies.addAll(EnemyDirector.createF01Encounters())
+        enemies.addAll(EnemyDirector.createF01Encounters(difficulty))
         projectiles.clear()
         vfxList.clear()
         clearCombatFeel()
@@ -95,6 +97,7 @@ class KageGameEngine {
 
         screenMode = if (keepTitle) ScreenMode.TITLE else ScreenMode.PLAYING
         if (!keepTitle) {
+            if (difficulty != Difficulty.NORMAL) showToast("MODO ${difficulty.title}", 3f)
             when (startZone) {
                 ZoneId.Z01 -> {
                     playedZ01Beat = true
@@ -109,9 +112,20 @@ class KageGameEngine {
                     showDialogue("Kage", "O moinho das águas... o registro da evacuação deve estar por aqui.", 4.5f)
                 }
                 ZoneId.Z04 -> {
-                    showToast("CHECKPOINT ATIVADO — AVANCE PARA A ARENA DO SINO", 3.5f)
+                    showToast("CHECKPOINT ATIVADO", 3.5f)
                 }
             }
+        }
+    }
+
+    /** Can change at any moment: whoever is standing keeps the same share of life. */
+    fun chooseDifficulty(mode: Difficulty) {
+        if (mode == difficulty) return
+        difficulty = mode
+        for (e in enemies) {
+            val share = e.hp.toFloat() / e.maxHp
+            e.maxHp = mode.lifeOf(EnemyDirector.baseLife(e.type))
+            if (e.hp > 0) e.hp = Math.round(e.maxHp * share).coerceAtLeast(1)
         }
     }
 
@@ -604,6 +618,11 @@ class KageGameEngine {
     }
 
 
+    /** In the hardest mode an enemy whose weapon already flared goes through with the blow, unless a strong cut lands. */
+    fun standsFirm(e: EnemyEntity, strong: Boolean): Boolean =
+        difficulty.standsFirm && !strong && e.type != EnemyType.B01_ASH_GUARDIAN &&
+            e.behavior == EnemyBehavior.TELEGRAPH && e.stateTimer <= EnemyDirector.GLINT
+
     fun damageEnemy(e: EnemyEntity, damage: Int, knockDir: Float, isHeavy: Boolean) {
         if (e.behavior == EnemyBehavior.DEAD) return
         e.hp = (e.hp - damage).coerceAtLeast(0)
@@ -618,7 +637,7 @@ class KageGameEngine {
             if (e.type == EnemyType.B01_ASH_GUARDIAN) {
                 bossArenaLocked = false
                 hitstopTimer = 0.12f
-                projectiles.clear()
+                for (q in projectiles) q.active = false   // its own list may be the one being gone through right now
                 player.invulnTimer = 9f
                 fx.embers(e.x, e.y, 2.8f, 40)
                 fx.cue("final")
@@ -632,7 +651,7 @@ class KageGameEngine {
         }
 
         // Regular enemies get interrupted into hitstun; Boss only flinches if already staggered
-        if (e.type != EnemyType.B01_ASH_GUARDIAN) {
+        if (e.type != EnemyType.B01_ASH_GUARDIAN && !standsFirm(e, isHeavy)) {
             e.behavior = EnemyBehavior.HURT
             e.stateTimer = if (isHeavy) 0.34f else 0.22f
             e.vx = knockDir * if (isHeavy) 5.5f else 3.2f
@@ -745,7 +764,8 @@ class KageGameEngine {
         damage: Int,
         fromPlayer: Boolean,
         life: Float,
-        radius: Float
+        radius: Float,
+        warn: Float = 0f
     ) {
         projectiles.add(
             ProjectileEntity(
@@ -758,12 +778,15 @@ class KageGameEngine {
                 fromPlayer = fromPlayer,
                 life = life,
                 maxLife = life,
-                radius = radius
+                radius = radius,
+                warn = warn
             )
         )
     }
 
     private fun updateProjectiles(dt: Float) {
+        // An arrow sent back is added once the list has been gone through, never in the middle of it
+        var returned: ProjectileEntity? = null
         val iter = projectiles.iterator()
         while (iter.hasNext()) {
             val proj = iter.next()
@@ -779,15 +802,15 @@ class KageGameEngine {
             }
 
             if (proj.kind == ProjectileKind.B01_ASH_PILLAR) {
-                // First 0.70s is ground telegraph; then erupts!
+                // First the ground glows; then it erupts
                 val elapsed = proj.maxLife - proj.life
-                if (elapsed >= 0.72f && elapsed - dt < 0.72f) {
+                if (elapsed >= proj.warn && elapsed - dt < proj.warn) {
                     fx.cue("coluna")
                     fx.embers(proj.x, proj.y, 1.6f, 7)
                     fx.emberSpray(proj.x, proj.y + 0.3f, 1f, 4)
                     fx.emberSpray(proj.x, proj.y + 0.3f, -1f, 4)
                 }
-                if (elapsed in 0.72f..1.18f && !proj.triggered) {
+                if (elapsed in proj.warn..(proj.warn + 0.46f) && !proj.triggered) {
                     if (abs(player.x - proj.x) <= proj.radius && abs(player.y - proj.y) <= 2.4f) {
                         proj.triggered = true
                         applyDamageToPlayer(proj.damage, null, if (player.x >= proj.x) 1f else -1f, parryable = false)
@@ -828,19 +851,17 @@ class KageGameEngine {
                         proj.vx = -proj.vx * 1.35f
                         proj.life = 1.2f
                         proj.hitIds.clear()
-                        projectiles.add(
-                            ProjectileEntity(
-                                id = nextProjectileId++,
-                                kind = ProjectileKind.KAGE_LIGHTNING_WAVE,
-                                x = proj.x,
-                                y = proj.y,
-                                vx = proj.vx,
-                                damage = 18,
-                                fromPlayer = true,
-                                life = 1.0f,
-                                maxLife = 1.0f,
-                                radius = 0.6f
-                            )
+                        returned = ProjectileEntity(
+                            id = nextProjectileId++,
+                            kind = ProjectileKind.KAGE_LIGHTNING_WAVE,
+                            x = proj.x,
+                            y = proj.y,
+                            vx = proj.vx,
+                            damage = 18,
+                            fromPlayer = true,
+                            life = 1.0f,
+                            maxLife = 1.0f,
+                            radius = 0.6f
                         )
                         proj.active = false
                     } else {
@@ -849,6 +870,7 @@ class KageGameEngine {
                 }
             }
         }
+        returned?.let { projectiles.add(it) }
     }
 
     private fun updateZonesAndStory(dt: Float) {
@@ -987,6 +1009,7 @@ class KageGameEngine {
             defeatedCount = defeated,
             totalEnemies = enemies.size,
             highBrightness = highBrightness,
+            difficulty = difficulty,
             screenMode = screenMode
         )
     }

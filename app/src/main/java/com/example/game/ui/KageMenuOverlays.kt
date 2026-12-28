@@ -1,5 +1,6 @@
 package com.example.game.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.assets.KageAssetStore
+import com.example.game.model.Difficulty
 import com.example.game.model.HudSnapshot
 import com.example.game.model.ZoneId
 import com.example.ui.theme.*
@@ -39,10 +41,16 @@ import com.example.ui.theme.*
 fun KageTitleScreen(
     assets: KageAssetStore,
     moveControl: MoveControlSetting,
-    onStartZone: (ZoneId) -> Unit,
+    difficulty: Difficulty,
+    onStartZone: (ZoneId, Difficulty) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showControlsModal by remember { mutableStateOf(false) }
+    var starting by remember { mutableStateOf<ZoneId?>(null) }
+    BackHandler(enabled = starting != null || showControlsModal) {
+        starting = null
+        showControlsModal = false
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         // Real F01-Z04_A Sanctuary Bell backdrop
@@ -118,7 +126,7 @@ fun KageTitleScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Button(
-                        onClick = { onStartZone(ZoneId.Z01) },
+                        onClick = { starting = ZoneId.Z01 },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = KageCopper,
                             contentColor = KageGraphiteDeep
@@ -170,7 +178,7 @@ fun KageTitleScreen(
                         ZoneCard(
                             zone = zone,
                             artwork = assets.zoneArt[zone.index],
-                            onClick = { onStartZone(zone) }
+                            onClick = { starting = zone }
                         )
                     }
                 }
@@ -179,6 +187,9 @@ fun KageTitleScreen(
 
         if (showControlsModal) {
             ControlsHelpModal(moveControl, onDismiss = { showControlsModal = false })
+        }
+        starting?.let { zone ->
+            DifficultyScreen(zone, difficulty, onPick = { onStartZone(zone, it) }, onDismiss = { starting = null })
         }
     }
 }
@@ -227,6 +238,7 @@ private fun ZoneCard(
 fun KagePauseOverlay(
     hud: HudSnapshot,
     moveControl: MoveControlSetting,
+    onDifficulty: (Difficulty) -> Unit,
     onResume: () -> Unit,
     onRestartCheckpoint: () -> Unit,
     onJumpZone: (ZoneId) -> Unit,
@@ -245,16 +257,16 @@ fun KagePauseOverlay(
             color = KageGraphite,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
-                .widthIn(max = 460.dp)
+                .widthIn(max = 540.dp)
                 .fillMaxWidth(0.86f)
                 .border(1.8.dp, KageCopper, RoundedCornerShape(14.dp))
         ) {
             Column(
                 modifier = Modifier
-                    .padding(20.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = stringResource(R.string.paused_title),
@@ -291,6 +303,7 @@ fun KagePauseOverlay(
                 }
 
                 MoveControlPicker(moveControl)
+                DifficultyPicker(hud.difficulty, onDifficulty)
 
                 if (showControls) {
                     ControlsSummaryBox()
@@ -333,6 +346,7 @@ fun KagePauseOverlay(
 fun KageOutcomeOverlay(
     isVictory: Boolean,
     hud: HudSnapshot,
+    onDifficulty: (Difficulty) -> Unit,
     onPrimaryAction: () -> Unit,
     onBackTitle: () -> Unit
 ) {
@@ -347,7 +361,7 @@ fun KageOutcomeOverlay(
             color = KageGraphite,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
-                .widthIn(max = 460.dp)
+                .widthIn(max = 540.dp)
                 .fillMaxWidth(0.86f)
                 .border(2.dp, if (isVictory) KageElectricCyan else KageDangerRed, RoundedCornerShape(14.dp))
         ) {
@@ -370,10 +384,12 @@ fun KageOutcomeOverlay(
                 )
                 if (isVictory) {
                     Text(
-                        text = "Inimigos derrotados: ${hud.defeatedCount}/${hud.totalEnemies}  ·  Registro R01: ${if (hud.r01Collected) "Encontrado" else "Não coletado"}",
+                        text = "Modo: ${hud.difficulty.title.lowercase().replaceFirstChar(Char::uppercase)}  ·  Inimigos derrotados: ${hud.defeatedCount}/${hud.totalEnemies}  ·  Registro R01: ${if (hud.r01Collected) "Encontrado" else "Não coletado"}",
                         style = MaterialTheme.typography.labelSmall.copy(color = KageAmber)
                     )
                 }
+                // After a fall the mode can change at no cost: the stage goes on from the same checkpoint
+                if (!isVictory) DifficultyPicker(hud.difficulty, onDifficulty)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(
                         onClick = onPrimaryAction,

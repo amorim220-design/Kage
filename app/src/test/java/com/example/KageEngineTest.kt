@@ -450,29 +450,70 @@ class KageEngineTest {
             val areaW = w - 32f
             val areaH = h - 24f
             val k = ActionButton.scaleFor(areaH)
-            class Spot(val name: String, val x: Float, val y: Float, val r: Float)
-            val spots = ActionButton.entries.map { Spot(it.name, if (it.left) it.fromSide * k else areaW - it.fromSide * k, it.fromBottom(stick) * k, it.size * k / 2f) }.toMutableList()
+            class Spot(val name: String, val x: Float, val y: Float, val size: Float, val touch: Float)
+            val spots = ActionButton.entries.map { Spot(it.name, if (it.left) it.fromSide * k else areaW - it.fromSide * k, it.fromBottom(stick) * k, it.size * k, it.touch * k) }.toMutableList()
             if (!stick) {
-                val r = ActionButton.ARROW * k / 2f
-                spots.add(Spot("LEFT", r + 4f, r + 4f, r))
-                spots.add(Spot("RIGHT", r * 3f + 24f, r + 4f, r))
+                val t = ActionButton.ARROW_TOUCH * k
+                spots.add(Spot("LEFT", t / 2f, t / 2f, ActionButton.ARROW * k, t))
+                spots.add(Spot("RIGHT", t * 1.5f, t / 2f, ActionButton.ARROW * k, t))
             }
             for ((i, s) in spots.withIndex()) {
-                val reach = s.r + ActionButton.SLACK * k
-                assertTrue("${s.name} off the side at ${w}x$h", s.x - reach > -8f && s.x + reach < areaW + 8f)
-                assertTrue("${s.name} off the bottom at ${w}x$h", s.y - reach > -8f)
-                assertTrue("${s.name} under the top bar at ${w}x$h", s.y + reach < areaH - 48f)
-                assertTrue("${s.name} too small", s.r * 2f >= 39f)
+                val r = s.touch / 2f
+                assertTrue("${s.name} off the side at ${w}x$h", s.x - r > -12f && s.x + r < areaW + 12f)
+                assertTrue("${s.name} off the bottom at ${w}x$h", s.y - r > -12f)
+                assertTrue("${s.name} under the top bar at ${w}x$h", s.y + r < areaH - 48f)
+                assertTrue("${s.name} takes only ${s.touch} dp of finger", s.touch >= 44f)
+                assertTrue("${s.name} is drawn bigger than it answers", s.touch >= s.size + 8f * k)
                 for (o in spots.drop(i + 1)) {
-                    val gap = kotlin.math.hypot(s.x - o.x, s.y - o.y) - s.r - o.r
-                    assertTrue("${s.name} and ${o.name} are $gap apart at ${w}x$h stick=$stick", gap >= 2f * ActionButton.SLACK * k - 0.01f)
+                    val gap = kotlin.math.hypot(s.x - o.x, s.y - o.y) - r - o.touch / 2f
+                    assertTrue("${s.name} and ${o.name} are $gap apart at ${w}x$h stick=$stick", gap >= -0.5f)
                 }
             }
-            if (stick) for (b in ActionButton.entries) {
-                if (b.left) assertTrue("$b inside the stick", b.fromBottom(true) - b.size / 2f - ActionButton.SLACK > ActionButton.stickTop)
-                else assertTrue("$b over the stick at ${w}x$h", areaW - (b.fromSide + b.size / 2f + ActionButton.SLACK) * k > areaW * 0.40f)
-            }
+            // The middle of the screen belongs to the fight
+            for (s in spots) assertTrue("${s.name} in the middle at ${w}x$h", s.x + s.size / 2f < areaW * 0.36f || s.x - s.size / 2f > areaW * 0.66f)
+            if (stick) for (b in ActionButton.entries) if (b.left) assertTrue("$b inside the stick", b.fromBottom(true) - b.touch / 2f > ActionButton.stickTop)
         }
+    }
+
+    @Test
+    fun harderModesOnlyChangeTheEnemies() {
+        val bases = listOf(GameConstants.E01_TELEGRAPH, GameConstants.E02_TELEGRAPH, 0.78f, 0.60f)
+        for (b in bases) {
+            assertEquals(b, Difficulty.NORMAL.warningOf(b), 0f)
+            for (m in Difficulty.entries) assertTrue("$m warns only ${m.warningOf(b)} s", m.warningOf(b) >= 0.30f)
+            assertTrue(Difficulty.HARD.warningOf(b) < b && Difficulty.NIGHTMARE.warningOf(b) < Difficulty.HARD.warningOf(b))
+        }
+        assertEquals(17, Difficulty.NORMAL.damage(17))
+        assertEquals(30, Difficulty.HARD.damage(20))
+        assertEquals(40, Difficulty.NIGHTMARE.damage(20))
+        // Changing it in the middle keeps the wounds the enemies already have
+        val engine = KageGameEngine()
+        val e = engine.enemies.first()
+        e.hp = e.maxHp / 2
+        engine.chooseDifficulty(Difficulty.NIGHTMARE)
+        assertEquals(0.5f, e.hp / e.maxHp.toFloat(), 0.03f)
+        engine.chooseDifficulty(Difficulty.NORMAL)
+        assertEquals(0.5f, e.hp / e.maxHp.toFloat(), 0.03f)
+    }
+
+    @Test
+    fun guardingAnArrowAndFinishingTheGuardianWithTheWaveDoNotBreakTheList() {
+        val engine = arena()
+        val p = engine.player
+        p.action = KageAction.PARRY_GUARD
+        p.actionTimer = GameConstants.PARRY_HOLD_MAX
+        for (k in 0..1) engine.projectiles.add(ProjectileEntity(900 + k, ProjectileKind.E02_ARROW, p.x + 0.3f + k * 0.2f, p.y + 0.9f, -9f, 10, fromPlayer = false, life = 2f, maxLife = 2f))
+        repeat(4) { engine.stepFrame(frame) }
+        assertTrue("No arrow went back", engine.projectiles.any { it.fromPlayer })
+
+        val last = KageGameEngine()
+        last.resetStage(ZoneId.Z04, keepTitle = false)
+        val boss = last.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }
+        boss.hp = 1
+        for (k in 0..2) last.projectiles.add(ProjectileEntity(900 + k, ProjectileKind.KAGE_LIGHTNING_WAVE, boss.x - 0.2f * k, boss.y + 1f, 4f, 50, fromPlayer = true, life = 2f, maxLife = 2f))
+        last.projectiles.add(ProjectileEntity(950, ProjectileKind.B01_SHOCKWAVE, boss.x + 3f, boss.y, 4f, 10, fromPlayer = false, life = 2f, maxLife = 2f))
+        repeat(5) { last.stepFrame(frame) }
+        assertTrue(boss.hp <= 0)
     }
 
     @Test

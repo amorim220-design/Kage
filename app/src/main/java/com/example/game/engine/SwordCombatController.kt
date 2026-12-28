@@ -394,6 +394,7 @@ object SwordCombatController {
         if (boss && e.behavior == EnemyBehavior.STAGGER) damage *= 1.4f
         val airborne = !boss && e.y > GameConstants.groundElevationAt(e.x) + 0.10f
 
+        val firm = engine.standsFirm(e, strong)
         engine.damageEnemy(e, damage.toInt(), push, isHeavy = strong)
         val dead = e.behavior == EnemyBehavior.DEAD
 
@@ -431,7 +432,8 @@ object SwordCombatController {
                 fx.zoom(0.045f)
                 fx.cue("final")
             }
-        } else if (!boss) react(p, move, e, push, lastHit, airborne)
+        } else if (firm) Unit
+        else if (!boss) react(p, move, e, push, lastHit, airborne)
         else if (move.stagger >= 1.0f && lastHit) {
             e.behavior = EnemyBehavior.STAGGER
             e.stateTimer = 1.15f

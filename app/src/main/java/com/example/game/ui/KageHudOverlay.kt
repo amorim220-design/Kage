@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,9 +46,10 @@ import com.example.ui.theme.*
 /**
  * Minimal UI01-faithful HUD:
  * - Top-left: Angled graphite/indigo/copper HP & Energy bars + circular electric medallion
- * - Top-center: Boss B01 bar when arena is active
- * - Top-right: Real measured FPS counter, current zone tag, Brightness boost toggle, Pause button
- * - Bottom-center: UI01 copper-framed dialogue / R01 interact strip
+ * - Top-center: Boss B01 bar when arena is active, the zone tag otherwise
+ * - Top-right: Real measured FPS counter, Brightness boost toggle, Pause button
+ * - Under the top row: combo on the left, notices and dialogue in the middle
+ * - Bottom-center: R01 interact strip
  */
 @Composable
 fun KageHudOverlay(
@@ -63,204 +65,232 @@ fun KageHudOverlay(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        // TOP-LEFT: UI01 Vital Bars + Thunder Medallion
-        Row(
-            modifier = Modifier.align(Alignment.TopStart),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                // Angled HP Bar (Amber/Copper fill over Indigo inside Copper bevel)
-                AngledStatusBar(
-                    fraction = (hud.hp.toFloat() / hud.maxHp).coerceIn(0f, 1f),
-                    fillBrush = Brush.horizontalGradient(listOf(KageCopper, KageAmber)),
-                    widthDp = 178f,
-                    heightDp = 18f,
-                    label = "${hud.hp}/${hud.maxHp}"
-                )
-                // Angled Energy Bar (Electric Cyan fill)
-                AngledStatusBar(
-                    fraction = (hud.energy / hud.maxEnergy).coerceIn(0f, 1f),
-                    fillBrush = Brush.horizontalGradient(listOf(KageIndigoLight, KageElectricCyan)),
-                    widthDp = 154f,
-                    heightDp = 12f,
-                    label = "${hud.energy.toInt()}"
-                )
-            }
-
-            // UI01 Circular Electric Medallion
-            Box(
-                modifier = Modifier.size(46.dp),
-                contentAlignment = Alignment.Center
+        val short = LocalConfiguration.current.screenHeightDp < 400
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // One row for everything on top, so nothing can lie over anything else: vitals, then the Guardian or the zone, then the buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val energyFrac = (hud.energy / hud.maxEnergy).coerceIn(0f, 1f)
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawCircle(color = KageIndigo, radius = size.minDimension * 0.46f)
-                    drawCircle(
-                        color = KageCopper,
-                        radius = size.minDimension * 0.46f,
-                        style = Stroke(width = 2.6.dp.toPx())
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    // Angled HP Bar (Amber/Copper fill over Indigo inside Copper bevel)
+                    AngledStatusBar(
+                        fraction = (hud.hp.toFloat() / hud.maxHp).coerceIn(0f, 1f),
+                        fillBrush = Brush.horizontalGradient(listOf(KageCopper, KageAmber)),
+                        widthDp = 178f,
+                        heightDp = 18f,
+                        label = "${hud.hp}/${hud.maxHp}"
                     )
-                    drawArc(
-                        color = KageElectricCyan,
-                        startAngle = -90f,
-                        sweepAngle = 360f * energyFrac,
-                        useCenter = false,
-                        topLeft = Offset(3.dp.toPx(), 3.dp.toPx()),
-                        size = Size(size.width - 6.dp.toPx(), size.height - 6.dp.toPx()),
-                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                    // Angled Energy Bar (Electric Cyan fill)
+                    AngledStatusBar(
+                        fraction = (hud.energy / hud.maxEnergy).coerceIn(0f, 1f),
+                        fillBrush = Brush.horizontalGradient(listOf(KageIndigoLight, KageElectricCyan)),
+                        widthDp = 154f,
+                        heightDp = 12f,
+                        label = "${hud.energy.toInt()}"
                     )
                 }
-                Icon(
-                    imageVector = Icons.Filled.Bolt,
-                    contentDescription = stringResource(R.string.hud_energy_label),
-                    tint = if (hud.powerReady) KageElectricCyan else KageMutedText,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
 
-            // Combo + Active Katana Technique badge
-            AnimatedVisibility(
-                visible = hud.comboCount >= 2 || hud.lastMoveName.isNotEmpty(),
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Surface(
-                    color = KageIndigo.copy(alpha = 0.88f),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.border(
-                        1.dp,
-                        if (hud.canRiposte) KageAmber else KageElectricCyan,
-                        RoundedCornerShape(6.dp)
-                    )
+                // UI01 Circular Electric Medallion
+                Box(
+                    modifier = Modifier.size(46.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                        if (hud.comboCount >= 2) {
+                    val energyFrac = (hud.energy / hud.maxEnergy).coerceIn(0f, 1f)
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(color = KageIndigo, radius = size.minDimension * 0.46f)
+                        drawCircle(
+                            color = KageCopper,
+                            radius = size.minDimension * 0.46f,
+                            style = Stroke(width = 2.6.dp.toPx())
+                        )
+                        drawArc(
+                            color = KageElectricCyan,
+                            startAngle = -90f,
+                            sweepAngle = 360f * energyFrac,
+                            useCenter = false,
+                            topLeft = Offset(3.dp.toPx(), 3.dp.toPx()),
+                            size = Size(size.width - 6.dp.toPx(), size.height - 6.dp.toPx()),
+                            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Filled.Bolt,
+                        contentDescription = stringResource(R.string.hud_energy_label),
+                        tint = if (hud.powerReady) KageElectricCyan else KageMutedText,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                Box(modifier = Modifier.weight(1f), contentAlignment = if (hud.bossActive) Alignment.Center else Alignment.CenterEnd) {
+                    if (hud.bossActive) BossHealthPanel(hud = hud, modifier = Modifier.widthIn(max = 340.dp))
+                    else if (LocalConfiguration.current.screenWidthDp >= 700) {
+                        Surface(
+                            color = KageGraphite.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.border(1.dp, KageCopper.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+                        ) {
                             Text(
-                                text = stringResource(R.string.hud_combo_format, hud.comboCount),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = KageElectricCyan,
-                                    fontSize = 12.sp
-                                )
-                            )
-                        }
-                        if (hud.lastMoveName.isNotEmpty()) {
-                            Text(
-                                text = hud.lastMoveName,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = KageAmber,
-                                    fontSize = 10.sp
-                                ),
+                                text = "${hud.zone.code} · ${hud.zone.displayName}",
+                                style = MaterialTheme.typography.labelSmall.copy(color = KageAshText),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                                 maxLines = 1
                             )
                         }
                     }
                 }
-            }
-        }
 
-        // TOP-CENTER: Boss B01 Health Bar OR Status Toast
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .widthIn(max = 320.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (hud.bossActive) {
-                BossHealthPanel(hud = hud)
-            }
-            AnimatedVisibility(visible = hud.statusToast != null, enter = fadeIn(), exit = fadeOut()) {
-                hud.statusToast?.let { toast ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Real Measured FPS Badge (mandatory per user request)
+                    val fpsColor = when {
+                        hud.fps >= 50 -> KageElectricCyan
+                        hud.fps >= 30 -> KageAmber
+                        else -> KageDangerRed
+                    }
                     Surface(
-                        color = KageGraphite.copy(alpha = 0.90f),
+                        color = KageGraphiteDeep.copy(alpha = 0.90f),
                         shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.border(1.dp, KageAmber, RoundedCornerShape(6.dp))
+                        modifier = Modifier
+                            .testTag("hud_fps_badge")
+                            .border(1.dp, fpsColor.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
                     ) {
                         Text(
-                            text = toast,
-                            style = MaterialTheme.typography.labelSmall.copy(color = KageAmber),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = stringResource(R.string.hud_fps_format, hud.fps),
+                            style = MaterialTheme.typography.labelSmall.copy(color = fpsColor, fontSize = 11.sp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        )
+                    }
+
+                    // Mobile Readability Brightness Boost Button (48.dp touch target)
+                    IconButton(
+                        onClick = onToggleBrightness,
+                        modifier = Modifier
+                            .testTag("hud_brightness_button")
+                            .clip(CircleShape)
+                            .background(if (hud.highBrightness) KageAmber.copy(alpha = 0.28f) else KageGraphite.copy(alpha = 0.82f))
+                            .border(1.dp, if (hud.highBrightness) KageAmber else KageCopper, CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.WbSunny,
+                            contentDescription = stringResource(R.string.cd_brightness),
+                            tint = if (hud.highBrightness) KageAmber else KageAshText,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    // Pause Button (48.dp touch target)
+                    IconButton(
+                        onClick = onPauseClick,
+                        modifier = Modifier
+                            .testTag("hud_pause_button")
+                            .clip(CircleShape)
+                            .background(KageGraphite.copy(alpha = 0.85f))
+                            .border(1.dp, KageCopper, CircleShape)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Pause,
+                            contentDescription = stringResource(R.string.cd_pause),
+                            tint = KageAshText,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
             }
-        }
 
-        // TOP-RIGHT: Measured FPS, Zone indicator, Brightness Toggle, Pause Button
-        Row(
-            modifier = Modifier.align(Alignment.TopEnd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Zone Pill
-            Surface(
-                color = KageGraphite.copy(alpha = 0.85f),
-                shape = RoundedCornerShape(6.dp),
-                modifier = Modifier.border(1.dp, KageCopper.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
-            ) {
-                Text(
-                    text = "${hud.zone.code} · ${hud.zone.displayName}",
-                    style = MaterialTheme.typography.labelSmall.copy(color = KageAshText),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                    maxLines = 1
-                )
-            }
-
-            // Real Measured FPS Badge (mandatory per user request)
-            val fpsColor = when {
-                hud.fps >= 50 -> KageElectricCyan
-                hud.fps >= 30 -> KageAmber
-                else -> KageDangerRed
-            }
-            Surface(
-                color = KageGraphiteDeep.copy(alpha = 0.90f),
-                shape = RoundedCornerShape(6.dp),
-                modifier = Modifier
-                    .testTag("hud_fps_badge")
-                    .border(1.dp, fpsColor.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
-            ) {
-                Text(
-                    text = stringResource(R.string.hud_fps_format, hud.fps),
-                    style = MaterialTheme.typography.labelSmall.copy(color = fpsColor, fontSize = 11.sp),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                )
-            }
-
-            // Mobile Readability Brightness Boost Button (48.dp touch target)
-            IconButton(
-                onClick = onToggleBrightness,
-                modifier = Modifier
-                    .testTag("hud_brightness_button")
-                    .clip(CircleShape)
-                    .background(if (hud.highBrightness) KageAmber.copy(alpha = 0.28f) else KageGraphite.copy(alpha = 0.82f))
-                    .border(1.dp, if (hud.highBrightness) KageAmber else KageCopper, CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.WbSunny,
-                    contentDescription = stringResource(R.string.cd_brightness),
-                    tint = if (hud.highBrightness) KageAmber else KageAshText,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            // Pause Button (48.dp touch target)
-            IconButton(
-                onClick = onPauseClick,
-                modifier = Modifier
-                    .testTag("hud_pause_button")
-                    .clip(CircleShape)
-                    .background(KageGraphite.copy(alpha = 0.85f))
-                    .border(1.dp, KageCopper, CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Pause,
-                    contentDescription = stringResource(R.string.cd_pause),
-                    tint = KageAshText,
-                    modifier = Modifier.size(22.dp)
-                )
+            // Under it: the combo on the left, what is said and announced in the middle, one below the other
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                Column(modifier = Modifier.widthIn(max = 126.dp)) {
+                    AnimatedVisibility(
+                        visible = hud.comboCount >= 2 || hud.lastMoveName.isNotEmpty(),
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        Surface(
+                            color = KageIndigo.copy(alpha = 0.88f),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.border(
+                                1.dp,
+                                if (hud.canRiposte) KageAmber else KageElectricCyan,
+                                RoundedCornerShape(6.dp)
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                                if (hud.comboCount >= 2) {
+                                    Text(
+                                        text = stringResource(R.string.hud_combo_format, hud.comboCount),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = KageElectricCyan,
+                                            fontSize = 12.sp
+                                        )
+                                    )
+                                }
+                                if (hud.lastMoveName.isNotEmpty()) {
+                                    Text(
+                                        text = hud.lastMoveName,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = KageAmber,
+                                            fontSize = 10.sp
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = if (short) 300.dp else 360.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    AnimatedVisibility(visible = hud.statusToast != null, enter = fadeIn(), exit = fadeOut()) {
+                        hud.statusToast?.let { toast ->
+                            Surface(
+                                color = KageGraphite.copy(alpha = 0.90f),
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier.border(1.dp, KageAmber, RoundedCornerShape(6.dp))
+                            ) {
+                                Text(
+                                    text = toast,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = KageAmber),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    maxLines = 2,
+                                    textAlign = TextAlign.Center,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    // Brief narrative dialogue strip (UI01 bottom bar style)
+                    AnimatedVisibility(visible = hud.dialogue != null, enter = fadeIn(), exit = fadeOut()) {
+                        hud.dialogue?.let { dlg ->
+                            Surface(
+                                color = KageIndigo.copy(alpha = 0.90f),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.border(1.5.dp, KageCopper, RoundedCornerShape(8.dp))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = dlg.speaker.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.copy(color = KageAmber)
+                                    )
+                                    Text(
+                                        text = dlg.text,
+                                        style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText),
+                                        maxLines = if (short) 3 else 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -298,44 +328,6 @@ fun KageHudOverlay(
                             text = "[E] ${stringResource(R.string.btn_interact)}",
                             style = MaterialTheme.typography.labelLarge.copy(color = KageAmber)
                         )
-                    }
-                }
-            }
-        }
-
-        // Dialogue, under the top row: out of the way of both thumbs and of the fight.
-        // On short phones the buttons reach higher, so it is narrower and moves to the left of them.
-        val short = LocalConfiguration.current.screenHeightDp < 400
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(x = if (short) (-60).dp else 0.dp)
-                .padding(top = 62.dp)
-                .widthIn(max = if (short) 300.dp else 360.dp)
-        ) {
-            // Brief narrative dialogue strip (UI01 bottom bar style)
-            AnimatedVisibility(visible = hud.dialogue != null, enter = fadeIn(), exit = fadeOut()) {
-                hud.dialogue?.let { dlg ->
-                    Surface(
-                        color = KageIndigo.copy(alpha = 0.90f),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.border(1.5.dp, KageCopper, RoundedCornerShape(8.dp))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = dlg.speaker.uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(color = KageAmber)
-                            )
-                            Text(
-                                text = dlg.text,
-                                style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText),
-                                maxLines = if (short) 3 else 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
                     }
                 }
             }
@@ -395,12 +387,12 @@ private fun AngledStatusBar(
 }
 
 @Composable
-private fun BossHealthPanel(hud: HudSnapshot) {
+private fun BossHealthPanel(hud: HudSnapshot, modifier: Modifier = Modifier) {
     val hpFrac = (hud.bossHp.toFloat() / hud.bossMaxHp).coerceIn(0f, 1f)
     Surface(
         color = KageGraphiteDeep.copy(alpha = 0.90f),
         shape = RoundedCornerShape(8.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .border(1.5.dp, if (hud.bossPhase == 2) KageVoidViolet else KageCopper, RoundedCornerShape(8.dp))
     ) {
@@ -415,6 +407,10 @@ private fun BossHealthPanel(hud: HudSnapshot) {
             ) {
                 Text(
                     text = stringResource(R.string.boss_b01_name),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = if (hud.bossStaggered) KageAmber else KageAshText,
                         fontSize = 11.sp

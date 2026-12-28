@@ -40,7 +40,7 @@ import com.example.game.model.HudSnapshot
 import com.example.ui.theme.*
 
 /**
- * Large, ergonomic, zero-latency multi-touch controls for mobile landscape play.
+ * Small, see-through, zero-latency multi-touch controls for mobile landscape play.
  * Uses direct pointer down/up events (no click debounce lag) so rapid 3-hit combos,
  * dash cancels, and 140ms perfect parries feel responsive on touch screens.
  */
@@ -72,14 +72,15 @@ fun KageTouchControls(
             // LEFT, WITH THE ARROWS
             Row(
                 modifier = Modifier.align(Alignment.BottomStart),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 TouchActionPad(
                     icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    label = "ESQ",
+                    label = "",
                     cd = stringResource(R.string.cd_move_left),
                     tag = "btn_left",
                     size = (ActionButton.ARROW * scale).dp,
+                    touch = (ActionButton.ARROW_TOUCH * scale).dp,
                     accentColor = KageCopperBright,
                     fillColor = KageGraphite.copy(alpha = 0.72f),
                     onDown = { engine.input.moveLeft = true },
@@ -87,10 +88,11 @@ fun KageTouchControls(
                 )
                 TouchActionPad(
                     icon = Icons.AutoMirrored.Filled.ArrowForward,
-                    label = "DIR",
+                    label = "",
                     cd = stringResource(R.string.cd_move_right),
                     tag = "btn_right",
                     size = (ActionButton.ARROW * scale).dp,
+                    touch = (ActionButton.ARROW_TOUCH * scale).dp,
                     accentColor = KageCopperBright,
                     fillColor = KageGraphite.copy(alpha = 0.72f),
                     onDown = { engine.input.moveRight = true },
@@ -102,9 +104,9 @@ fun KageTouchControls(
         // RIGHT: the sword under the thumb and its arc. LEFT: guard, flask and lightning over the stick or the arrows
         for (button in ActionButton.entries) {
             val size = (button.size * scale).dp
-            val touch = size + (ActionButton.SLACK * 2f).dp
+            val touch = (button.touch * scale).dp
             ActionPad(
-                button, engine, hud, size,
+                button, engine, hud, size, touch,
                 Modifier
                     .align(if (button.left) Alignment.BottomStart else Alignment.BottomEnd)
                     .offset(
@@ -117,14 +119,15 @@ fun KageTouchControls(
 }
 
 @Composable
-private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnapshot, size: Dp, modifier: Modifier) {
+private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnapshot, size: Dp, touch: Dp, modifier: Modifier) {
     when (button) {
         ActionButton.ATTACK -> TouchActionPad(
-            icon = Icons.Filled.Bolt,
+            icon = KatanaIcon,
             label = if (hud.canRiposte) stringResource(R.string.btn_riposte) else stringResource(R.string.btn_attack),
             cd = stringResource(R.string.cd_attack),
             tag = "btn_attack",
             size = size,
+            touch = touch,
             accentColor = if (hud.canRiposte) KageElectricCyan else KageAmber,
             fillColor = if (hud.canRiposte) KageIndigo.copy(alpha = 0.88f) else KageCopper.copy(alpha = 0.54f),
             modifier = modifier,
@@ -138,6 +141,7 @@ private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnap
             cd = stringResource(R.string.cd_jump),
             tag = "btn_jump",
             size = size,
+            touch = touch,
             accentColor = KageAshText,
             fillColor = KageIndigo.copy(alpha = 0.80f),
             modifier = modifier,
@@ -150,6 +154,7 @@ private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnap
             cd = stringResource(R.string.cd_dash),
             tag = "btn_dash",
             size = size,
+            touch = touch,
             accentColor = if (hud.dashReady) KageElectricCyan else KageMutedText,
             fillColor = KageIndigo.copy(alpha = 0.78f),
             modifier = modifier,
@@ -159,7 +164,7 @@ private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnap
         ActionButton.HEAVY -> {
             val strong = hud.canRiposte || hud.isAirborne || hud.canLauncher
             TouchActionPad(
-                icon = Icons.Filled.Bolt,
+                icon = HeavyBladeIcon,
                 label = when {
                     hud.canRiposte -> stringResource(R.string.btn_riposte)
                     hud.isAirborne -> stringResource(R.string.btn_plunge)
@@ -169,6 +174,7 @@ private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnap
                 cd = stringResource(R.string.cd_heavy),
                 tag = "btn_heavy",
                 size = size,
+                touch = touch,
                 accentColor = if (strong) KageElectricCyan else KageCopperBright,
                 fillColor = if (strong) KageIndigo.copy(alpha = 0.86f) else KageGraphite.copy(alpha = 0.82f),
                 modifier = modifier,
@@ -178,10 +184,11 @@ private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnap
         }
         ActionButton.PARRY -> TouchActionPad(
             icon = Icons.Filled.Shield,
-            label = stringResource(R.string.btn_parry),
+            label = "",
             cd = stringResource(R.string.cd_parry),
             tag = "btn_parry",
             size = size,
+            touch = touch,
             accentColor = if (hud.parryReady) KageAmber else KageMutedText,
             fillColor = KageGraphite.copy(alpha = 0.78f),
             modifier = modifier,
@@ -197,6 +204,7 @@ private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnap
             cd = stringResource(R.string.cd_heal),
             tag = "btn_heal",
             size = size,
+            touch = touch,
             accentColor = if (hud.healCharges > 0 && hud.hp < hud.maxHp) KageElectricCyan else KageMutedText,
             fillColor = KageIndigo.copy(alpha = if (hud.healCharges > 0) 0.82f else 0.45f),
             modifier = modifier,
@@ -205,10 +213,11 @@ private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnap
         )
         ActionButton.POWER -> TouchActionPad(
             icon = Icons.Filled.Bolt,
-            label = stringResource(R.string.btn_power),
+            label = "",
             cd = stringResource(R.string.cd_power),
             tag = "btn_power",
             size = size,
+            touch = touch,
             accentColor = if (hud.powerReady) KageElectricCyan else KageMutedText,
             fillColor = if (hud.powerReady) KageIndigo.copy(alpha = 0.85f) else KageGraphite.copy(alpha = 0.55f),
             modifier = modifier,
@@ -225,6 +234,7 @@ private fun TouchActionPad(
     cd: String,
     tag: String,
     size: Dp,
+    touch: Dp,
     accentColor: Color,
     fillColor: Color,
     modifier: Modifier = Modifier,
@@ -233,14 +243,15 @@ private fun TouchActionPad(
     onSlide: ((up: Boolean) -> Unit)? = null
 ) {
     var pressed by remember { mutableStateOf(false) }
-    val bg = if (pressed) accentColor.copy(alpha = 0.45f) else fillColor
+    // Seen through, so the scenery goes on under them; the colour comes up under the finger
+    val bg = if (pressed) accentColor.copy(alpha = 0.40f) else fillColor.copy(alpha = fillColor.alpha * 0.42f)
 
     Box(
         modifier = modifier
-            .size(size + (ActionButton.SLACK * 2f).dp)
+            .size(touch)
             .testTag(tag)
             .semantics { contentDescription = cd }
-            .clip(CircleShape) // only the round shape takes the touch, with a little slack around the drawing
+            .clip(CircleShape) // only the round shape takes the touch, in a wider circle than the drawing
             .pointerInput(tag) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -274,8 +285,8 @@ private fun TouchActionPad(
                 .clip(CircleShape)
                 .background(bg)
                 .border(
-                    width = if (pressed) 2.5.dp else 1.8.dp,
-                    color = if (pressed) KageElectricCyan else accentColor.copy(alpha = 0.90f),
+                    width = if (pressed) 2.dp else 1.2.dp,
+                    color = if (pressed) KageElectricCyan else accentColor.copy(alpha = accentColor.alpha * 0.60f),
                     shape = CircleShape
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -284,13 +295,13 @@ private fun TouchActionPad(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (pressed) Color.White else accentColor,
-                modifier = Modifier.size((size.value * 0.40f).dp)
+                tint = if (pressed) Color.White else accentColor.copy(alpha = accentColor.alpha * 0.92f),
+                modifier = Modifier.size((size.value * if (label.isEmpty()) 0.52f else 0.42f).dp)
             )
-            Text(
+            if (label.isNotEmpty()) Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = KageAshText,
+                    color = KageAshText.copy(alpha = 0.88f),
                     // Fits the button, whatever the font size chosen in Android
                     fontSize = with(LocalDensity.current) {
                         minOf(size.toPx() * 0.15f, size.toPx() * 0.72f / (label.length.coerceAtLeast(1) * 0.62f)).toSp()

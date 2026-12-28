@@ -29,6 +29,12 @@ def toca(texto):
     x0, y0, x1, y1 = map(int, re.search(r'text="' + texto + r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ui).groups())
     sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}")
 
+def comeca(modo, nome=None):
+    """JOGAR abre a escolha de dificuldade; o cartão começa a fase"""
+    toca("JOGAR"); time.sleep(1.5)
+    if nome: foto(nome)
+    toca(modo); time.sleep(1.2)
+
 # controles: escolhe o analógico pela tela de título
 toca("CONTROLES")
 time.sleep(2); foto("02-controles")
@@ -37,23 +43,23 @@ time.sleep(1); foto("03-escolheu")
 sh("input keyevent KEYCODE_BACK"); time.sleep(1)
 if "JOGAR" not in (sh("uiautomator dump /sdcard/ui.xml"), sh("cat /sdcard/ui.xml"))[1]: sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
 sh("input tap 2300 60"); time.sleep(1)
-toca("JOGAR")
-time.sleep(4)
+comeca("DIF", "04-dificuldade"); foto("04-comecou")
+time.sleep(3)
 foto("04-inicio")
 video = threading.Thread(target=lambda: sh("screenrecord --size 1200x540 --time-limit 40 /sdcard/luta.mp4"))
 video.start()
 # polegar esquerdo segura o analógico para a direita; depois toques na espada, com e sem deslizar
 def dedo(cmd): return threading.Thread(target=lambda: sh(cmd))
-d = dedo("input touchscreen swipe 420 760 640 760 5000"); d.start()
+d = dedo("input touchscreen swipe 420 880 640 880 5000"); d.start()
 time.sleep(1.5); foto("05-analogico"); time.sleep(1.5); foto("06-analogico"); d.join()
 # os botões da esquerda, acima do analógico: o toque tem de valer para eles e não para o analógico
-d = dedo("input swipe 424 463 424 463 900"); d.start(); time.sleep(0.6); foto("07-escudo"); d.join()
-sh("input tap 606 508"); foto("07-relampago")
-ATACAR = "2198 889"
+d = dedo("input swipe 266 635 266 635 900"); d.start(); time.sleep(0.6); foto("07-escudo"); d.join()
+sh("input tap 428 646"); foto("07-relampago")
+ATACAR = "2228 918"
 sh("; ".join([f"input tap {ATACAR}"] * 6)); foto("07-espada")
-sh("input swipe 2198 889 2198 740 250; input swipe 2198 889 2198 740 250"); foto("08-corte-alto")
+sh("input swipe 2228 918 2228 770 250; input swipe 2228 918 2228 770 250"); foto("08-corte-alto")
 teclas("PLLLL", 0.08)
-sh("input swipe 2198 889 2198 1030 250"); foto("09-corte-baixo")
+sh("input swipe 2228 918 2228 1050 250"); foto("09-corte-baixo")
 def fotos():
     for k in range(6):
         foto(f"10-luta-{k}"); time.sleep(0.5)
@@ -70,12 +76,25 @@ def abre_com_setas(nome):
     toca("SETAS"); sh("input keyevent KEYCODE_BACK"); time.sleep(1)
     if "JOGAR" not in (sh("uiautomator dump /sdcard/ui.xml"), sh("cat /sdcard/ui.xml"))[1]:
         sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
-    toca("JOGAR"); time.sleep(5); foto(nome)
+    comeca("NORMAL", nome + "-escolha"); time.sleep(4); foto(nome)
 abre_com_setas("13-setas")
+# o ícone na lista de apps e na tela inicial
+sh("input keyevent KEYCODE_HOME; settings put system user_rotation 0"); time.sleep(3)
+sh("input swipe 540 1900 540 500 300"); time.sleep(3)
+for _ in range(6):
+    sh("uiautomator dump /sdcard/ui.xml"); ui = sh("cat /sdcard/ui.xml")
+    m = re.search(r'text="KAGE[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ui)
+    if m: break
+    sh("input swipe 540 1700 540 900 400"); time.sleep(1.5)
+foto("16-lista-de-apps")
+if m:
+    x0, y0, x1, y1 = map(int, m.groups()); sh(f"input draganddrop {(x0 + x1) // 2} {(y0 + y1) // 2} 540 1000 2500"); time.sleep(2)
+sh("input keyevent KEYCODE_HOME"); time.sleep(2); foto("17-tela-inicial")
+sh("settings put system user_rotation 1"); time.sleep(2)
 sh(f"am force-stop {pkg}; wm size 1080x1920; wm density 480"); time.sleep(4)
 sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
-toca("JOGAR"); time.sleep(5); foto("14-tela-pequena")
-sh("input tap 1704 876; input tap 1704 876; input tap 1704 876"); foto("15-tela-pequena-ataque")
+comeca("PESADELO", "14-tela-pequena-escolha"); time.sleep(4); foto("14-tela-pequena")
+sh("input tap 1734 906; input tap 1734 906; input tap 1734 906"); foto("15-tela-pequena-ataque")
 (saida / "gfxinfo.txt").write_text(sh(f"dumpsys gfxinfo {pkg}"))
 (saida / "pid.txt").write_text(sh(f"pidof {pkg}"))
 log = sh("logcat -d")

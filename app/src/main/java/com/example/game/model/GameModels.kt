@@ -228,11 +228,12 @@ data class EnemyEntity(
     var vy: Float = 0f,
     var facingRight: Boolean = false,
     var hp: Int,
-    val maxHp: Int,
+    var maxHp: Int,
     var behavior: EnemyBehavior = EnemyBehavior.IDLE,
     var stateTimer: Float = 0f,
     var animTimer: Float = 0f,
     var attackCooldown: Float = 0.6f,
+    var warnTime: Float = 0.5f,          // how long the warning now running lasts in all
     var hasDealtHit: Boolean = false,
     var hitFlashTimer: Float = 0f,
     var react: HitReact = HitReact.HEAD_BACK,
@@ -275,6 +276,7 @@ data class ProjectileEntity(
     var radius: Float = 0.45f,
     var active: Boolean = true,
     var triggered: Boolean = false,
+    val warn: Float = 0f,                // time of warning before it can hurt
     val hitIds: MutableSet<Int> = mutableSetOf()
 )
 
@@ -334,5 +336,6 @@ data class HudSnapshot(
     val defeatedCount: Int = 0,
     val totalEnemies: Int = 0,
     val highBrightness: Boolean = false,
+    val difficulty: Difficulty = Difficulty.NORMAL,
     val screenMode: ScreenMode = ScreenMode.TITLE
 )

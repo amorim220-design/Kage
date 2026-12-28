@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.example.game.assets.KageAssetStore
 import com.example.game.audio.CombatSounds
 import com.example.game.engine.KageGameEngine
+import com.example.game.model.Difficulty
 import com.example.game.model.HudSnapshot
 import com.example.game.model.ScreenMode
 import com.example.game.render.KageWorldCanvas
@@ -74,7 +75,8 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
         return
     }
 
-    val engine = remember { KageGameEngine() }
+    val difficulty = remember { DifficultySetting(context.applicationContext) }
+    val engine = remember { KageGameEngine().apply { chooseDifficulty(difficulty.mode) } }
     val moveControl = remember { MoveControlSetting(context.applicationContext) }
     val sounds = remember { CombatSounds(context.applicationContext) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
@@ -154,7 +156,10 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                 KageTitleScreen(
                     assets = assets,
                     moveControl = moveControl,
-                    onStartZone = { zone ->
+                    difficulty = difficulty.mode,
+                    onStartZone = { zone, mode ->
+                        difficulty.choose(mode)
+                        engine.chooseDifficulty(mode)
                         engine.resetStage(startZone = zone, keepTitle = false)
                         hud = engine.buildHudSnapshot()
                     }
@@ -189,12 +194,19 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                     KageTouchControls(engine = engine, hud = hud, useStick = moveControl.useStick)
                 }
 
+                val changeDifficulty = { mode: Difficulty ->
+                    difficulty.choose(mode)
+                    engine.chooseDifficulty(mode)
+                    hud = engine.buildHudSnapshot()
+                }
+
                 // Pause / Defeat / Victory overlays
                 when (hud.screenMode) {
                     ScreenMode.PAUSED -> {
                         KagePauseOverlay(
                             hud = hud,
                             moveControl = moveControl,
+                            onDifficulty = changeDifficulty,
                             onResume = {
                                 engine.screenMode = ScreenMode.PLAYING
                                 hud = engine.buildHudSnapshot()
@@ -217,6 +229,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         KageOutcomeOverlay(
                             isVictory = false,
                             hud = hud,
+                            onDifficulty = changeDifficulty,
                             onPrimaryAction = {
                                 engine.respawnAtCheckpoint()
                                 hud = engine.buildHudSnapshot()
@@ -231,6 +244,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         KageOutcomeOverlay(
                             isVictory = true,
                             hud = hud,
+                            onDifficulty = changeDifficulty,
                             onPrimaryAction = {
                                 engine.resetStage(keepTitle = false)
                                 hud = engine.buildHudSnapshot()

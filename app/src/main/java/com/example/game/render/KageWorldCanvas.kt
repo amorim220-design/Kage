@@ -191,6 +191,8 @@ fun KageWorldCanvas(
         drawGhosts(fx, assets, ::toScreenX, ::toScreenY, ppu)
         drawKage(engine.player, engine, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
 
+        SceneLife.grass(this, assets.scene, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
+
         // 7. PROJECTILES & COMBAT VFX
         warnings.draw(this, assets.vfx, ppu, engine.worldTime)
         drawProjectiles(engine.projectiles, assets.vfx, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
@@ -451,17 +453,12 @@ private fun DrawScope.drawKage(
     val feetY = toScreenY(p.y)
     val groundY = toScreenY(GameConstants.groundElevationAt(p.x))
 
-    // Grounded contact shadow (scales subtly with jump height)
+    // Where the feet touch: small and soft, along the slope. The body lays its own shadow besides
     val altitude = (p.y - GameConstants.groundElevationAt(p.x)).coerceAtLeast(0f)
-    val shadowScale = (1f - altitude * 0.22f).coerceIn(0.35f, 1f)
-    drawOval(
-        color = Color.Black.copy(alpha = 0.48f * shadowScale),
-        topLeft = Offset(sx - ppu * 0.52f * shadowScale, groundY - ppu * 0.10f),
-        size = Size(ppu * 1.04f * shadowScale, ppu * 0.22f)
-    )
+    contactShadow(assets.vfx.soft, sx, groundY, p.x, ppu, 1.15f * (1f - altitude * 0.22f).coerceIn(0.35f, 1f), 0.62f * (1f - altitude * 0.30f).coerceIn(0.25f, 1f))
 
-    // Subtle electric rim-halo behind Kage so hero silhouette ALWAYS reads clearly on mobile!
-    softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.30f, HALO_KAGE, BlendMode.SrcOver)
+    // In a fight, a breath of light behind Kage keeps the figure readable on a small screen
+    if (Bodies.fight > 0.02f) softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.15f * Bodies.fight, HALO_KAGE, BlendMode.SrcOver)
 
     val pose = kagePose
     if (!pose.setAttack(p.action, p.moveTime, assets)) {
@@ -505,7 +502,7 @@ private fun DrawScope.drawKage(
         }
     }
 
-    drawBody(body, sx, feetY, ppu, blinkAlpha, if (tint.alpha == 0f) 0 else tint.toArgb(), KAGE_RIM, Bodies.fight)
+    drawBody(body, engine, p.x, GameConstants.KAGE_HEIGHT, sx, feetY, groundY - feetY, ppu, blinkAlpha, if (tint.alpha == 0f) 0 else tint.toArgb(), KAGE_RIM, Bodies.fight)
 
     // Parry active window bright cyan guard arc
     if (p.action == KageAction.PARRY_GUARD) {
@@ -522,6 +519,13 @@ private fun DrawScope.drawKage(
             size = Size(ppu * 1.3f, ppu * 1.3f),
             style = Stroke(width = if (isPerfectWindow) 7f else 4f, cap = StrokeCap.Round)
         )
+    }
+}
+
+private fun DrawScope.contactShadow(soft: ImageBitmap, sx: Float, groundY: Float, x: Float, ppu: Float, width: Float, alpha: Float) {
+    val slope = (GameConstants.groundElevationAt(x - 0.45f) - GameConstants.groundElevationAt(x + 0.45f)) / 0.9f
+    withTransform({ rotate(atan(slope) * 57.2958f, Offset(sx, groundY)) }) {
+        softLight(soft, sx, groundY + 0.02f * ppu, width * ppu, 0.26f * ppu, alpha, CONTACT, BlendMode.SrcOver)
     }
 }
 
@@ -561,8 +565,9 @@ private fun DrawScope.drawGhosts(fx: CombatFx, assets: KageAssetStore, toScreenX
 
 private val GHOST_TINT = ColorFilter.tint(KageElectricCyan, BlendMode.SrcAtop)
 private const val BOSS_HIT_TINT = 0x3DFFFFFF
-private val KAGE_RIM = 0xFF8FE4FF.toInt()
-private val ENEMY_RIM = 0xFFF0A860.toInt()
+private val KAGE_RIM = 0xFFA6CBEA.toInt()
+private val ENEMY_RIM = 0xFFC9B49A.toInt()
+private val CONTACT = lightTint(Color.Black)
 private val WARN_RIM = 0xFFFF5A24.toInt()
 private val HALO_KAGE = lightTint(KageElectricCyan)
 private val HALO_VIOLET = lightTint(KageVoidViolet)
@@ -615,15 +620,11 @@ private fun DrawScope.drawEnemy(
     val feetY = toScreenY(e.y)
 
     val isBoss = e.type == EnemyType.B01_ASH_GUARDIAN
-    val shadowW = if (isBoss) ppu * 2.2f else ppu * 0.95f
+    val shadowW = if (isBoss) 2.9f else 1.15f
     val deadAlpha = if (e.behavior == EnemyBehavior.DEAD) (1f - e.deathTimer / 3.5f).coerceIn(0f, 1f) else 1f
 
-    // Contact shadow
-    drawOval(
-        color = Color.Black.copy(alpha = 0.45f * deadAlpha),
-        topLeft = Offset(sx - shadowW * 0.5f, toScreenY(GameConstants.groundElevationAt(e.x)) - ppu * 0.12f),
-        size = Size(shadowW, ppu * 0.24f)
-    )
+    val groundY = toScreenY(GameConstants.groundElevationAt(e.x))
+    contactShadow(assets.vfx.soft, sx, groundY, e.x, ppu, shadowW, 0.62f * deadAlpha * (1f - (groundY - feetY) / ppu * 0.30f).coerceIn(0.25f, 1f))
 
     // Subtle enemy silhouette backlight so dark enemies stand out cleanly from the village ruins
     val warning = e.behavior == EnemyBehavior.TELEGRAPH
@@ -635,7 +636,7 @@ private fun DrawScope.drawEnemy(
     val haloAlpha = when (halo) {
         HALO_AMBER -> 0.55f
         HALO_WARN -> 0.42f
-        else -> if (isBoss && e.bossPhase == 2) 0.46f else 0.22f
+        else -> if (isBoss && e.bossPhase == 2) 0.34f else 0.10f
     }
     val haloW = ppu * (if (isBoss) 4.2f else 2.4f)
     softLight(assets.vfx.soft, sx, feetY - ppu * (if (isBoss) 1.5f else 0.95f), haloW, haloW, haloAlpha * deadAlpha, halo, BlendMode.SrcOver)
@@ -646,7 +647,7 @@ private fun DrawScope.drawEnemy(
     val shake = if (e.flinch > 0f) sin(worldTime * 160f) * (e.flinch / 0.20f).coerceAtMost(1f) * ppu * (if (isBoss) 0.02f else 0.04f) else 0f
     // Getting ready to strike, the whole edge of the body turns red hot
     val rim = if (warning) WARN_RIM else ENEMY_RIM
-    drawBody(body, sx + shake, feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight)
+    drawBody(body, engine, e.x, if (isBoss) 2.9f else GameConstants.KAGE_HEIGHT, sx + shake, feetY, groundY - feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight)
     warnings.note(e, sx + shake, feetY)
 
     // Floating compact HP bar for non-boss enemies when damaged
@@ -829,9 +830,9 @@ private fun DrawScope.drawProjectiles(
             ProjectileKind.B01_ASH_PILLAR -> {
                 val elapsed = proj.maxLife - proj.life
                 val groundY = toScreenY(proj.y)
-                if (elapsed < 0.72f) {
+                if (elapsed < proj.warn) {
                     // The ground cracks open and glows brighter until it bursts
-                    val q = (elapsed / 0.72f).coerceIn(0f, 1f)
+                    val q = (elapsed / proj.warn).coerceIn(0f, 1f)
                     val beat = 0.80f + 0.20f * sin(worldTime * (16f + 14f * q))
                     val w = ppu * (1.5f + 0.7f * q)
                     softLight(sheets.emberCrack, sx, groundY + ppu * 0.04f, w, w * 0.30f, (0.45f + 0.55f * q) * beat)
@@ -842,7 +843,7 @@ private fun DrawScope.drawProjectiles(
                         drawLine(EMBER_RISE.copy(alpha = q * (1f - t)), Offset(ex, groundY - ppu * 0.9f * t), Offset(ex, groundY - ppu * (0.9f * t + 0.09f)), ppu * 0.035f, StrokeCap.Round, blendMode = BlendMode.Plus)
                     }
                 } else {
-                    val q = ((elapsed - 0.72f) / (proj.maxLife - 0.72f)).coerceIn(0f, 0.999f)
+                    val q = ((elapsed - proj.warn) / (proj.maxLife - proj.warn)).coerceIn(0f, 0.999f)
                     val fw = sheets.ashColumn.width / 6
                     val h = ppu * 3.3f
                     val w = h * fw / sheets.ashColumn.height

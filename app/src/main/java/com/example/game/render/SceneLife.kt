@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -29,16 +30,23 @@ class SceneSheets(
     val clouds: ImageBitmap,
     val farBolt: ImageBitmap,
     val shrine: ImageBitmap,
-    val scroll: ImageBitmap
+    val scroll: ImageBitmap,
+    val grass: ImageBitmap
 )
 
 /** What moves in the village besides the fighters. Everything follows the clock of the world. */
 internal object SceneLife {
-    private class Prop(val x: Float, val depth: Float, val size: Float)
+    class Prop(val x: Float, val depth: Float, val size: Float)
 
     // In the yard between the path and the houses, where the ground dips and lets them show
-    private val fires = listOf(Prop(8.4f, 0.80f, 1.0f), Prop(23.6f, 0.76f, 1.15f), Prop(40.6f, 0.80f, 1.0f), Prop(55.6f, 0.78f, 1.1f))
-    private val lamps = listOf(Prop(2.6f, 0.90f, 1f), Prop(14.6f, 0.92f, 1f), Prop(30.2f, 0.90f, 1f), Prop(47.4f, 0.92f, 1f), Prop(62.6f, 0.90f, 1f), Prop(79.0f, 0.92f, 1f))
+    val fires = listOf(Prop(8.4f, 0.80f, 1.0f), Prop(23.6f, 0.76f, 1.15f), Prop(40.6f, 0.80f, 1.0f), Prop(55.6f, 0.78f, 1.1f))
+    val lamps = listOf(Prop(2.6f, 0.90f, 1f), Prop(14.6f, 0.92f, 1f), Prop(30.2f, 0.90f, 1f), Prop(47.4f, 0.92f, 1f), Prop(62.6f, 0.90f, 1f), Prop(79.0f, 0.92f, 1f))
+
+    /** Where each fire and lamp falls on the path as it is seen now, how far it reaches and its strength. */
+    inline fun eachFire(camX: Float, time: Float, use: (at: Float, reach: Float, power: Float) -> Unit) {
+        for (k in fires.indices) use(camX + (fires[k].x - camX) * fires[k].depth, 3.2f, 0.92f + 0.08f * sin((time + k * 3.7f) * 11.3f))
+        for (p in lamps) use(camX + (p.x - camX) * p.depth, 1.7f, 0.42f)
+    }
 
     /** Fights ask for a calmer sky. Moves slowly, so the change is never seen. */
     private var calm = 1f
@@ -211,21 +219,27 @@ internal object SceneLife {
 
     /** The checkpoint: an old stone lantern that wakes up with a blue flame when Kage goes by. */
     fun shrine(scope: DrawScope, art: SceneSheets, vfx: CombatSheets, x: Float, y: Float, ppu: Float, time: Float, on: Boolean, litAt: Float) = with(scope) {
-        val h = 2.05f * ppu
+        val h = 2.28f * ppu
         val w = h * art.shrine.width / art.shrine.height
         if (x < -3f * ppu || x > size.width + 3f * ppu) return@with
         val age = time - litAt
         val wake = if (!on) 0f else (age / 0.45f).coerceIn(0f, 1f)
         val glow = wake * (0.86f + 0.08f * sin(time * 6.3f) + 0.06f * sin(time * 13.1f))
         val fx = x
-        val fy = y + 0.06f * ppu - h * (1f - 194f / 430f)
-        if (wake > 0f) softLight(vfx.soft, x, fy - 0.1f * ppu, 5.0f * ppu, 4.4f * ppu, 0.62f * glow, BLUE)
-        drawImage(art.shrine, IntOffset.Zero, IntSize(art.shrine.width, art.shrine.height), IntOffset((x - w * 0.5f).toInt(), (y + 0.06f * ppu - h).toInt()), IntSize(w.toInt(), h.toInt()))
+        val top = y + 0.07f * ppu - h * SHRINE_FOOT
+        val fy = top + h * SHRINE_FLAME
+        // Its shadow lies on the path, the way every body's does; the flame takes it away
+        softLight(vfx.soft, x + 0.42f * ppu, y + 0.10f * ppu, 2.5f * ppu, 0.46f * ppu, 0.62f * (1f - 0.75f * wake), DARK, BlendMode.SrcOver)
+        softLight(vfx.soft, x, y + 0.04f * ppu, 1.7f * ppu, 0.34f * ppu, 0.75f, DARK, BlendMode.SrcOver)
+        // On the wall behind, only a breath of light
+        if (wake > 0f) softLight(vfx.soft, x, fy, 3.6f * ppu, 3.0f * ppu, 0.26f * glow, BLUE)
+        drawImage(art.shrine, IntOffset.Zero, IntSize(art.shrine.width, art.shrine.height), IntOffset((x - w * 0.5f).toInt(), top.toInt()), IntSize(w.toInt(), h.toInt()))
         if (wake <= 0f) return@with
         val step = (time * 13f).toInt()
-        softLight(vfx.soft, fx, fy - 0.10f * ppu, 0.95f * ppu, 0.80f * ppu, glow, BLUE)
-        flame(art.fire, fx, fy, 0.40f * ppu * (0.4f + 0.6f * wake), step, false, wake, BLUE_FIRE)
-        softLight(vfx.soft, x, y + 0.02f * ppu, 3.0f * ppu, 0.6f * ppu, 0.60f * glow, BLUE)
+        softLight(vfx.soft, fx, fy - 0.10f * ppu, 0.80f * ppu, 0.72f * ppu, 0.85f * glow, BLUE)
+        flame(art.fire, fx, fy, 0.34f * ppu * (0.4f + 0.6f * wake), step, false, wake, BLUE_FIRE)
+        // Cold light runs over the wet stones around the base
+        softLight(vfx.soft, x, y + 0.16f * ppu, 4.2f * ppu, 0.62f * ppu, 0.42f * glow, BLUE)
         // The flame leaps out as it catches
         if (age < 0.9f) {
             val out = (age / 0.9f)
@@ -238,6 +252,28 @@ internal object SceneLife {
             val t = (time * (0.30f + 0.05f * s) + s * 0.41f) % 1f
             val ex = x + (0.16f * sin(s * 2.4f) + 0.16f * sin(time * 1.4f + s * 2f) * t) * ppu
             drawLine(BLUE_EMBER.copy(alpha = (1f - t) * 0.9f * wake), Offset(ex, fy - (0.5f + 1.1f * t) * ppu), Offset(ex, fy - (0.54f + 1.1f * t) * ppu), 0.026f * ppu, StrokeCap.Round, blendMode = BlendMode.Plus)
+        }
+    }
+
+    /** Grass along the edge of the path, in front of the fighters, so their feet walk through it. */
+    fun grass(scope: DrawScope, art: SceneSheets, camX: Float, ppu: Float, time: Float, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float) = with(scope) {
+        val half = size.width * 0.5f / ppu + 1f
+        val cell = art.grass.width / TUFTS
+        for (i in floor((camX - half) / TUFT_STEP).toInt()..floor((camX + half) / TUFT_STEP).toInt()) {
+            val r = sin(i * 12.9898f) * 43758.547f
+            val pick = r - floor(r)
+            val wx = (i + 0.15f + 0.7f * pick) * TUFT_STEP
+            if (wx < 0f || !GameConstants.grassAt(wx)) continue
+            val w = (0.80f + 0.45f * pick) * ppu
+            val h = w * art.grass.height / cell
+            val x = toScreenX(wx)
+            val y = toScreenY(GameConstants.groundElevationAt(wx)) + 0.13f * ppu
+            withTransform({
+                // The wind leans it from the root
+                transform(Matrix().apply { this[1, 0] = 0.07f * sin(time * 1.3f + wx) + 0.03f * sin(time * 3.1f + wx * 2f); this[3, 0] = -this[1, 0] * y })
+            }) {
+                drawImage(art.grass, IntOffset((i.mod(TUFTS)) * cell, 0), IntSize(cell, art.grass.height), IntOffset((x - w * 0.5f).toInt(), (y - h).toInt()), IntSize(w.toInt(), h.toInt()))
+            }
         }
     }
 
@@ -263,6 +299,11 @@ internal object SceneLife {
     }
 
     private const val FRAMES = 16
+    private const val TUFTS = 4
+    private const val TUFT_STEP = 0.95f
+    private const val SHRINE_FLAME = 110f / 301f              // in the drawing: the bottom of the window
+    private const val SHRINE_FOOT = 270f / 301f               // and where the stone meets the ground
+    private val DARK = lightTint(Color.Black)
     private val EMBER = Color(0xFFFF9A3C)
     private val BLUE_EMBER = Color(0xFF7FD8FF)
     private val LEAF = Color(0xB0202A26)

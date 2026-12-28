@@ -162,6 +162,13 @@ object GameConstants {
         return (0.465f - effectiveNormY) * 9.0f
     }
 
+    /** Whether the drawing of the path has earth and weeds at this place, and not steps, slabs or the bridge. */
+    fun grassAt(worldX: Float): Boolean {
+        val tile = (worldX / L04_TILE_WIDTH).coerceAtLeast(0f)
+        val f = (tile - tile.toInt()).let { if (tile.toInt() % 2 == 1) 1f - it else it }
+        return f < 0.20f || f in 0.44f..0.57f || f in 0.745f..0.77f || f > 0.87f
+    }
+
     fun sampleL04NormY(worldX: Float): Float {
         val tileFloat = (worldX / L04_TILE_WIDTH).coerceAtLeast(0f)
         val tileIndex = tileFloat.toInt()

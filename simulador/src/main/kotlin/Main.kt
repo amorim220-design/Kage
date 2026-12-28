@@ -19,13 +19,15 @@ import java.io.File
 
 /**
  * --fita=0.3:ATAQUE,0.5:+DIREITA,1.2:-DIREITA --zona=0 --x=24 --tempo=5 --tela=1600x720
- * --alvos=3 (põe lâminas paradas perto) --vida=200 --custo --chefe=390 (vida do Guardião) --video=saida/a.mp4 --fotos=0.5,1.2 --pasta=saida --diario
+ * --alvos=3 (põe lâminas paradas perto) --vida=200 --custo --chefe=390 (vida do Guardião) --modo=0..2 --video=saida/a.mp4 --fotos=0.5,1.2 --pasta=saida --diario
  */
 fun main(args: Array<String>) {
     val a = args.associate { val p = it.removePrefix("--").split("=", limit = 2); p[0] to (p.getOrNull(1) ?: "1") }
+    a["campanha"]?.let { campanha(it.toInt()); return }
     val (w, h) = (a["tela"] ?: "1600x720").split("x").map { it.toInt() }
     val e = KageGameEngine()
     e.viewportWorldWidth = 7.6f * w / h
+    a["modo"]?.let { e.chooseDifficulty(Difficulty.entries[it.toInt()]) }
     e.resetStage(ZoneId.entries[a["zona"]?.toInt() ?: 0], keepTitle = false)
     a["x"]?.let { e.player.x = it.toFloat(); e.player.y = GameConstants.groundElevationAt(e.player.x); e.cameraX = e.player.x + 2f }
     a["chefe"]?.let { v -> e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }.hp = v.toInt() }

@@ -66,7 +66,7 @@ internal class EnemyWarnings {
         spots[k] = sx + eye.x; spots[k + 1] = feetY + eye.y
         spots[k + 2] = sx + hilt.x; spots[k + 3] = feetY + hilt.y
         spots[k + 4] = sx + tip.x; spots[k + 5] = feetY + tip.y
-        spots[k + 6] = 1f - (e.stateTimer / EnemyDirector.warningTime(e)).coerceIn(0f, 1f)
+        spots[k + 6] = 1f - (e.stateTimer / e.warnTime).coerceIn(0f, 1f)
         spots[k + 7] = 1f - (e.stateTimer / EnemyDirector.GLINT).coerceIn(0f, 1f)
         spots[k + 8] = if (e.type == EnemyType.B01_ASH_GUARDIAN) 1.8f else 1f
         spots[k + 9] = if (e.type == EnemyType.E02_PAPER_WATCHER) (if (e.facingRight) 1f else -1f) else 0f

@@ -37,6 +37,22 @@ object MeshCanvas {
         canvas.nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, points, 0, null, 0, body)
     }
 
+    private val shades = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = PorterDuffColorFilter(android.graphics.Color.BLACK, PorterDuff.Mode.SRC_IN) }
+    private val grades = HashMap<Long, ColorMatrixColorFilter>()
+
+    /** A body under the light of the scene: [colors] is the light on each corner of the grid, [tint] an ARGB laid over it. */
+    fun lit(canvas: Canvas, image: ImageBitmap, cols: Int, rows: Int, points: FloatArray, colors: IntArray, alpha: Float, tint: Int, lift: Float) {
+        body.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
+        val step = (lift * 5f).toInt().coerceIn(0, 5)
+        body.colorFilter = grades.getOrPut((tint.toLong() shl 3) or step.toLong()) { ColorMatrixColorFilter(grade(tint, step / 5f)) }
+        canvas.nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, points, 0, colors, 0, body)
+    }
+
+    /** The outline of a drawing in black, as dark as the alpha of each corner. */
+    fun shade(canvas: Canvas, image: ImageBitmap, cols: Int, rows: Int, points: FloatArray, colors: IntArray) {
+        canvas.nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, points, 0, colors, 0, shades)
+    }
+
     fun light(canvas: Canvas, image: ImageBitmap, cols: Int, rows: Int, points: FloatArray, alpha: Float) {
         light.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
         canvas.nativeCanvas.drawBitmapMesh(image.asAndroidBitmap(), cols, rows, points, 0, null, 0, light)

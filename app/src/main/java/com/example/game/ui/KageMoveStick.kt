@@ -118,14 +118,18 @@ fun KageMoveStick(engine: KageGameEngine, modifier: Modifier = Modifier) {
     ) {
         val radius = STICK_RADIUS.toPx()
         val held = base != Offset.Unspecified
-        // At rest it only hints where the thumb goes
-        val center = if (held) base else Offset(radius + 14.dp.toPx(), size.height - radius - 8.dp.toPx())
-        val alpha = if (held) 1f else 0.55f
-        drawCircle(KageGraphite.copy(alpha = 0.42f * alpha), radius, center)
-        drawCircle(KageCopperBright.copy(alpha = 0.75f * alpha), radius, center, style = Stroke(1.8.dp.toPx()))
-        drawCircle(KageIndigo.copy(alpha = 0.85f * alpha), radius * 0.44f, center + knob)
-        drawCircle((if (held) KageElectricCyan else KageCopperBright).copy(alpha = 0.9f * alpha), radius * 0.44f, center + knob, style = Stroke(2.dp.toPx()))
+        // At rest, only a thin ring hints where the thumb goes
+        val center = if (held) base else Offset(radius + 8.dp.toPx(), size.height - radius - 4.dp.toPx())
+        if (!held) {
+            drawCircle(KageAshText.copy(alpha = 0.20f), radius * 0.86f, center, style = Stroke(1.2.dp.toPx()))
+            drawCircle(KageAshText.copy(alpha = 0.16f), radius * 0.34f, center)
+            return@Canvas
+        }
+        drawCircle(KageGraphite.copy(alpha = 0.26f), radius, center)
+        drawCircle(KageCopperBright.copy(alpha = 0.50f), radius, center, style = Stroke(1.4.dp.toPx()))
+        drawCircle(KageIndigo.copy(alpha = 0.55f), radius * 0.42f, center + knob)
+        drawCircle(KageElectricCyan.copy(alpha = 0.70f), radius * 0.42f, center + knob, style = Stroke(1.6.dp.toPx()))
     }
 }
 
-private val STICK_RADIUS = 54.dp
+private val STICK_RADIUS = 48.dp

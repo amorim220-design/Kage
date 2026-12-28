@@ -14,7 +14,7 @@
     <string name="zone_02_name">Z02 · Rua dos Ferreiros</string>
     <string name="zone_03_name">Z03 · Moinho das Águas</string>
     <string name="zone_04_name">Z04 · Santuário do Sino</string>
-    <string name="boss_b01_name">B01 · GUARDIÃO DE CINZAS</string>
+    <string name="boss_b01_name">GUARDIÃO DE CINZAS</string>
     <string name="boss_phase_2">ETAPA II — CINZAS EM BRASA</string>
     <string name="hud_hp_label">VIDA</string>
     <string name="hud_energy_label">TROVÃO</string>
@@ -54,4 +54,6 @@
     <string name="cd_pause">Pausar jogo</string>
     <string name="cd_brightness">Alternar brilho do cenário</string>
     <string name="cd_close">Fechar</string>
+    <string name="difficulty_title">ESCOLHA A DIFICULDADE</string>
+    <string name="difficulty_last">última escolha</string>
 </resources>

@@ -242,31 +242,50 @@ internal fun lastBodySpot(u: Float, v: Float): Offset {
     return Offset(mix(0), mix(1))
 }
 
+private val light = BodyLight()
+
 /**
- * @param rim   colour of the light on the edge of the body, so it stands out from the dark street
- * @param fight 0 to 1, how much of that light is on
+ * A body under the light of the street, with its shadow on the path.
+ * @param at    its place in the world, for the lights near it
+ * @param tall  its height standing, in world units
+ * @param drop  how far under its feet the ground is, in pixels
+ * @param rim   colour of the light that catches its edge from above
+ * @param fight 0 to 1, how much it is brought out of the dark; over 1 the whole edge burns, as a warning
  */
-internal fun DrawScope.drawBody(body: BodyMotion, sx: Float, feetY: Float, ppu: Float, alpha: Float, tint: Int, rim: Int, fight: Float) {
+internal fun DrawScope.drawBody(
+    body: BodyMotion, engine: KageGameEngine, at: Float, tall: Float, sx: Float, feetY: Float, drop: Float, ppu: Float,
+    alpha: Float, tint: Int, rim: Int, fight: Float
+) {
     val image = body.sprite ?: return
     body.mesh(points, ppu)
+    light.look(engine, at)
+    light.shade(points, ppu, tall)
+    val slope = (GameConstants.groundElevationAt(at - 0.45f) - GameConstants.groundElevationAt(at + 0.45f)) / 0.9f
+    light.fall(points, ppu, tall, drop, slope, body.angle, body.pivot, 0.62f * alpha)
+    val canvas = drawContext.canvas
+    canvas.save()
+    canvas.translate(sx, feetY)
+    MeshCanvas.shade(canvas, image, BodyMotion.COLS, BodyMotion.ROWS, light.shadow, light.shadowColors)
+    canvas.restore()
     withTransform({
         translate(sx, feetY)
         val a = body.angle
         if (abs(a) > 0.05f) rotate(a, Offset(0f, -body.pivot * ppu))
     }) {
-        val canvas = drawContext.canvas
+        val c = drawContext.canvas
+        val burning = fight > 1f
         if (fight > 0.05f && alpha > 0.3f) {
-            // The same body in one colour, a hair to each side and up: what sticks out is the edge
-            val w = ppu * 0.012f
-            for (side in 0..2) {
-                val dx = if (side == 0) -w else if (side == 1) w else 0f
-                val dy = if (side == 2) -w * 1.2f else 0f
-                canvas.save()
-                canvas.translate(dx, dy)
-                MeshCanvas.body(canvas, image, BodyMotion.COLS, BodyMotion.ROWS, points, alpha * fight * 0.75f, rim, 0f)
-                canvas.restore()
+            // The same body in one colour, a hair up: what sticks out is the edge that the light catches
+            val w = ppu * if (burning) 0.012f else 0.008f
+            for (side in 0..(if (burning) 2 else 0)) {
+                val dx = if (side == 0) (if (burning) -w else -w * 0.6f) else if (side == 1) w else 0f
+                val dy = if (side == 1 || (burning && side == 0)) 0f else -w * 1.2f
+                c.save()
+                c.translate(dx, dy)
+                MeshCanvas.body(c, image, BodyMotion.COLS, BodyMotion.ROWS, points, alpha * fight * (if (burning) 0.75f else 0.54f), rim, 0f)
+                c.restore()
             }
         }
-        MeshCanvas.body(canvas, image, BodyMotion.COLS, BodyMotion.ROWS, points, alpha, tint, fight)
+        MeshCanvas.lit(c, image, BodyMotion.COLS, BodyMotion.ROWS, points, light.colors, alpha, tint, fight.coerceAtMost(1f))
     }
 }

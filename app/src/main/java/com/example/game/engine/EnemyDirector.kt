@@ -10,14 +10,10 @@ import kotlin.math.sign
  */
 object EnemyDirector {
 
-    fun createF01Encounters(): MutableList<EnemyEntity> {
+    fun createF01Encounters(mode: Difficulty = Difficulty.NORMAL): MutableList<EnemyEntity> {
         var nextId = 100
         fun spawn(type: EnemyType, zone: ZoneId, x: Float): EnemyEntity {
-            val hp = when (type) {
-                EnemyType.E01_ASH_WANDERER -> GameConstants.E01_MAX_HP
-                EnemyType.E02_PAPER_WATCHER -> GameConstants.E02_MAX_HP
-                EnemyType.B01_ASH_GUARDIAN -> GameConstants.B01_MAX_HP
-            }
+            val hp = mode.lifeOf(baseLife(type))
             return EnemyEntity(
                 id = nextId++,
                 type = type,
@@ -48,6 +44,12 @@ object EnemyDirector {
             // Z04 — Santuário do Sino: Boss B01 Guardião de Cinzas
             spawn(EnemyType.B01_ASH_GUARDIAN, ZoneId.Z04, 89.5f)
         )
+    }
+
+    fun baseLife(type: EnemyType): Int = when (type) {
+        EnemyType.E01_ASH_WANDERER -> GameConstants.E01_MAX_HP
+        EnemyType.E02_PAPER_WATCHER -> GameConstants.E02_MAX_HP
+        EnemyType.B01_ASH_GUARDIAN -> GameConstants.B01_MAX_HP
     }
 
     fun updateEnemies(
@@ -174,8 +176,8 @@ object EnemyDirector {
         }
     }
 
-    /** How long the warning of the coming attack lasts in all. */
-    fun warningTime(e: EnemyEntity): Float = when (e.type) {
+    /** How long the warning of the coming attack lasts in all, before the chosen difficulty shortens it. */
+    private fun warningTime(e: EnemyEntity): Float = when (e.type) {
         EnemyType.E01_ASH_WANDERER -> GameConstants.E01_TELEGRAPH
         EnemyType.E02_PAPER_WATCHER -> GameConstants.E02_TELEGRAPH
         EnemyType.B01_ASH_GUARDIAN -> when (e.bossAttackKind) {
@@ -187,6 +189,16 @@ object EnemyDirector {
 
     /** The weapon flares this long before the blow leaves: the moment to parry. */
     const val GLINT = 0.20f
+
+    private const val PILLAR_WARNING = 0.72f       // the ground glows this long before a pillar bursts
+    private const val PILLAR_WARNING_OFF = 0.73f   // and the pillar itself lasts this long
+
+    private fun warn(e: EnemyEntity, engine: KageGameEngine) {
+        e.behavior = EnemyBehavior.TELEGRAPH
+        e.warnTime = engine.difficulty.warningOf(warningTime(e))
+        e.stateTimer = e.warnTime
+        e.hasDealtHit = false
+    }
 
     private fun glint(e: EnemyEntity, dt: Float, engine: KageGameEngine) {
         if (e.stateTimer <= GLINT && e.stateTimer + dt > GLINT) engine.fx.cue("aviso")
@@ -214,6 +226,7 @@ object EnemyDirector {
         engine: KageGameEngine
     ): Int {
         var attackers = activeAttackers
+        val mode = engine.difficulty
         when (e.behavior) {
             EnemyBehavior.IDLE -> {
                 if (dist < 11.5f && onScreen) {
@@ -224,14 +237,12 @@ object EnemyDirector {
                 e.facingRight = dx >= 0f
                 if (dist > 14f) {
                     e.behavior = EnemyBehavior.IDLE
-                } else if (dist <= 1.95f && e.attackCooldown <= 0f && attackers < 2 && onScreen) {
-                    e.behavior = EnemyBehavior.TELEGRAPH
-                    e.stateTimer = GameConstants.E01_TELEGRAPH
-                    e.hasDealtHit = false
+                } else if (dist <= 1.95f && e.attackCooldown <= 0f && attackers < mode.attackersAtOnce && onScreen) {
+                    warn(e, engine)
                     attackers++
                 } else if (dist > 1.55f) {
                     val dir = if (dx >= 0f) 1f else -1f
-                    e.x = (e.x + dir * GameConstants.E01_SPEED * dt)
+                    e.x = (e.x + dir * mode.speed(GameConstants.E01_SPEED) * dt)
                         .coerceIn(GameConstants.WORLD_MIN_X, GameConstants.WORLD_MAX_X)
                 }
             }
@@ -258,7 +269,7 @@ object EnemyDirector {
                     if (abs(engine.player.x - strikeX) <= 1.25f && abs(engine.player.y - e.y) <= 1.35f) {
                         e.hasDealtHit = true
                         engine.applyDamageToPlayer(
-                            damage = GameConstants.E01_DAMAGE,
+                            damage = mode.damage(GameConstants.E01_DAMAGE),
                             attacker = e,
                             knockDir = lungeDir,
                             parryable = true
@@ -267,8 +278,8 @@ object EnemyDirector {
                 }
                 if (e.stateTimer <= 0f) {
                     e.behavior = EnemyBehavior.RECOVER
-                    e.stateTimer = GameConstants.E01_RECOVER
-                    e.attackCooldown = 0.85f
+                    e.stateTimer = mode.pause(GameConstants.E01_RECOVER)
+                    e.attackCooldown = mode.pause(0.85f)
                 }
             }
             EnemyBehavior.RECOVER -> {
@@ -292,6 +303,7 @@ object EnemyDirector {
         engine: KageGameEngine
     ): Int {
         var attackers = activeAttackers
+        val mode = engine.difficulty
         when (e.behavior) {
             EnemyBehavior.IDLE -> {
                 if (dist < 13.5f && onScreen) {
@@ -307,16 +319,14 @@ object EnemyDirector {
                 if (dist < 3.4f && e.attackCooldown > 0.2f) {
                     // Step back slightly to keep archer spacing
                     val awayDir = if (dx >= 0f) -1f else 1f
-                    e.x = (e.x + awayDir * GameConstants.E02_SPEED * dt)
+                    e.x = (e.x + awayDir * mode.speed(GameConstants.E02_SPEED) * dt)
                         .coerceIn(GameConstants.WORLD_MIN_X + 1f, GameConstants.WORLD_MAX_X - 1f)
                 } else if (dist > 9.5f) {
                     val dir = if (dx >= 0f) 1f else -1f
-                    e.x = (e.x + dir * GameConstants.E02_SPEED * dt)
+                    e.x = (e.x + dir * mode.speed(GameConstants.E02_SPEED) * dt)
                         .coerceIn(GameConstants.WORLD_MIN_X, GameConstants.WORLD_MAX_X)
-                } else if (e.attackCooldown <= 0f && attackers < 2) {
-                    e.behavior = EnemyBehavior.TELEGRAPH
-                    e.stateTimer = GameConstants.E02_TELEGRAPH
-                    e.hasDealtHit = false
+                } else if (e.attackCooldown <= 0f && attackers < mode.attackersAtOnce) {
+                    warn(e, engine)
                     attackers++
                 }
             }
@@ -335,8 +345,8 @@ object EnemyDirector {
                         kind = ProjectileKind.E02_ARROW,
                         x = e.x + dir * 0.9f,
                         y = e.y + 1.12f,
-                        vx = dir * GameConstants.E02_ARROW_SPEED,
-                        damage = GameConstants.E02_DAMAGE,
+                        vx = dir * mode.speed(GameConstants.E02_ARROW_SPEED),
+                        damage = mode.damage(GameConstants.E02_DAMAGE),
                         fromPlayer = false,
                         life = 1.6f,
                         radius = 0.42f
@@ -347,8 +357,8 @@ object EnemyDirector {
                 e.stateTimer -= dt
                 if (e.stateTimer <= 0f) {
                     e.behavior = EnemyBehavior.RECOVER
-                    e.stateTimer = GameConstants.E02_RECOVER
-                    e.attackCooldown = 1.25f
+                    e.stateTimer = mode.pause(GameConstants.E02_RECOVER)
+                    e.attackCooldown = mode.pause(1.25f)
                 }
             }
             EnemyBehavior.RECOVER -> {
@@ -369,8 +379,9 @@ object EnemyDirector {
         dist: Float,
         engine: KageGameEngine
     ) {
-        // Trigger Phase 2 at 50% HP (175 HP)
-        if (e.bossPhase == 1 && e.hp <= GameConstants.B01_PHASE2_THRESHOLD) {
+        val mode = engine.difficulty
+        // Trigger Phase 2 at 50% HP
+        if (e.bossPhase == 1 && e.hp <= e.maxHp / 2) {
             e.bossPhase = 2
             e.behavior = EnemyBehavior.RECOVER
             e.stateTimer = 0.85f
@@ -398,12 +409,10 @@ object EnemyDirector {
                         else -> BossAttackKind.SWIPE
                     }
                     e.bossAttackKind = nextKind
-                    e.behavior = EnemyBehavior.TELEGRAPH
-                    e.stateTimer = warningTime(e)
-                    e.hasDealtHit = false
+                    warn(e, engine)
                 } else if (dist > 2.1f) {
                     val dir = sign(dx)
-                    val speed = if (e.bossPhase == 2) GameConstants.B01_SPEED * 1.18f else GameConstants.B01_SPEED
+                    val speed = mode.speed(if (e.bossPhase == 2) GameConstants.B01_SPEED * 1.18f else GameConstants.B01_SPEED)
                     e.x = (e.x + dir * speed * dt).coerceIn(minX, maxX)
                 }
             }
@@ -435,7 +444,7 @@ object EnemyDirector {
                             poundGround(e.x + dir * 1.5f, engine, 1f)
                             // Direct slam hitbox
                             if (abs(engine.player.x - (e.x + dir * 1.6f)) <= 1.95f && abs(engine.player.y - e.y) <= 1.4f) {
-                                engine.applyDamageToPlayer(GameConstants.B01_SLAM_DAMAGE, e, dir, parryable = true)
+                                engine.applyDamageToPlayer(mode.damage(GameConstants.B01_SLAM_DAMAGE), e, dir, parryable = true)
                             }
                             // Jumpable ground shockwave toward Kage
                             engine.spawnProjectile(
@@ -443,7 +452,7 @@ object EnemyDirector {
                                 x = e.x + dir * 1.4f,
                                 y = e.y + 0.35f,
                                 vx = dir * 8.2f,
-                                damage = GameConstants.B01_WAVE_DAMAGE,
+                                damage = mode.damage(GameConstants.B01_WAVE_DAMAGE),
                                 fromPlayer = false,
                                 life = 1.65f,
                                 radius = 0.58f
@@ -453,7 +462,7 @@ object EnemyDirector {
                             e.x = (e.x + dir * 0.9f).coerceIn(minX, maxX)
                             engine.fx.emberSpray(e.x + dir * 1.6f, e.y + 1.3f, dir, 10)
                             if (abs(engine.player.x - (e.x + dir * 1.75f)) <= 2.1f && abs(engine.player.y - e.y) <= 1.55f) {
-                                engine.applyDamageToPlayer(GameConstants.B01_SWIPE_DAMAGE, e, dir, parryable = true)
+                                engine.applyDamageToPlayer(mode.damage(GameConstants.B01_SWIPE_DAMAGE), e, dir, parryable = true)
                             }
                         }
                         BossAttackKind.ASH_LINES -> {
@@ -468,10 +477,11 @@ object EnemyDirector {
                                     x = px,
                                     y = GameConstants.groundElevationAt(px),
                                     vx = 0f,
-                                    damage = GameConstants.B01_ASH_LINE_DAMAGE,
+                                    damage = mode.damage(GameConstants.B01_ASH_LINE_DAMAGE),
                                     fromPlayer = false,
-                                    life = 1.45f,
-                                    radius = 0.85f
+                                    life = PILLAR_WARNING_OFF + mode.warningOf(PILLAR_WARNING),
+                                    radius = 0.85f,
+                                    warn = mode.warningOf(PILLAR_WARNING)
                                 )
                             }
                         }
@@ -483,8 +493,8 @@ object EnemyDirector {
                     // After every 2nd attack, expose glowing cracked core (KAGE_01 punish window!)
                     if (e.bossComboCounter % 2 == 0) {
                         e.behavior = EnemyBehavior.STAGGER
-                        e.stateTimer = GameConstants.B01_STAGGER_DURATION
-                        e.attackCooldown = 1.1f
+                        e.stateTimer = mode.opening(GameConstants.B01_STAGGER_DURATION)
+                        e.attackCooldown = mode.pause(1.1f)
                         engine.spawnVfx(
                             VfxKind.FLOAT_TEXT,
                             e.x,
@@ -496,8 +506,8 @@ object EnemyDirector {
                         )
                     } else {
                         e.behavior = EnemyBehavior.RECOVER
-                        e.stateTimer = if (e.bossPhase == 2) 0.55f else 0.72f
-                        e.attackCooldown = if (e.bossPhase == 2) 0.65f else 0.85f
+                        e.stateTimer = mode.pause(if (e.bossPhase == 2) 0.55f else 0.72f)
+                        e.attackCooldown = mode.pause(if (e.bossPhase == 2) 0.65f else 0.85f)
                     }
                 }
             }
