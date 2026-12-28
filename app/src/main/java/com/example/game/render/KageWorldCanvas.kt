@@ -113,8 +113,8 @@ fun KageWorldCanvas(
                 parallax = GameConstants.PARALLAX_L01,
                 ppu = ppu,
                 tileWorldW = 22f,
-                topY = size.height * 0.04f,
-                drawHeight = size.height * 0.88f,
+                topY = size.height * 0.4311f,
+                drawHeight = size.height * 0.3544f,
                 alpha = 0.96f,
                 colorFilter = brightnessFilter
             )
@@ -341,9 +341,12 @@ private fun DrawScope.drawPlayableTerrainL04(
     val tileW = GameConstants.L04_TILE_WIDTH * ppu
     val tileH = 9.0f * ppu // Matches GameConstants.groundElevationAt scale factor!
     // Surface reference is normY = 0.465f -> aligns exactly with groundBaseY
-    val dstY = (groundBaseY - 0.465f * tileH).toInt()
+    // Only the rows with earth in them: painting the empty ones would cost the phone the same
+    val srcY = terrain.height * 3 / 8
+    val srcH = terrain.height / 3
+    val dstY = (groundBaseY - 0.465f * tileH + tileH * srcY / terrain.height).toInt()
     val dstW = ceil(tileW).toInt() + 2
-    val dstH = ceil(tileH).toInt()
+    val dstH = ceil(tileH * srcH / terrain.height).toInt()
 
     val minWorldX = camX - (size.width / ppu) * 0.7f
     val maxWorldX = camX + (size.width / ppu) * 0.7f
@@ -357,8 +360,8 @@ private fun DrawScope.drawPlayableTerrainL04(
         if (!mirrored) {
             drawImage(
                 image = terrain,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(terrain.width, terrain.height),
+                srcOffset = IntOffset(0, srcY),
+                srcSize = IntSize(terrain.width, srcH),
                 dstOffset = IntOffset(screenLeft.toInt(), dstY),
                 dstSize = IntSize(dstW, dstH),
                 colorFilter = colorFilter
@@ -369,8 +372,8 @@ private fun DrawScope.drawPlayableTerrainL04(
             }) {
                 drawImage(
                     image = terrain,
-                    srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(terrain.width, terrain.height),
+                    srcOffset = IntOffset(0, srcY),
+                    srcSize = IntSize(terrain.width, srcH),
                     dstOffset = IntOffset(screenLeft.toInt(), dstY),
                     dstSize = IntSize(dstW, dstH),
                     colorFilter = colorFilter

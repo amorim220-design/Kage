@@ -58,6 +58,9 @@ c[:, :n] = c[:, n:2 * n][:, ::-1]
 c[:, -n:] = c[:, -2 * n:-n][:, ::-1]
 grava(c, "f01_l04.png")
 
+# ---- montanhas: só as linhas que têm desenho
+grava(le(f"{ORIG}/f01_l01.png")[320:610], "f01_l01.png")
+
 # ---- vila ao longe
 c = le(f"{ORIG}/f01_l02.png")[:548]
 emenda(c, 26)
