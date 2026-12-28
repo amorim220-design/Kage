@@ -79,14 +79,16 @@ fun KageWorldCanvas(
             drawContext.transform.scale(1f + fx.punch, 1f + fx.punch, Offset(toScreenX(engine.player.x), toScreenY(engine.player.y + 0.9f)))
         }
 
-        // The storm lights the clouds first, and the village less and less towards the path
+        // The storm lights the clouds, which leaves the far village dark against them, then the houses and the wet path
         val storm = SceneLife.skyLight(engine)
         val bright = engine.highBrightness
+        // A picture added on top of itself is the same picture under more light: that is how the sky and the houses flare
+        val flare = SceneLife.flare(storm)
         val shrine = shrineBlend(camX)
         // The shrine of the last zone covers the whole sky, so there is no point in painting what is behind it
         if (shrine < 1f) {
             // 1. L00 SKY (parallax 0.05), down to where the far village covers it
-            drawTiledParallaxLayer(
+            fun sky(alpha: Float, blend: BlendMode) = drawTiledParallaxLayer(
                 image = assets.l00Sky,
                 camX = camX,
                 parallax = GameConstants.PARALLAX_L00,
@@ -94,10 +96,13 @@ fun KageWorldCanvas(
                 tileWorldW = 24f,
                 topY = 0f,
                 drawHeight = size.height,
-                alpha = 1f,
-                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 1.35f),
-                keep = 0.56f
+                alpha = alpha,
+                colorFilter = brightnessFilter,
+                keep = 0.56f,
+                blend = blend
             )
+            sky(1f, BlendMode.SrcOver)
+            if (flare > 0.03f) sky((flare * 1.3f).coerceAtMost(1f), BlendMode.Plus)
             SceneLife.sky(this, assets.scene, engine, storm, shrine)
 
             // 2. L01 DISTANT MOUNTAINS (parallax 0.18), only the peaks over the far village
@@ -110,7 +115,7 @@ fun KageWorldCanvas(
                 topY = size.height * 0.4311f,
                 drawHeight = size.height * 0.3544f,
                 alpha = 0.96f,
-                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 1.00f),
+                colorFilter = brightnessFilter,
                 keep = 0.36f
             )
 
@@ -124,20 +129,20 @@ fun KageWorldCanvas(
                 topY = -1f,
                 drawHeight = size.height * 0.727f,
                 alpha = 1f,
-                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.95f),
+                colorFilter = brightnessFilter,
                 mirrored = false
             )
         }
 
         // Zone-specific ambient lighting accents (Z02 warm forge glow, Z04 Cracked Bell Shrine backdrop)
-        drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, SceneLife.lit(brightnessFilter, bright, storm, 0.50f))
+        drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, brightnessFilter)
         if (shrine >= 1f) SceneLife.sky(this, assets.scene, engine, storm, shrine)
 
         // The wet yard that joins the walkable ground to the doorsteps of the houses
         YardFloor.draw(this, assets.yard, camX, ppu, kickX, bright)
 
         // 4. L03 NEAR BACKGROUND RUINED HOUSES (parallax 0.65): the village ends where the bell shrine opens
-        drawTiledParallaxLayer(
+        fun houses(alpha: Float, blend: BlendMode) = drawTiledParallaxLayer(
             image = assets.l03NearBg,
             camX = camX,
             parallax = GameConstants.PARALLAX_L03,
@@ -145,12 +150,15 @@ fun KageWorldCanvas(
             tileWorldW = 17.5f,
             topY = -1f,
             drawHeight = size.height * 0.7525f,
-            alpha = 1f,
-            colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.62f),
+            alpha = alpha,
+            colorFilter = brightnessFilter,
             mirrored = false,
             endTile = VILLAGE_LAST_TILE,
-            endImage = assets.l03End
+            endImage = assets.l03End,
+            blend = blend
         )
+        houses(1f, BlendMode.SrcOver)
+        if (flare > 0.03f) houses(flare, BlendMode.Plus)
 
         // Fires, lamps and low mist between the houses and the path
         SceneLife.yard(this, assets.scene, camX, ppu, kickX, engine.worldTime)
@@ -162,7 +170,8 @@ fun KageWorldCanvas(
             ppu = ppu,
             groundBaseY = groundBaseY + kickY,
             shakeX = kickX,
-            colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.36f)
+            colorFilter = brightnessFilter,
+            storm = storm
         )
 
         // World Props: R01 Registro Scroll, Z04 Checkpoint Shrine, Boss Arena Barriers
@@ -225,6 +234,7 @@ private fun DrawScope.drawTiledParallaxLayer(
     endTile: Int = Int.MAX_VALUE, // the layer stops after this tile,
     endImage: ImageBitmap = image, // which may have a picture of its own, narrower
     parts: List<IntRect>? = null, // only these blocks of the picture, for the ones with large empty areas
+    blend: BlendMode = BlendMode.SrcOver,
     keep: Float = 1f // how much of the picture is painted, from the top; the rest is behind other layers
 ) {
     val tilePxW = tileWorldW * ppu
@@ -252,7 +262,8 @@ private fun DrawScope.drawTiledParallaxLayer(
                     dstOffset = IntOffset(leftX.toInt(), dstY),
                     dstSize = IntSize(dstW * picture.width / image.width, dstH),
                     alpha = alpha,
-                    colorFilter = colorFilter
+                    colorFilter = colorFilter,
+                    blendMode = blend
                 )
             } else for (r in parts) {
                 val x0 = dstW * r.left / PART_COLS; val x1 = dstW * r.right / PART_COLS
@@ -265,7 +276,8 @@ private fun DrawScope.drawTiledParallaxLayer(
                     dstOffset = IntOffset(leftX.toInt() + x0, dstY + y0),
                     dstSize = IntSize(x1 - x0, y1 - y0),
                     alpha = alpha,
-                    colorFilter = colorFilter
+                    colorFilter = colorFilter,
+                    blendMode = blend
                 )
             }
         }
@@ -341,7 +353,8 @@ private fun DrawScope.drawPlayableTerrainL04(
     ppu: Float,
     groundBaseY: Float,
     shakeX: Float,
-    colorFilter: ColorFilter?
+    colorFilter: ColorFilter?,
+    storm: Float
 ) {
     // Deep muddy slate sub-layer below terrain so bottom of screen is solid even on tall screens
     drawRect(
@@ -397,7 +410,7 @@ private fun DrawScope.drawPlayableTerrainL04(
     // Subtle moonlit wet-road sheen line along the walkable path for crisp contrast under characters
     drawRect(
         brush = Brush.verticalGradient(
-            colors = listOf(Color.Transparent, KageElectricCyan.copy(alpha = 0.08f), Color.Transparent),
+            colors = listOf(Color.Transparent, KageElectricCyan.copy(alpha = 0.08f + 0.16f * storm), Color.Transparent),
             startY = groundBaseY - ppu * 0.35f,
             endY = groundBaseY + ppu * 0.55f
         ),

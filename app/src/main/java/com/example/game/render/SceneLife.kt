@@ -42,25 +42,21 @@ internal object SceneLife {
 
     /** Fights ask for a calmer sky. Moves slowly, so the change is never seen. */
     private var calm = 1f
+    private const val CALM_FIGHT = 0.60f
 
     /** 0 to 1, how much the sky is lit right now. */
     fun skyLight(engine: KageGameEngine): Float {
-        val goal = if (engine.isInCombat() || engine.bossArenaLocked) 0.55f else 1f
+        val goal = if (engine.isInCombat() || engine.bossArenaLocked) CALM_FIGHT else 1f
         calm += (goal - calm) * 0.04f
         val s = Storm.current(engine.worldTime) ?: return 0f
         return Storm.light(s, engine.worldTime) * calm
     }
 
-    /** The light of the storm on one layer, on top of the brightness chosen by the player. */
-    fun lit(base: ColorFilter?, bright: Boolean, light: Float, gain: Float): ColorFilter? {
-        if (light < 0.02f) return base
-        val m = (if (bright) 1.24f else 1f) * (1f + gain * light)
-        val o = 20f * gain * light
-        val b = if (bright) 1f else 0f
-        return ColorFilter.colorMatrix(
-            ColorMatrix(floatArrayOf(m, 0f, 0f, 0f, 18f * b + o * 0.7f, 0f, m, 0f, 0f, 20f * b + o * 0.8f, 0f, 0f, m, 0f, 24f * b + o * 1.3f, 0f, 0f, 0f, 1f, 0f))
-        )
-    }
+    /** 1 while exploring, 0 in a fight, where the phone has better things to draw. */
+    private fun peace() = ((calm - CALM_FIGHT) / (1f - CALM_FIGHT) - 0.1f).coerceIn(0f, 1f)
+
+    /** How much more light the whole sky and the houses get from the storm. */
+    fun flare(light: Float): Float = 0.75f * light * peace()
 
     /** The cloud that lights up from inside and, now and then, a bolt far away. Pale violet: Kage's lightning is the blue one. */
     fun sky(scope: DrawScope, art: SceneSheets, engine: KageGameEngine, light: Float, shrine: Float) = with(scope) {
