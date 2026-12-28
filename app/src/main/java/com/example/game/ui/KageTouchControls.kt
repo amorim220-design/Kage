@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -26,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.engine.KageGameEngine
+import com.example.game.model.ActionButton
 import com.example.game.model.HudSnapshot
 import com.example.ui.theme.*
 
@@ -50,14 +51,16 @@ fun KageTouchControls(
     useStick: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        // LEFT, WITH THE STICK: the thumb may land anywhere under the bars and over to the middle
+        val scale = ActionButton.scaleFor(maxHeight.value)
+
         if (useStick) {
+            // LEFT, WITH THE STICK: the thumb may land anywhere under the bars and over to the middle
             KageMoveStick(
                 engine,
                 Modifier
@@ -65,35 +68,18 @@ fun KageTouchControls(
                     .fillMaxWidth(0.40f)
                     .fillMaxHeight(0.70f)
             )
-        }
-
-        // BOTTOM-LEFT: Large directional pads + P01 Corte Relâmpago power slot (UI01 square slot)
-        if (!useStick) Column(
-            modifier = Modifier.align(Alignment.BottomStart),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalAlignment = Alignment.Start
-        ) {
-            // P01 Corte Relâmpago (UI01 square copper-bordered power button)
-            TouchActionPad(
-                icon = Icons.Filled.Bolt,
-                label = stringResource(R.string.btn_power),
-                cd = stringResource(R.string.cd_power),
-                tag = "btn_power",
-                size = 56.dp,
-                accentColor = if (hud.powerReady) KageElectricCyan else KageMutedText,
-                fillColor = if (hud.powerReady) KageIndigo.copy(alpha = 0.85f) else KageGraphite.copy(alpha = 0.55f),
-                isSquare = true,
-                onDown = { engine.input.powerPressed = true },
-                onUp = {}
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        } else {
+            // LEFT, WITH THE ARROWS
+            Row(
+                modifier = Modifier.align(Alignment.BottomStart),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 TouchActionPad(
                     icon = Icons.AutoMirrored.Filled.ArrowBack,
                     label = "ESQ",
                     cd = stringResource(R.string.cd_move_left),
                     tag = "btn_left",
-                    size = 66.dp,
+                    size = (84f * scale).dp,
                     accentColor = KageCopperBright,
                     fillColor = KageGraphite.copy(alpha = 0.72f),
                     onDown = { engine.input.moveLeft = true },
@@ -104,7 +90,7 @@ fun KageTouchControls(
                     label = "DIR",
                     cd = stringResource(R.string.cd_move_right),
                     tag = "btn_right",
-                    size = 66.dp,
+                    size = (84f * scale).dp,
                     accentColor = KageCopperBright,
                     fillColor = KageGraphite.copy(alpha = 0.72f),
                     onDown = { engine.input.moveRight = true },
@@ -113,123 +99,122 @@ fun KageTouchControls(
             }
         }
 
-        // BOTTOM-RIGHT: Ergonomic Action Cluster (Attack, Jump, Dash, Parry, UI01 Heal Flask)
-        Column(
-            modifier = Modifier.align(Alignment.BottomEnd),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // Upper row: Heal Flask (UI01 circular flask) + Parry + Dash
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // The stick takes the left corner, so the lightning moves next to the other actions
-                if (useStick) TouchActionPad(
-                    icon = Icons.Filled.Bolt,
-                    label = stringResource(R.string.btn_power),
-                    cd = stringResource(R.string.cd_power),
-                    tag = "btn_power",
-                    size = 56.dp,
-                    accentColor = if (hud.powerReady) KageElectricCyan else KageMutedText,
-                    fillColor = if (hud.powerReady) KageIndigo.copy(alpha = 0.85f) else KageGraphite.copy(alpha = 0.55f),
-                    isSquare = true,
-                    onDown = { engine.input.powerPressed = true },
-                    onUp = {}
-                )
-                TouchActionPad(
-                    icon = Icons.Filled.LocalDrink,
-                    label = "${hud.healCharges}",
-                    cd = stringResource(R.string.cd_heal),
-                    tag = "btn_heal",
-                    size = 52.dp,
-                    accentColor = if (hud.healCharges > 0 && hud.hp < hud.maxHp) KageElectricCyan else KageMutedText,
-                    fillColor = KageIndigo.copy(alpha = if (hud.healCharges > 0) 0.82f else 0.45f),
-                    onDown = { engine.input.healPressed = true },
-                    onUp = {}
-                )
-                TouchActionPad(
-                    icon = Icons.Filled.Shield,
-                    label = stringResource(R.string.btn_parry),
-                    cd = stringResource(R.string.cd_parry),
-                    tag = "btn_parry",
-                    size = 58.dp,
-                    accentColor = if (hud.parryReady) KageAmber else KageMutedText,
-                    fillColor = KageGraphite.copy(alpha = 0.78f),
-                    onDown = {
-                        engine.input.parryPressed = true
-                        engine.input.parryHeld = true
-                    },
-                    onUp = { engine.input.parryHeld = false }
-                )
-                TouchActionPad(
-                    icon = Icons.Filled.DoubleArrow,
-                    label = stringResource(R.string.btn_dash),
-                    cd = stringResource(R.string.cd_dash),
-                    tag = "btn_dash",
-                    size = 58.dp,
-                    accentColor = if (hud.dashReady) KageElectricCyan else KageMutedText,
-                    fillColor = KageIndigo.copy(alpha = 0.78f),
-                    onDown = { engine.input.dashPressed = true },
-                    onUp = {}
-                )
-            }
-
-            // Lower row: Heavy/Launcher/Plunge + Primary Attack + Jump
-            val heavyLabel = when {
-                hud.canRiposte -> stringResource(R.string.btn_riposte)
-                hud.isAirborne -> stringResource(R.string.btn_plunge)
-                hud.canLauncher -> stringResource(R.string.btn_launcher)
-                else -> stringResource(R.string.btn_heavy)
-            }
-            val heavyAccent = when {
-                hud.canRiposte || hud.isAirborne || hud.canLauncher -> KageElectricCyan
-                else -> KageCopperBright
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                TouchActionPad(
-                    icon = Icons.Filled.Bolt,
-                    label = heavyLabel,
-                    cd = stringResource(R.string.cd_heavy),
-                    tag = "btn_heavy",
-                    size = 60.dp,
-                    accentColor = heavyAccent,
-                    fillColor = if (hud.canLauncher || hud.isAirborne || hud.canRiposte) {
-                        KageIndigo.copy(alpha = 0.86f)
-                    } else {
-                        KageGraphite.copy(alpha = 0.82f)
-                    },
-                    onDown = { engine.input.heavyPressed = true },
-                    onUp = {}
-                )
-                TouchActionPad(
-                    icon = Icons.Filled.Bolt,
-                    label = if (hud.canRiposte) stringResource(R.string.btn_riposte) else stringResource(R.string.btn_attack),
-                    cd = stringResource(R.string.cd_attack),
-                    tag = "btn_attack",
-                    size = 72.dp,
-                    accentColor = if (hud.canRiposte) KageElectricCyan else KageAmber,
-                    fillColor = if (hud.canRiposte) KageIndigo.copy(alpha = 0.88f) else KageCopper.copy(alpha = 0.54f),
-                    onDown = { engine.input.attackPressed = true },
-                    onUp = {},
-                    onSlide = { up -> if (up) engine.input.slashUpPressed = true else engine.input.slashDownPressed = true }
-                )
-                TouchActionPad(
-                    icon = Icons.Filled.ArrowUpward,
-                    label = stringResource(R.string.btn_jump),
-                    cd = stringResource(R.string.cd_jump),
-                    tag = "btn_jump",
-                    size = 62.dp,
-                    accentColor = KageAshText,
-                    fillColor = KageIndigo.copy(alpha = 0.80f),
-                    onDown = { engine.input.jumpPressed = true },
-                    onUp = {}
-                )
-            }
+        // RIGHT: the sword under the thumb and everything else around it
+        for (button in ActionButton.entries) {
+            val size = (button.size * scale).dp
+            val touch = size + (ActionButton.SLACK * 2f).dp
+            ActionPad(
+                button, engine, hud, size,
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(
+                        x = touch / 2 - (button.fromRight * scale).dp,
+                        y = touch / 2 - (button.fromBottom * scale).dp
+                    )
+            )
         }
+    }
+}
+
+@Composable
+private fun ActionPad(button: ActionButton, engine: KageGameEngine, hud: HudSnapshot, size: Dp, modifier: Modifier) {
+    when (button) {
+        ActionButton.ATTACK -> TouchActionPad(
+            icon = Icons.Filled.Bolt,
+            label = if (hud.canRiposte) stringResource(R.string.btn_riposte) else stringResource(R.string.btn_attack),
+            cd = stringResource(R.string.cd_attack),
+            tag = "btn_attack",
+            size = size,
+            accentColor = if (hud.canRiposte) KageElectricCyan else KageAmber,
+            fillColor = if (hud.canRiposte) KageIndigo.copy(alpha = 0.88f) else KageCopper.copy(alpha = 0.54f),
+            modifier = modifier,
+            onDown = { engine.input.attackPressed = true },
+            onUp = {},
+            onSlide = { up -> if (up) engine.input.slashUpPressed = true else engine.input.slashDownPressed = true }
+        )
+        ActionButton.JUMP -> TouchActionPad(
+            icon = Icons.Filled.ArrowUpward,
+            label = stringResource(R.string.btn_jump),
+            cd = stringResource(R.string.cd_jump),
+            tag = "btn_jump",
+            size = size,
+            accentColor = KageAshText,
+            fillColor = KageIndigo.copy(alpha = 0.80f),
+            modifier = modifier,
+            onDown = { engine.input.jumpPressed = true },
+            onUp = {}
+        )
+        ActionButton.DASH -> TouchActionPad(
+            icon = Icons.Filled.DoubleArrow,
+            label = stringResource(R.string.btn_dash),
+            cd = stringResource(R.string.cd_dash),
+            tag = "btn_dash",
+            size = size,
+            accentColor = if (hud.dashReady) KageElectricCyan else KageMutedText,
+            fillColor = KageIndigo.copy(alpha = 0.78f),
+            modifier = modifier,
+            onDown = { engine.input.dashPressed = true },
+            onUp = {}
+        )
+        ActionButton.HEAVY -> {
+            val strong = hud.canRiposte || hud.isAirborne || hud.canLauncher
+            TouchActionPad(
+                icon = Icons.Filled.Bolt,
+                label = when {
+                    hud.canRiposte -> stringResource(R.string.btn_riposte)
+                    hud.isAirborne -> stringResource(R.string.btn_plunge)
+                    hud.canLauncher -> stringResource(R.string.btn_launcher)
+                    else -> stringResource(R.string.btn_heavy)
+                },
+                cd = stringResource(R.string.cd_heavy),
+                tag = "btn_heavy",
+                size = size,
+                accentColor = if (strong) KageElectricCyan else KageCopperBright,
+                fillColor = if (strong) KageIndigo.copy(alpha = 0.86f) else KageGraphite.copy(alpha = 0.82f),
+                modifier = modifier,
+                onDown = { engine.input.heavyPressed = true },
+                onUp = {}
+            )
+        }
+        ActionButton.PARRY -> TouchActionPad(
+            icon = Icons.Filled.Shield,
+            label = stringResource(R.string.btn_parry),
+            cd = stringResource(R.string.cd_parry),
+            tag = "btn_parry",
+            size = size,
+            accentColor = if (hud.parryReady) KageAmber else KageMutedText,
+            fillColor = KageGraphite.copy(alpha = 0.78f),
+            modifier = modifier,
+            onDown = {
+                engine.input.parryPressed = true
+                engine.input.parryHeld = true
+            },
+            onUp = { engine.input.parryHeld = false }
+        )
+        ActionButton.HEAL -> TouchActionPad(
+            icon = Icons.Filled.LocalDrink,
+            label = "${hud.healCharges}",
+            cd = stringResource(R.string.cd_heal),
+            tag = "btn_heal",
+            size = size,
+            accentColor = if (hud.healCharges > 0 && hud.hp < hud.maxHp) KageElectricCyan else KageMutedText,
+            fillColor = KageIndigo.copy(alpha = if (hud.healCharges > 0) 0.82f else 0.45f),
+            modifier = modifier,
+            onDown = { engine.input.healPressed = true },
+            onUp = {}
+        )
+        ActionButton.POWER -> TouchActionPad(
+            icon = Icons.Filled.Bolt,
+            label = stringResource(R.string.btn_power),
+            cd = stringResource(R.string.cd_power),
+            tag = "btn_power",
+            size = size,
+            accentColor = if (hud.powerReady) KageElectricCyan else KageMutedText,
+            fillColor = if (hud.powerReady) KageIndigo.copy(alpha = 0.85f) else KageGraphite.copy(alpha = 0.55f),
+            modifier = modifier,
+            onDown = { engine.input.powerPressed = true },
+            onUp = {}
+        )
     }
 }
 
@@ -242,27 +227,20 @@ private fun TouchActionPad(
     size: Dp,
     accentColor: Color,
     fillColor: Color,
-    isSquare: Boolean = false,
+    modifier: Modifier = Modifier,
     onDown: () -> Unit,
     onUp: () -> Unit,
     onSlide: ((up: Boolean) -> Unit)? = null
 ) {
     var pressed by remember { mutableStateOf(false) }
-    val shape = if (isSquare) RoundedCornerShape(12.dp) else CircleShape
     val bg = if (pressed) accentColor.copy(alpha = 0.45f) else fillColor
 
     Box(
-        modifier = Modifier
-            .size(size.coerceAtLeast(48.dp))
+        modifier = modifier
+            .size(size + (ActionButton.SLACK * 2f).dp)
             .testTag(tag)
             .semantics { contentDescription = cd }
-            .clip(shape)
-            .background(bg)
-            .border(
-                width = if (pressed) 2.5.dp else 1.8.dp,
-                color = if (pressed) KageElectricCyan else accentColor.copy(alpha = 0.90f),
-                shape = shape
-            )
+            .clip(CircleShape) // only the round shape takes the touch, with a little slack around the drawing
             .pointerInput(tag) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -291,6 +269,15 @@ private fun TouchActionPad(
         contentAlignment = Alignment.Center
     ) {
         Column(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(bg)
+                .border(
+                    width = if (pressed) 2.5.dp else 1.8.dp,
+                    color = if (pressed) KageElectricCyan else accentColor.copy(alpha = 0.90f),
+                    shape = CircleShape
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -304,9 +291,15 @@ private fun TouchActionPad(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
                     color = KageAshText,
-                    fontSize = 9.sp
+                    // Fits the button, whatever the font size chosen in Android
+                    fontSize = with(LocalDensity.current) {
+                        minOf(size.toPx() * 0.15f, size.toPx() * 0.80f / (label.length.coerceAtLeast(1) * 0.62f)).toSp()
+                    },
+                    lineHeight = with(LocalDensity.current) { (size.toPx() * 0.19f).toSp() },
+                    letterSpacing = 0.sp
                 ),
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

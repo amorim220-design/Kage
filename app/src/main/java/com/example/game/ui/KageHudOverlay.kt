@@ -268,9 +268,8 @@ fun KageHudOverlay(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 6.dp)
-                .widthIn(max = 360.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .offset(x = (-32).dp), // clear of the sword buttons on narrow phones
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Interact prompt near R01
             AnimatedVisibility(visible = hud.nearR01, enter = fadeIn(), exit = fadeOut()) {
@@ -301,7 +300,15 @@ fun KageHudOverlay(
                     }
                 }
             }
+        }
 
+        // Dialogue, under the top row: out of the way of both thumbs and of the fight
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 62.dp)
+                .widthIn(max = 360.dp)
+        ) {
             // Brief narrative dialogue strip (UI01 bottom bar style)
             AnimatedVisibility(visible = hud.dialogue != null, enter = fadeIn(), exit = fadeOut()) {
                 hud.dialogue?.let { dlg ->

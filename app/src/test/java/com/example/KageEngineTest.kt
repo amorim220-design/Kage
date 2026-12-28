@@ -441,4 +441,26 @@ class KageEngineTest {
         assertTrue("Repeated: $seen", seen.zipWithNext().none { (a, b) -> a == b })
         assertTrue("Varied: ${seen.toSet()}", seen.toSet().size >= 5)
     }
+
+    @Test
+    fun buttonsKeepApartAndInsideOnEveryPhone() {
+        // width and height in dp, already without the camera notch
+        for ((w, h) in listOf(568f to 320f, 640f to 360f, 700f to 360f, 780f to 360f, 860f to 393f, 914f to 411f, 960f to 540f)) {
+            val areaW = w - 32f
+            val areaH = h - 24f
+            val k = ActionButton.scaleFor(areaH)
+            for (a in ActionButton.entries) {
+                val r = (a.size / 2f + ActionButton.SLACK) * k
+                assertTrue("$a off the right edge", a.fromRight * k - r > -8f)
+                assertTrue("$a off the bottom edge", a.fromBottom * k - r > -8f)
+                assertTrue("$a under the top bar at ${w}x$h", a.fromBottom * k + r < areaH - 48f)
+                assertTrue("$a over the stick at ${w}x$h", a.fromRight * k + r < areaW * 0.60f)
+                assertTrue("$a too small", a.size * k >= 44f)
+                for (b in ActionButton.entries) if (a < b) {
+                    val gap = kotlin.math.hypot(a.fromRight - b.fromRight, a.fromBottom - b.fromBottom) - (a.size + b.size) / 2f
+                    assertTrue("$a and $b are $gap apart", gap >= 2f * ActionButton.SLACK)
+                }
+            }
+        }
+    }
 }

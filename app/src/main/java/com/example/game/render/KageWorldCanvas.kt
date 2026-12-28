@@ -78,72 +78,93 @@ fun KageWorldCanvas(
             drawContext.transform.scale(1f + fx.punch, 1f + fx.punch, Offset(toScreenX(engine.player.x), toScreenY(engine.player.y + 0.9f)))
         }
 
-        // 1. L00 SKY (parallax 0.05)
-        drawTiledParallaxLayer(
-            image = assets.l00Sky,
-            camX = camX,
-            parallax = GameConstants.PARALLAX_L00,
-            ppu = ppu,
-            tileWorldW = 24f,
-            topY = 0f,
-            drawHeight = size.height,
-            alpha = 1f,
-            colorFilter = brightnessFilter
-        )
+        // The shrine of the last zone covers the whole sky, so there is no point in painting what is behind it
+        if (shrineBlend(camX) < 1f) {
+            // 1. L00 SKY (parallax 0.05)
+            drawTiledParallaxLayer(
+                image = assets.l00Sky,
+                camX = camX,
+                parallax = GameConstants.PARALLAX_L00,
+                ppu = ppu,
+                tileWorldW = 24f,
+                topY = 0f,
+                drawHeight = size.height,
+                alpha = 1f,
+                colorFilter = brightnessFilter
+            )
 
-        // Subtle atmospheric storm lightning glow in sky every ~7.5s
-        val stormPhase = (engine.worldTime % 7.5f)
-        if (stormPhase < 0.18f) {
-            val flashAlpha = ((0.18f - stormPhase) / 0.18f) * 0.18f
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(KageElectricCyan.copy(alpha = flashAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.68f, size.height * 0.14f),
-                    radius = size.width * 0.65f
+            // Subtle atmospheric storm lightning glow in sky every ~7.5s
+            val stormPhase = (engine.worldTime % 7.5f)
+            if (stormPhase < 0.18f) {
+                val flashAlpha = ((0.18f - stormPhase) / 0.18f) * 0.18f
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(KageElectricCyan.copy(alpha = flashAlpha), Color.Transparent),
+                        center = Offset(size.width * 0.68f, size.height * 0.14f),
+                        radius = size.width * 0.65f
+                    )
                 )
+            }
+
+            // 2. L01 DISTANT MOUNTAINS (parallax 0.18)
+            drawTiledParallaxLayer(
+                image = assets.l01Mountains,
+                camX = camX,
+                parallax = GameConstants.PARALLAX_L01,
+                ppu = ppu,
+                tileWorldW = 22f,
+                topY = size.height * 0.04f,
+                drawHeight = size.height * 0.88f,
+                alpha = 0.96f,
+                colorFilter = brightnessFilter
+            )
+
+            // 3. L02 MIDGROUND VILLAGE & LANTERNS (parallax 0.35)
+            drawTiledParallaxLayer(
+                image = assets.l02Midground,
+                camX = camX,
+                parallax = GameConstants.PARALLAX_L02,
+                ppu = ppu,
+                tileWorldW = 19.5f,
+                topY = -1f,
+                drawHeight = size.height * 0.727f,
+                alpha = 1f,
+                colorFilter = brightnessFilter,
+                mirrored = false
             )
         }
-
-        // 2. L01 DISTANT MOUNTAINS (parallax 0.18)
-        drawTiledParallaxLayer(
-            image = assets.l01Mountains,
-            camX = camX,
-            parallax = GameConstants.PARALLAX_L01,
-            ppu = ppu,
-            tileWorldW = 22f,
-            topY = size.height * 0.04f,
-            drawHeight = size.height * 0.88f,
-            alpha = 0.96f,
-            colorFilter = brightnessFilter
-        )
-
-        // 3. L02 MIDGROUND VILLAGE & LANTERNS (parallax 0.35)
-        drawTiledParallaxLayer(
-            image = assets.l02Midground,
-            camX = camX,
-            parallax = GameConstants.PARALLAX_L02,
-            ppu = ppu,
-            tileWorldW = 19.5f,
-            topY = size.height * 0.08f,
-            drawHeight = size.height * 0.86f,
-            alpha = 0.98f,
-            colorFilter = brightnessFilter
-        )
 
         // Zone-specific ambient lighting accents (Z02 warm forge glow, Z04 Cracked Bell Shrine backdrop)
         drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, brightnessFilter)
 
-        // 4. L03 NEAR BACKGROUND RUINED HOUSES (parallax 0.65)
+        // The wet yard that joins the walkable ground to the doorsteps of the houses
+        YardFloor.draw(this, assets.yard, camX, ppu, kickX, engine.highBrightness)
+
+        // 4. L03 NEAR BACKGROUND RUINED HOUSES (parallax 0.65): the village ends where the bell shrine opens
         drawTiledParallaxLayer(
             image = assets.l03NearBg,
             camX = camX,
             parallax = GameConstants.PARALLAX_L03,
             ppu = ppu,
             tileWorldW = 17.5f,
-            topY = size.height * 0.14f,
-            drawHeight = size.height * 0.78f,
-            alpha = if (camX > 76f) 0.55f else 0.96f,
-            colorFilter = brightnessFilter
+            topY = -1f,
+            drawHeight = size.height * 0.7525f,
+            alpha = 1f,
+            colorFilter = brightnessFilter,
+            mirrored = false,
+            endTile = VILLAGE_LAST_TILE,
+            endImage = assets.l03End
+        )
+
+        // Low mist over the yard: the houses stand in it, further away than the path
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color.Transparent, YardMist, Color.Transparent),
+                startY = size.height * 0.58f,
+                endY = size.height * 0.80f
+            ),
+            topLeft = Offset(0f, size.height * 0.58f),
+            size = Size(size.width, size.height * 0.22f)
         )
 
         // 5. L04 PLAYABLE GROUND TERRAIN (parallax 1.00) + deep sub-earth fill
@@ -207,7 +228,10 @@ private fun DrawScope.drawTiledParallaxLayer(
     topY: Float,
     drawHeight: Float,
     alpha: Float,
-    colorFilter: ColorFilter?
+    colorFilter: ColorFilter?,
+    mirrored: Boolean = true, // false for the pictures whose right edge goes on at their left edge
+    endTile: Int = Int.MAX_VALUE, // the layer stops after this tile,
+    endImage: ImageBitmap = image // which may have a picture of its own, narrower
 ) {
     val tilePxW = tileWorldW * ppu
     val scrollPx = camX * parallax * ppu
@@ -221,14 +245,15 @@ private fun DrawScope.drawTiledParallaxLayer(
     for (tileIdx in firstTile..lastTile) {
         val leftX = tileIdx * tilePxW - scrollPx + size.width * 0.5f
         if (leftX + dstW < -40f || leftX > size.width + 40f) continue
-        val mirrored = (tileIdx and 1) != 0
-        if (!mirrored) {
+        if (tileIdx > endTile) break
+        val picture = if (tileIdx == endTile) endImage else image
+        if (!mirrored || (tileIdx and 1) == 0) {
             drawImage(
-                image = image,
+                image = picture,
                 srcOffset = IntOffset.Zero,
-                srcSize = IntSize(image.width, image.height),
+                srcSize = IntSize(picture.width, picture.height),
                 dstOffset = IntOffset(leftX.toInt(), dstY),
-                dstSize = IntSize(dstW, dstH),
+                dstSize = IntSize(dstW * picture.width / image.width, dstH),
                 alpha = alpha,
                 colorFilter = colorFilter
             )
@@ -270,20 +295,29 @@ private fun DrawScope.drawZoneAtmosphere(
     }
 
     // Z04 Santuário do Sino: blend the iconic real Cracked Bronze Bell artwork (F01-Z04_A) into the arena backdrop!
-    val arenaBlend = ((engine.cameraX - 71f) / 7f).coerceIn(0f, 1f)
+    // The shrine stands far behind the end of the village and moves a little with the camera.
+    val arenaBlend = shrineBlend(engine.cameraX)
     if (arenaBlend > 0.01f) {
         val bellArt = assets.zoneArt[3]
+        val w = size.width * 1.30f
+        val drift = ((SHRINE_X - engine.cameraX) * 0.12f * ppu).coerceIn(-size.width * 0.15f, size.width * 0.15f)
         drawImage(
             image = bellArt,
             srcOffset = IntOffset.Zero,
             srcSize = IntSize(bellArt.width, bellArt.height),
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-            alpha = arenaBlend * 0.68f,
+            dstOffset = IntOffset((drift - size.width * 0.15f).toInt(), (-size.height * 0.06f).toInt()),
+            dstSize = IntSize(w.toInt(), (size.height * 1.2f).toInt()),
+            alpha = arenaBlend,
             colorFilter = colorFilter
         )
     }
 }
+
+private const val SHRINE_X = 85f
+private const val VILLAGE_LAST_TILE = 2
+private val YardMist = Color(0x2E6F86B8)
+
+private fun shrineBlend(camX: Float) = ((camX - 65f) / 8f).coerceIn(0f, 1f)
 
 private fun DrawScope.drawPlayableTerrainL04(
     terrain: ImageBitmap,

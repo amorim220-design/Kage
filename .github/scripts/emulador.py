@@ -46,11 +46,11 @@ video.start()
 def dedo(cmd): return threading.Thread(target=lambda: sh(cmd))
 d = dedo("input touchscreen swipe 420 760 640 760 5000"); d.start()
 time.sleep(1.5); foto("05-analogico"); time.sleep(1.5); foto("06-analogico"); d.join()
-ATACAR = "2073 948"
+ATACAR = "2198 889"
 sh("; ".join([f"input tap {ATACAR}"] * 6)); foto("07-espada")
-sh("input swipe 2073 948 2073 800 250; input swipe 2073 948 2073 800 250"); foto("08-corte-alto")
+sh("input swipe 2198 889 2198 740 250; input swipe 2198 889 2198 740 250"); foto("08-corte-alto")
 teclas("PLLLL", 0.08)
-sh("input swipe 2073 948 2073 1060 250"); foto("09-corte-baixo")
+sh("input swipe 2198 889 2198 1030 250"); foto("09-corte-baixo")
 def fotos():
     for k in range(6):
         foto(f"10-luta-{k}"); time.sleep(0.5)
@@ -62,6 +62,17 @@ sh("input keyevent KEYCODE_BACK"); time.sleep(3); foto("11-pausa")
 # a escolha tem de continuar depois de fechar o app
 sh(f"am force-stop {pkg}"); time.sleep(1); sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
 toca("CONTROLES"); time.sleep(2); foto("12-lembrou")
+# os botões com as setas, na tela normal e numa tela pequena e menos comprida
+def abre_com_setas(nome):
+    toca("SETAS"); sh("input keyevent KEYCODE_BACK"); time.sleep(1)
+    if "JOGAR" not in (sh("uiautomator dump /sdcard/ui.xml"), sh("cat /sdcard/ui.xml"))[1]:
+        sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
+    toca("JOGAR"); time.sleep(5); foto(nome)
+abre_com_setas("13-setas")
+sh(f"am force-stop {pkg}; wm size 1080x1920; wm density 480"); time.sleep(4)
+sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
+toca("JOGAR"); time.sleep(5); foto("14-tela-pequena")
+sh("input tap 1704 876; input tap 1704 876; input tap 1704 876"); foto("15-tela-pequena-ataque")
 (saida / "gfxinfo.txt").write_text(sh(f"dumpsys gfxinfo {pkg}"))
 (saida / "pid.txt").write_text(sh(f"pidof {pkg}"))
 log = sh("logcat -d")
