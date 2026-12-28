@@ -15,6 +15,12 @@ class KageGameEngine {
     val enemies = mutableListOf<EnemyEntity>()
     val projectiles = mutableListOf<ProjectileEntity>()
     val vfxList = mutableListOf<VfxEvent>()
+    val fx = CombatFx()
+
+    // Brief slow motion after the last enemy falls to a strong cut
+    private var slowScale = 1f
+    private var slowTimer = 0f
+    private var victoryTimer = 0f
 
     var screenMode: ScreenMode = ScreenMode.TITLE
     var cameraX: Float = 6.0f
@@ -57,6 +63,7 @@ class KageGameEngine {
         enemies.addAll(EnemyDirector.createF01Encounters())
         projectiles.clear()
         vfxList.clear()
+        clearCombatFeel()
 
         val spawnX = startZone.startX
         resetPlayerAt(spawnX)
@@ -109,6 +116,11 @@ class KageGameEngine {
         val spawnX = if (checkpointReached) GameConstants.CHECKPOINT_X else ZoneId.Z01.startX
         projectiles.clear()
         vfxList.clear()
+        clearCombatFeel()
+        for (e in enemies) {
+            e.vx = 0f
+            e.vy = 0f
+        }
         resetPlayerAt(spawnX)
         bossArenaLocked = false
         playedBossBeat = false
@@ -140,6 +152,13 @@ class KageGameEngine {
         showToast(if (checkpointReached) "RETORNANDO AO CHECKPOINT DO SANTUÁRIO" else "RECOMEÇANDO F01", 2.5f)
     }
 
+    private fun clearCombatFeel() {
+        fx.clear()
+        slowScale = 1f
+        slowTimer = 0f
+        victoryTimer = 0f
+    }
+
     private fun resetPlayerAt(spawnX: Float) {
         player.x = spawnX
         player.y = GameConstants.groundElevationAt(spawnX)
@@ -155,13 +174,17 @@ class KageGameEngine {
         player.healCharges = GameConstants.HEAL_MAX_CHARGES
         player.coyoteTimer = 0f
         player.jumpBufferTimer = 0f
-        player.attackBufferTimer = 0f
-        player.heavyBufferTimer = 0f
+        player.strikeQueue.clear()
+        player.dashBufferTimer = 0f
+        player.parryBufferTimer = 0f
+        player.powerBufferTimer = 0f
+        player.lastMove = null
+        player.moveConnected = false
+        player.airRefreshUsed = false
         player.dashCooldown = 0f
         player.parryCooldown = 0f
         player.powerCooldown = 0f
         player.invulnTimer = 0f
-        player.comboStep = 0
         player.airComboStep = 0
         player.comboResetTimer = 0f
         player.riposteWindowTimer = 0f
@@ -199,8 +222,20 @@ class KageGameEngine {
             return
         }
 
-        val dt = rawDt.coerceIn(0.001f, 0.045f)
+        val realDt = rawDt.coerceIn(0.001f, 0.045f)
+        if (slowTimer > 0f) {
+            slowTimer -= realDt
+            if (slowTimer <= 0f) slowScale = 1f
+        }
+        val dt = realDt * slowScale
         worldTime += dt
+        // Taps are read before anything can return early, so a hit freeze never swallows one
+        bufferInputs(realDt)
+        fx.update(realDt, frozen = hitstopTimer > 0f)
+        if (victoryTimer > 0f) {
+            victoryTimer -= realDt
+            if (victoryTimer <= 0f) screenMode = ScreenMode.VICTORY
+        }
 
         // Timers that advance even during micro-hitstop
         if (cameraShake > 0f) cameraShake = (cameraShake - dt * 1.4f).coerceAtLeast(0f)
@@ -214,13 +249,20 @@ class KageGameEngine {
         }
 
         if (hitstopTimer > 0f) {
-            hitstopTimer = (hitstopTimer - dt).coerceAtLeast(0f)
+            hitstopTimer = (hitstopTimer - realDt).coerceAtLeast(0f)
+            for (e in enemies) {
+                if (e.flinch > 0f) e.flinch = (e.flinch - realDt).coerceAtLeast(0f)
+                if (e.hitFlashTimer > 0f) e.hitFlashTimer = (e.hitFlashTimer - realDt).coerceAtLeast(0f)
+            }
             updateVfx(dt * 0.35f)
             clearOneShotInputs()
             return
         }
 
+        val beforeX = player.x
+        val beforeY = player.y
         updatePlayer(dt)
+        fx.carry(player.x - beforeX, player.y - beforeY)
         EnemyDirector.updateEnemies(dt, this, viewportWorldWidth * 0.5f)
         updateProjectiles(dt)
         updateVfx(dt)
@@ -229,6 +271,34 @@ class KageGameEngine {
 
         clearOneShotInputs()
     }
+
+    private fun bufferInputs(dt: Float) {
+        val p = player
+        p.strikeQueue.tick(dt)
+        if (input.attackPressed) p.strikeQueue.push(StrikeInput.LIGHT)
+        if (input.heavyPressed) p.strikeQueue.push(StrikeInput.HEAVY)
+
+        fun keep(pressed: Boolean, timer: Float, hold: Float) = if (pressed) hold else (timer - dt).coerceAtLeast(0f)
+        p.jumpBufferTimer = keep(input.jumpPressed, p.jumpBufferTimer, GameConstants.JUMP_BUFFER_SEC)
+        p.dashBufferTimer = keep(input.dashPressed, p.dashBufferTimer, GameConstants.DEFENSE_BUFFER_SEC)
+        p.parryBufferTimer = keep(input.parryPressed, p.parryBufferTimer, GameConstants.DEFENSE_BUFFER_SEC)
+        p.powerBufferTimer = keep(input.powerPressed, p.powerBufferTimer, GameConstants.DEFENSE_BUFFER_SEC)
+    }
+
+    /** Freezes the fight for an instant; several hits in the same frame count once. */
+    fun freeze(seconds: Float) {
+        hitstopTimer = maxOf(hitstopTimer, seconds)
+    }
+
+    fun slowMotion(scale: Float, seconds: Float) {
+        slowScale = scale
+        slowTimer = seconds
+    }
+
+    /** The guardian sleeps until its arena closes, so the blade doesn't go looking for it. */
+    fun canBeHit(e: EnemyEntity): Boolean = e.type != EnemyType.B01_ASH_GUARDIAN || bossArenaLocked
+
+    fun nobodyLeftNearby(): Boolean = enemies.none { it.behavior != EnemyBehavior.DEAD && canBeHit(it) && abs(it.x - player.x) < 10f }
 
     private fun updatePlayer(dt: Float) {
         val p = player
@@ -242,7 +312,7 @@ class KageGameEngine {
         if (p.invulnTimer > 0f) p.invulnTimer = (p.invulnTimer - dt).coerceAtLeast(0f)
         if (p.comboResetTimer > 0f) {
             p.comboResetTimer -= dt
-            if (p.comboResetTimer <= 0f) p.comboStep = 0
+            if (p.comboResetTimer <= 0f) p.lastMove = null
         }
         if (p.comboDisplayTimer > 0f) {
             p.comboDisplayTimer -= dt
@@ -260,16 +330,6 @@ class KageGameEngine {
         if (p.outOfCombatTimer > 2.5f && p.energy < GameConstants.ENERGY_PASSIVE_CAP) {
             p.energy = (p.energy + GameConstants.ENERGY_PASSIVE_RATE * dt).coerceAtMost(GameConstants.ENERGY_PASSIVE_CAP)
         }
-
-        // Input buffers (120ms)
-        if (input.jumpPressed) p.jumpBufferTimer = GameConstants.JUMP_BUFFER_SEC
-        else if (p.jumpBufferTimer > 0f) p.jumpBufferTimer = (p.jumpBufferTimer - dt).coerceAtLeast(0f)
-
-        if (input.attackPressed) p.attackBufferTimer = GameConstants.INPUT_BUFFER_SEC
-        else if (p.attackBufferTimer > 0f) p.attackBufferTimer = (p.attackBufferTimer - dt).coerceAtLeast(0f)
-
-        if (input.heavyPressed) p.heavyBufferTimer = GameConstants.INPUT_BUFFER_SEC
-        else if (p.heavyBufferTimer > 0f) p.heavyBufferTimer = (p.heavyBufferTimer - dt).coerceAtLeast(0f)
 
         if (p.onGround) p.coyoteTimer = GameConstants.COYOTE_TIME_SEC
         else if (p.coyoteTimer > 0f) p.coyoteTimer = (p.coyoteTimer - dt).coerceAtLeast(0f)
@@ -295,8 +355,14 @@ class KageGameEngine {
         // Cancelable checks: Dash & Parry can cancel attack recovery (KAGE_01 Section 6)
         val canCancelIntoDefense = p.action != KageAction.HURT && p.action != KageAction.DASH && p.action != KageAction.PARRY_DEFLECT
 
-        if (input.dashPressed && p.dashCooldown <= 0f && canCancelIntoDefense) {
+        if (p.dashBufferTimer > 0f && p.dashCooldown <= 0f && canCancelIntoDefense) {
             if (moveAxis != 0f) p.facingRight = moveAxis > 0f
+            p.dashBufferTimer = 0f
+            // A dash in the middle of an air chain starts the chain over, once per jump
+            if (!p.onGround && p.moveConnected && !p.airRefreshUsed) {
+                p.airComboStep = 0
+                p.airRefreshUsed = true
+            }
             p.action = KageAction.DASH
             p.actionTimer = GameConstants.DASH_DURATION
             p.dashCooldown = GameConstants.DASH_COOLDOWN
@@ -304,11 +370,14 @@ class KageGameEngine {
             p.vy = 0f
             p.vx = (if (p.facingRight) 1f else -1f) * GameConstants.DASH_SPEED
             spawnVfx(VfxKind.DASH_AFTERIMAGE, p.x, p.y, p.facingRight, 0.24f, colorArgb = 0xFF5DE7FFL)
+            p.strikeQueue.clear()
             return
         }
 
-        if (input.parryPressed && p.parryCooldown <= 0f && canCancelIntoDefense) {
+        if (p.parryBufferTimer > 0f && p.parryCooldown <= 0f && canCancelIntoDefense) {
             if (moveAxis != 0f) p.facingRight = moveAxis > 0f
+            p.parryBufferTimer = 0f
+            p.strikeQueue.clear()
             p.action = KageAction.PARRY_GUARD
             p.actionTimer = GameConstants.PARRY_HOLD_MAX
             p.parryCooldown = GameConstants.PARRY_COOLDOWN
@@ -333,8 +402,9 @@ class KageGameEngine {
         }
 
         // Power P01: Corte Relâmpago
-        if (input.powerPressed && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.powerCooldown <= 0f && p.energy >= GameConstants.P01_ENERGY_COST) {
+        if (p.powerBufferTimer > 0f && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.powerCooldown <= 0f && p.energy >= GameConstants.P01_ENERGY_COST) {
             if (moveAxis != 0f) p.facingRight = moveAxis > 0f
+            p.powerBufferTimer = 0f
             p.energy -= GameConstants.P01_ENERGY_COST
             p.powerCooldown = GameConstants.P01_COOLDOWN
             p.action = KageAction.POWER_SLASH
@@ -356,7 +426,16 @@ class KageGameEngine {
                 radius = 0.85f
             )
             spawnVfx(VfxKind.ELECTRIC_SPARK, p.x + dir * 1.1f, p.y + 1.0f, p.facingRight, 0.28f, colorArgb = 0xFF5DE7FFL)
+            fx.cue("raio")
+            fx.kick(-dir * 0.8f, 0f)
             return
+        }
+
+        // A sword move past its cut gives way to the jump and to running, with no dead time
+        if (SwordCombatController.isAnySwordAttack(p.action) && p.onGround) {
+            val open = SwordCombatController.canLeaveMove(p)
+            if (p.jumpBufferTimer > 0f && (open || p.moveConnected)) p.action = KageAction.IDLE
+            else if (open && moveAxis != 0f && p.strikeQueue.next == null) p.action = KageAction.RUN
         }
 
         // Expanded Katana Combo & Technique Dispatcher
@@ -446,7 +525,7 @@ class KageGameEngine {
         val maxX = if (bossArenaLocked) GameConstants.BOSS_ARENA_MAX_X else GameConstants.WORLD_MAX_X
         p.x = (p.x + p.vx * dt).coerceIn(minX, maxX)
 
-        val suspendGravity = p.action == KageAction.DASH || p.action == KageAction.DASH_STRIKE
+        val suspendGravity = p.action == KageAction.DASH || SwordCombatController.ignoresGravity(p)
         if (!suspendGravity) {
             val gravMult = if (SwordCombatController.isAirAttack(p.action)) 0.35f else 1.0f
             p.vy -= GameConstants.GRAVITY * gravMult * dt
@@ -461,6 +540,7 @@ class KageGameEngine {
             p.vy = 0f
             p.onGround = true
             p.airComboStep = 0
+            p.airRefreshUsed = false
             if (wasPlunging) {
                 SwordCombatController.triggerPlungeGroundImpact(this)
             } else if (wasAirborne && isFreeToAct) {
@@ -481,21 +561,26 @@ class KageGameEngine {
     fun damageEnemy(e: EnemyEntity, damage: Int, knockDir: Float, isHeavy: Boolean) {
         if (e.behavior == EnemyBehavior.DEAD) return
         e.hp = (e.hp - damage).coerceAtLeast(0)
-        e.hitFlashTimer = 0.14f
-        val hitY = e.y + if (e.type == EnemyType.B01_ASH_GUARDIAN) 1.45f else 1.05f
-        spawnVfx(VfxKind.HIT_BLOOM, e.x, hitY, knockDir > 0f, 0.24f, colorArgb = if (isHeavy) 0xFF5DE7FFL else 0xFFEDB965L)
-        spawnVfx(VfxKind.FLOAT_TEXT, e.x, hitY + 0.7f, true, 0.65f, text = "-$damage", colorArgb = if (isHeavy) 0xFF5DE7FFL else 0xFFEDF2FAL)
+        e.hitFlashTimer = 0.045f
+        showDamage(e, damage, if (isHeavy) 0xFF5DE7FFL else 0xFFEDF2FAL)
 
         if (e.hp <= 0) {
             e.behavior = EnemyBehavior.DEAD
             e.deathTimer = 0f
             e.vx = 0f
+            e.vy = 0f
             if (e.type == EnemyType.B01_ASH_GUARDIAN) {
                 bossArenaLocked = false
                 hitstopTimer = 0.12f
+                projectiles.clear()
+                player.invulnTimer = 9f
+                fx.embers(e.x, e.y, 2.8f, 40)
+                fx.cue("final")
+                fx.zoom(0.06f)
+                slowMotion(0.30f, 0.7f)
                 addCameraShake(0.35f)
                 spawnVfx(VfxKind.SHOCK_RING, e.x, e.y + 1.2f, true, 0.65f, colorArgb = 0xFF5DE7FFL)
-                screenMode = ScreenMode.VICTORY
+                victoryTimer = 1.4f          // lets the last cut be seen before the screen comes in
             }
             return
         }
@@ -506,6 +591,25 @@ class KageGameEngine {
             e.stateTimer = if (isHeavy) 0.34f else 0.22f
             e.vx = knockDir * if (isHeavy) 5.5f else 3.2f
         }
+    }
+
+    /** Quick hits add up in one number instead of piling several on top of each other. */
+    private fun showDamage(e: EnemyEntity, damage: Int, color: Long) {
+        val y = e.y + (if (e.type == EnemyType.B01_ASH_GUARDIAN) 1.45f else 1.05f) + 1.15f + (e.id % 3) * 0.30f
+        val shown = e.damageShown
+        if (shown != null && shown.age < 0.32f) {
+            e.damageSum += damage
+            shown.text = "-${e.damageSum}"
+            shown.colorArgb = color
+            shown.age = 0f
+            shown.x = e.x
+            shown.y = maxOf(y, shown.y - 0.1f)
+            return
+        }
+        e.damageSum = damage
+        val fresh = VfxEvent(VfxKind.FLOAT_TEXT, e.x, y, true, 0f, 0.65f, "-$damage", color)
+        e.damageShown = fresh
+        vfxList.add(fresh)
     }
 
     fun applyDamageToPlayer(
@@ -529,6 +633,9 @@ class KageGameEngine {
                 p.energy = (p.energy + GameConstants.PARRY_ENERGY_GAIN).coerceAtMost(GameConstants.KAGE_MAX_ENERGY)
                 p.outOfCombatTimer = 0f
                 hitstopTimer = GameConstants.HITSTOP_PARRY
+                p.strikeQueue.clear()
+                fx.cue("aparo")
+                fx.radialSparks(p.x + (if (p.facingRight) 0.7f else -0.7f), p.y + 1.1f, 14, 9f)
                 addCameraShake(0.20f)
                 spawnVfx(VfxKind.PARRY_RING, p.x + (if (p.facingRight) 0.7f else -0.7f), p.y + 1.05f, p.facingRight, 0.36f, colorArgb = 0xFF5DE7FFL)
                 spawnVfx(VfxKind.FLOAT_TEXT, p.x, p.y + 2.2f, true, 0.85f, text = "APARO PERFEITO!", colorArgb = 0xFF5DE7FFL)
@@ -546,6 +653,7 @@ class KageGameEngine {
                 p.vx = knockDir * 3.0f
                 p.invulnTimer = 0.25f
                 p.outOfCombatTimer = 0f
+                fx.cue("bloqueio")
                 spawnVfx(VfxKind.FLOAT_TEXT, p.x, p.y + 2.0f, true, 0.65f, text = "BLOQUEIO -$reduced", colorArgb = 0xFFEDB965L)
                 return false
             }
@@ -554,6 +662,8 @@ class KageGameEngine {
         // Unblocked hit
         p.hp = (p.hp - damage).coerceAtLeast(0)
         p.invulnTimer = GameConstants.KAGE_HURT_INVULN
+        p.strikeQueue.clear()
+        fx.cue("dano")
         p.outOfCombatTimer = 0f
         p.comboCount = 0
         addCameraShake(0.22f)
@@ -638,7 +748,9 @@ class KageGameEngine {
                     val ew = if (e.type == EnemyType.B01_ASH_GUARDIAN) 1.2f else 0.55f
                     if (abs(e.x - proj.x) <= (proj.radius + ew) && proj.y in (e.y - 0.3f)..(e.y + eh + 0.3f)) {
                         proj.hitIds.add(e.id)
-                        damageEnemy(e, proj.damage, if (proj.vx >= 0f) 1f else -1f, isHeavy = true)
+                        val push = if (proj.vx >= 0f) 1f else -1f
+                        damageEnemy(e, proj.damage, push, isHeavy = true)
+                        SwordCombatController.projectileHit(this, e, push)
                         player.comboCount++
                         player.comboDisplayTimer = 2.6f
                     }

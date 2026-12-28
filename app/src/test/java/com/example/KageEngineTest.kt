@@ -61,8 +61,8 @@ class KageEngineTest {
         assertEquals(energyBefore + GameConstants.PARRY_ENERGY_GAIN, engine.player.energy, 0.1f)
         assertEquals(EnemyBehavior.STAGGER, e01.behavior)
 
-        // Clear hitstop & parry deflect then land 3-hit combo (10 + 11 + 15 = 36 >= 35 HP -> defeats E01)
-        repeat(30) { engine.stepFrame(1f / 60f) }
+        // Clear hitstop & parry deflect then land the first cut of the chain
+        repeat(45) { engine.stepFrame(1f / 60f) }          // past the counter window
         engine.player.x = e01.x - 1.2f
         val hpStart = e01.hp
         engine.input.attackPressed = true
@@ -81,7 +81,7 @@ class KageEngineTest {
 
         val boss = engine.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }
         assertEquals(1, boss.bossPhase)
-        engine.damageEnemy(boss, 180, 1f, isHeavy = true)
+        engine.damageEnemy(boss, boss.maxHp / 2 + 5, 1f, isHeavy = true)
         engine.stepFrame(1f / 60f)
         assertEquals(2, boss.bossPhase)
     }
@@ -105,7 +105,7 @@ class KageEngineTest {
         val startHp = enemy.hp
         engine.input.heavyPressed = true
         repeat(35) { engine.stepFrame(1f / 60f) }
-        assertEquals(startHp - GameConstants.HEAVY_DAMAGE, enemy.hp)
+        assertEquals(startHp - SwordMoves.of(KageAction.HEAVY_SLASH)!!.damage.sum(), enemy.hp)
 
         // 2. Dash-Strike cancels Dash into piercing thrust (14 dmg)
         val enemy2 = engine.enemies.first { it.zone == ZoneId.Z02 && it.id != enemy.id }
@@ -141,7 +141,7 @@ class KageEngineTest {
         assertEquals(KageAction.AIR_ATTACK_1, engine.player.action)
 
         engine.input.heavyPressed = true
-        engine.stepFrame(1f / 60f)
+        repeat(6) { engine.stepFrame(1f / 60f) }          // comes out as soon as the air cut lands
         assertEquals(KageAction.PLUNGE_FALL, engine.player.action)
 
         // 4. Perfect Parry -> Counter-Riposte (24 dmg)
@@ -157,5 +157,162 @@ class KageEngineTest {
         engine.input.attackPressed = true
         engine.stepFrame(1f / 60f)
         assertEquals(KageAction.COUNTER_RIPOSTE, engine.player.action)
+    }
+
+    // ---- Frantic combat ------------------------------------------------------------
+
+    private val frame = 1f / 60f
+
+    /** An engine with only still enemies in front of Kage, on flat ground of Z01. */
+    private fun arena(targets: Int = 1, hp: Int = 5000): KageGameEngine {
+        val engine = KageGameEngine()
+        engine.resetStage(ZoneId.Z01, keepTitle = false)
+        val base = engine.enemies.first { it.type == EnemyType.E01_ASH_WANDERER }
+        engine.enemies.removeAll { it.type != EnemyType.B01_ASH_GUARDIAN }
+        engine.player.x = 12f
+        engine.player.y = GameConstants.groundElevationAt(12f)
+        repeat(targets) { k ->
+            val x = 13.8f + k * 0.8f
+            engine.enemies.add(base.copy(id = 900 + k, x = x, y = GameConstants.groundElevationAt(x), hp = hp, maxHp = hp, attackCooldown = 99f, behavior = EnemyBehavior.IDLE))
+        }
+        return engine
+    }
+
+    /** Taps in order, one every [gap] frames, and lists the moves that came out. */
+    private fun play(engine: KageGameEngine, taps: String, gap: Int = 9, tail: Int = 40): List<KageAction> {
+        val seen = mutableListOf<KageAction>()
+        fun step() {
+            engine.stepFrame(frame)
+            val a = engine.player.action
+            if (seen.lastOrNull() != a) seen.add(a)
+        }
+        for (c in taps) {
+            when (c) {
+                'L' -> engine.input.attackPressed = true
+                'H' -> engine.input.heavyPressed = true
+                'D' -> engine.input.dashPressed = true
+                'J' -> engine.input.jumpPressed = true
+            }
+            repeat(gap) { step() }
+        }
+        repeat(tail) { step() }
+        return seen
+    }
+
+    @Test
+    fun runJumpAndDashKeepTheirSpeeds() {
+        assertEquals(7.5f, GameConstants.RUN_SPEED, 0f)
+        val engine = arena(targets = 0)
+        engine.input.moveRight = true
+        repeat(8) { engine.stepFrame(frame) }
+        assertEquals("Full speed after 0.12 s", 7.5f, engine.player.vx, 0.3f)
+        assertEquals(KageAction.RUN, engine.player.action)
+    }
+
+    @Test
+    fun lightTapsFlowThroughTheWholeChainAndStartOver() {
+        val seen = play(arena(), "LLLLLLLLLLLLLLLLLL", gap = 7)
+        val chain = listOf(KageAction.ATTACK_1, KageAction.ATTACK_2, KageAction.ATTACK_3, KageAction.ATTACK_4, KageAction.ATTACK_5, KageAction.ATTACK_1, KageAction.ATTACK_2)
+        assertEquals(chain, seen.filter { it != KageAction.IDLE }.take(chain.size))
+        assertFalse("No idle frame between cuts", KageAction.IDLE in seen.dropWhile { it == KageAction.IDLE }.take(chain.size))
+    }
+
+    @Test
+    fun tapsDuringAHitFreezeAreKeptInOrder() {
+        val engine = arena()
+        engine.input.attackPressed = true
+        engine.stepFrame(frame)
+        engine.freeze(0.10f)
+        engine.input.attackPressed = true
+        engine.stepFrame(frame)
+        engine.input.heavyPressed = true
+        engine.stepFrame(frame)
+        val seen = play(engine, "", tail = 40)
+        assertTrue("Second cut came out: $seen", KageAction.ATTACK_2 in seen)
+        assertTrue("Then the launcher: $seen", seen.indexOf(KageAction.LAUNCHER) > seen.indexOf(KageAction.ATTACK_2))
+    }
+
+    @Test
+    fun heavyBranchesOutOfEveryPointOfTheChain() {
+        assertTrue(KageAction.LAUNCHER in play(arena(), "LH"))
+        assertTrue(KageAction.LAUNCHER in play(arena(), "LLH"))
+        assertTrue(KageAction.THUNDER_THRUST in play(arena(), "LLLH", gap = 11))
+        assertTrue(KageAction.THUNDER_FINISH in play(arena(), "LLLLH", gap = 14))
+        val heavies = play(arena(), "HHH", gap = 16)
+        assertTrue("$heavies", heavies.containsAll(listOf(KageAction.HEAVY_SLASH, KageAction.HEAVY_2, KageAction.HEAVY_3)))
+        assertTrue(KageAction.PHANTOM_CUT in play(arena(), "DH", gap = 4))
+        assertTrue(KageAction.DASH_STRIKE in play(arena(), "DL", gap = 4))
+    }
+
+    @Test
+    fun everySwordMoveLeadsSomewhereAndHandsOverBeforeItEnds() {
+        for (action in KageAction.entries) {
+            val move = SwordMoves.of(action) ?: continue
+            assertEquals(action.name, move.hits.size, move.damage.size)
+            assertTrue(action.name, move.next < move.end && move.hits.last() < move.end)
+            assertTrue("$action has no way on", move.nextLight != null || move.nextHeavy != null)
+        }
+    }
+
+    @Test
+    fun launcherAirChainAndHammerKeepTheEnemyUpThenBringItDown() {
+        val engine = arena()
+        val seen = play(engine, "LHLLLL", gap = 11, tail = 5)
+        assertTrue("$seen", seen.containsAll(listOf(KageAction.LAUNCHER, KageAction.AIR_ATTACK_1, KageAction.AIR_ATTACK_2, KageAction.AIR_ATTACK_3, KageAction.AIR_ATTACK_4)))
+        assertTrue("Long combo, got ${engine.player.comboCount}", engine.player.comboCount >= 8)
+        val e = engine.enemies.first { it.id == 900 }
+        repeat(150) { engine.stepFrame(frame) }
+        assertEquals("Back on the ground", GameConstants.groundElevationAt(e.x), e.y, 0.05f)
+    }
+
+    @Test
+    fun nobodyIsJuggledForever() {
+        val engine = arena()
+        val e = engine.enemies.first { it.id == 900 }
+        var aloft = 0
+        var longest = 0
+        play(engine, "LH", gap = 9, tail = 0)
+        repeat(1200) { i ->
+            if (i % 7 == 0) engine.input.attackPressed = true
+            engine.stepFrame(frame)
+            val height = e.y - GameConstants.groundElevationAt(e.x)
+            assertTrue("Out of reach: $height", height < 3.2f)
+            aloft = if (height > 0.05f) aloft + 1 else 0
+            longest = maxOf(longest, aloft)
+        }
+        assertTrue("Stayed up for ${longest / 60f} s", longest < 60 * 8)
+    }
+
+    @Test
+    fun dashCancelsACutAndTheComboGoesOn() {
+        val engine = arena()
+        play(engine, "LL", gap = 9, tail = 0)
+        val before = engine.player.comboCount
+        assertTrue(before >= 2)
+        val seen = play(engine, "DL", gap = 5, tail = 20)
+        assertTrue("$seen", KageAction.DASH in seen && KageAction.DASH_STRIKE in seen)
+        assertTrue(engine.player.comboCount > before)
+    }
+
+    @Test
+    fun attackTurnsToTheEnemyBehindWhenNobodyIsAhead() {
+        val engine = arena()
+        engine.enemies.first { it.id == 900 }.x = 10.2f
+        engine.player.facingRight = true
+        play(engine, "L", gap = 6, tail = 0)
+        assertFalse(engine.player.facingRight)
+        assertTrue(engine.player.comboCount >= 1)
+    }
+
+    @Test
+    fun victoryWaitsForTheLastCutToBeSeen() {
+        val engine = KageGameEngine()
+        engine.resetStage(ZoneId.Z04, keepTitle = false)
+        val boss = engine.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }
+        engine.damageEnemy(boss, boss.hp, 1f, isHeavy = true)
+        engine.stepFrame(frame)
+        assertEquals(ScreenMode.PLAYING, engine.screenMode)
+        repeat(110) { engine.stepFrame(frame) }
+        assertEquals(ScreenMode.VICTORY, engine.screenMode)
     }
 }

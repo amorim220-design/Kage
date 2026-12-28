@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.example.game.assets.KageAssetStore
+import com.example.game.engine.CombatFx
 import com.example.game.engine.KageGameEngine
 import com.example.game.model.*
 import com.example.ui.theme.*
@@ -46,12 +47,15 @@ fun KageWorldCanvas(
         val shakeY = if (engine.cameraShake > 0f) {
             cos(engine.worldTime * 61f) * engine.cameraShake * ppu * 0.25f
         } else 0f
+        val fx = engine.fx
+        val kickX = shakeX - fx.kickX * ppu
+        val kickY = shakeY + fx.kickY * ppu
 
         val camX = engine.cameraX
         val groundBaseY = size.height * 0.77f
 
-        fun toScreenX(wx: Float): Float = size.width * 0.5f + (wx - camX) * ppu + shakeX
-        fun toScreenY(wy: Float): Float = groundBaseY - wy * ppu + shakeY
+        fun toScreenX(wx: Float): Float = size.width * 0.5f + (wx - camX) * ppu + kickX
+        fun toScreenY(wy: Float): Float = groundBaseY - wy * ppu + kickY
 
         val brightnessFilter = if (engine.highBrightness) {
             ColorFilter.colorMatrix(
@@ -65,6 +69,13 @@ fun KageWorldCanvas(
                 )
             )
         } else null
+
+        // The big hits pull the camera in for an instant, around the fight
+        val canvas = drawContext.canvas
+        canvas.save()
+        if (fx.punch > 0f) {
+            drawContext.transform.scale(1f + fx.punch, 1f + fx.punch, Offset(toScreenX(engine.player.x), toScreenY(engine.player.y + 0.9f)))
+        }
 
         // 1. L00 SKY (parallax 0.05)
         drawTiledParallaxLayer(
@@ -139,13 +150,15 @@ fun KageWorldCanvas(
             terrain = assets.l04Terrain,
             camX = camX,
             ppu = ppu,
-            groundBaseY = groundBaseY + shakeY,
-            shakeX = shakeX,
+            groundBaseY = groundBaseY + kickY,
+            shakeX = kickX,
             colorFilter = brightnessFilter
         )
 
         // World Props: R01 Registro Scroll, Z04 Checkpoint Shrine, Boss Arena Barriers
         drawWorldProps(engine, ::toScreenX, ::toScreenY, ppu)
+
+        drawFxFlashes(fx, assets.vfx, behind = true, ::toScreenX, ::toScreenY, ppu)
 
         // 6. ACTORS (Enemies, Boss B01, Kage) — real cut-out sprites with crisp legibility
         for (e in engine.enemies) {
@@ -153,10 +166,13 @@ fun KageWorldCanvas(
             drawEnemy(e, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
         }
 
+        drawGhosts(fx, assets, ::toScreenX, ::toScreenY, ppu)
         drawKage(engine.player, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
 
         // 7. PROJECTILES & COMBAT VFX
-        drawProjectiles(engine.projectiles, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
+        drawProjectiles(engine.projectiles, assets.vfx, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
+        drawFxFlashes(fx, assets.vfx, behind = false, ::toScreenX, ::toScreenY, ppu)
+        drawFxSparks(fx, ::toScreenX, ::toScreenY, ppu)
         drawVfxEvents(engine.vfxList, ::toScreenX, ::toScreenY, ppu)
 
         // 8. RAIN STREAKS (light atmospheric rain from F01 Aldeia sem Amanhecer)
@@ -175,6 +191,7 @@ fun KageWorldCanvas(
             alpha = fgAlpha,
             colorFilter = brightnessFilter
         )
+        canvas.restore()
     }
 }
 
@@ -458,14 +475,8 @@ private fun DrawScope.drawKage(
         center = Offset(sx, feetY - ppu * 0.95f)
     )
 
-    val sprite: ImageBitmap = selectKageSprite(p, assets)
-    // Kage canvas is 260x210 with standing character ~174px tall -> 1.75 world units
-    val spriteWorldH = GameConstants.KAGE_HEIGHT * (210f / 174f)
-    val spriteWorldW = spriteWorldH * (sprite.width.toFloat() / sprite.height.toFloat())
-    val drawW = (spriteWorldW * ppu).toInt()
-    val drawH = (spriteWorldH * ppu).toInt()
-    val dstLeft = (sx - drawW * 0.5f).toInt()
-    val dstTop = (feetY - drawH + (8f / 210f) * drawH).toInt()
+    val pose = kagePose
+    if (!pose.setAttack(p.action, p.moveTime, assets)) pose.set(selectKageSprite(p, assets))
 
     val blinkAlpha = if (p.invulnTimer > 0f && p.action != KageAction.DASH && ((worldTime * 24f).toInt() % 2 == 0)) {
         0.55f
@@ -475,6 +486,10 @@ private fun DrawScope.drawKage(
         p.action == KageAction.PARRY_GUARD || p.action == KageAction.PARRY_DEFLECT ||
             p.action == KageAction.COUNTER_RIPOSTE || p.action == KageAction.DASH_STRIKE ->
             ColorFilter.tint(KageElectricCyan.copy(alpha = 0.28f), BlendMode.SrcAtop)
+        p.action == KageAction.PHANTOM_CUT && p.moveTime < GameConstants.PHANTOM_TRAVEL ->
+            ColorFilter.tint(KageElectricCyan.copy(alpha = 0.80f), BlendMode.SrcAtop)
+        p.action == KageAction.THUNDER_THRUST || p.action == KageAction.THUNDER_FINISH ->
+            ColorFilter.tint(KageElectricCyan.copy(alpha = 0.22f), BlendMode.SrcAtop)
         p.action == KageAction.HEAVY_SLASH ->
             ColorFilter.tint(KageAmber.copy(alpha = 0.28f), BlendMode.SrcAtop)
         p.action == KageAction.HURT ->
@@ -484,8 +499,8 @@ private fun DrawScope.drawKage(
 
     // Heavy slash charge aura during windup
     if (p.action == KageAction.HEAVY_SLASH) {
-        val progress = 1f - (p.actionTimer / GameConstants.HEAVY_DURATION)
-        if (progress < 0.36f) {
+        val progress = 1f - (p.actionTimer / 0.46f)
+        if (p.moveTime < 0.12f) {
             val chargeR = ppu * (0.45f + progress * 1.8f)
             drawCircle(
                 brush = Brush.radialGradient(
@@ -499,7 +514,7 @@ private fun DrawScope.drawKage(
         }
     }
 
-    drawSpriteOriented(sprite, dstLeft, dstTop, drawW, drawH, p.facingRight, blinkAlpha, tint)
+    drawKagePose(pose, sx, feetY, ppu, p.facingRight, blinkAlpha, tint)
 
     // Parry active window bright cyan guard arc
     if (p.action == KageAction.PARRY_GUARD) {
@@ -519,6 +534,44 @@ private fun DrawScope.drawKage(
     }
 }
 
+private val kagePose = KagePose()
+private val ghostPose = KagePose()
+
+private fun DrawScope.drawKagePose(pose: KagePose, sx: Float, feetY: Float, ppu: Float, facingRight: Boolean, alpha: Float, tint: ColorFilter?) {
+    // Kage canvas is 260x210 with standing character ~174px tall -> 1.75 world units
+    val sprite = pose.sprite
+    val spriteWorldH = GameConstants.KAGE_HEIGHT * (210f / 174f)
+    val drawH = (spriteWorldH * ppu).toInt()
+    val drawW = (spriteWorldH * (sprite.width.toFloat() / sprite.height.toFloat()) * ppu).toInt()
+    val dir = if (facingRight) 1f else -1f
+    val cx = sx + dir * pose.shift * ppu
+    val cy = feetY - pose.lift * ppu
+    val left = (cx - drawW * 0.5f).toInt()
+    val top = (cy - drawH + (8f / 210f) * drawH).toInt()
+    val right = facingRight != pose.mirror
+    if (pose.lean == 0f) {
+        drawSpriteOriented(sprite, left, top, drawW, drawH, right, alpha, tint)
+        return
+    }
+    withTransform({
+        rotate(pose.lean * dir, Offset(cx, if (pose.spin) cy - ppu * 0.92f else cy))
+    }) {
+        drawSpriteOriented(sprite, left, top, drawW, drawH, right, alpha, tint)
+    }
+}
+
+/** Fading electric copies left behind by the strongest cuts. */
+private fun DrawScope.drawGhosts(fx: CombatFx, assets: KageAssetStore, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float, ppu: Float) {
+    for (g in fx.ghosts) {
+        if (!ghostPose.setAttack(g.action, g.moveTime, assets)) ghostPose.set(if (g.action == KageAction.DASH) assets.kageDash[1] else assets.kageStance)
+        drawKagePose(ghostPose, toScreenX(g.x), toScreenY(g.y), ppu, g.right, 0.45f * (1f - g.age / g.duration), GHOST_TINT)
+    }
+}
+
+private val GHOST_TINT = ColorFilter.tint(KageElectricCyan, BlendMode.SrcAtop)
+private val BOSS_HIT_TINT = ColorFilter.tint(Color.White.copy(alpha = 0.24f), BlendMode.SrcAtop)
+private val HIT_TINT = ColorFilter.tint(Color.White.copy(alpha = 0.50f), BlendMode.SrcAtop)
+
 private fun selectKageSprite(p: PlayerState, assets: KageAssetStore): ImageBitmap {
     return when (p.action) {
         KageAction.IDLE -> {
@@ -534,56 +587,9 @@ private fun selectKageSprite(p: PlayerState, assets: KageAssetStore): ImageBitma
             val progress = 1f - (p.actionTimer / GameConstants.DASH_DURATION)
             if (progress < 0.22f) assets.kageDash[0] else assets.kageDash[1]
         }
-        KageAction.ATTACK_1 -> {
-            val idx = ((1f - p.actionTimer / GameConstants.COMBO_DURATION[0]) * 4f).toInt().coerceIn(0, 3)
-            assets.kageAtk1[idx]
-        }
-        KageAction.ATTACK_2 -> {
-            val idx = ((1f - p.actionTimer / GameConstants.COMBO_DURATION[1]) * 4f).toInt().coerceIn(0, 3)
-            assets.kageAtk2[idx]
-        }
-        KageAction.ATTACK_3, KageAction.POWER_SLASH -> {
-            val dur = if (p.action == KageAction.POWER_SLASH) GameConstants.P01_DURATION else GameConstants.COMBO_DURATION[2]
-            val idx = ((1f - p.actionTimer / dur) * 4f).toInt().coerceIn(0, 3)
+        KageAction.POWER_SLASH -> {
+            val idx = ((1f - p.actionTimer / GameConstants.P01_DURATION) * 4f).toInt().coerceIn(0, 3)
             assets.kageAtk3[idx]
-        }
-        KageAction.HEAVY_SLASH -> {
-            val progress = 1f - (p.actionTimer / GameConstants.HEAVY_DURATION)
-            when {
-                progress < 0.34f -> assets.kageAtk3[0] // Overhead dramatic windup
-                progress < 0.62f -> assets.kageAtk3[1] // Cleave strike
-                progress < 0.85f -> assets.kageAtk3[2] // Deep follow-through
-                else -> assets.kageAtk3[3]
-            }
-        }
-        KageAction.LAUNCHER -> {
-            val progress = 1f - (p.actionTimer / GameConstants.LAUNCHER_DURATION)
-            when {
-                progress < 0.25f -> assets.kageAtk2[0]
-                progress < 0.65f -> assets.kageParry[2] // Wide upward rising sweep
-                else -> assets.kageJump[2]
-            }
-        }
-        KageAction.AIR_ATTACK_1 -> {
-            val idx = ((1f - p.actionTimer / GameConstants.AIR_COMBO_DURATION[0]) * 3f).toInt().coerceIn(0, 2)
-            assets.kageAtk1[idx]
-        }
-        KageAction.AIR_ATTACK_2 -> {
-            val idx = ((1f - p.actionTimer / GameConstants.AIR_COMBO_DURATION[1]) * 3f).toInt().coerceIn(0, 2)
-            assets.kageAtk3[idx]
-        }
-        KageAction.PLUNGE_FALL -> assets.kageAtk3[1]
-        KageAction.PLUNGE_IMPACT -> assets.kageDash[0]
-        KageAction.DASH_STRIKE -> {
-            val progress = 1f - (p.actionTimer / GameConstants.DASH_STRIKE_DURATION)
-            if (progress < 0.65f) assets.kageAtk1[1] else assets.kageAtk1[2]
-        }
-        KageAction.COUNTER_RIPOSTE -> {
-            val progress = 1f - (p.actionTimer / GameConstants.RIPOSTE_DURATION)
-            when {
-                progress < 0.45f -> assets.kageParry[2]
-                else -> assets.kageAtk3[2]
-            }
         }
         KageAction.PARRY_GUARD -> {
             val elapsed = GameConstants.PARRY_HOLD_MAX - p.actionTimer
@@ -593,6 +599,7 @@ private fun selectKageSprite(p: PlayerState, assets: KageAssetStore): ImageBitma
         KageAction.HEAL -> assets.kageJump[0]
         KageAction.HURT -> assets.kageParry[0]
         KageAction.DEAD -> assets.kageJump[5]
+        else -> assets.kageStance          // sword moves have their own poses
     }
 }
 
@@ -615,7 +622,7 @@ private fun DrawScope.drawEnemy(
     // Contact shadow
     drawOval(
         color = Color.Black.copy(alpha = 0.45f * deadAlpha),
-        topLeft = Offset(sx - shadowW * 0.5f, feetY - ppu * 0.12f),
+        topLeft = Offset(sx - shadowW * 0.5f, toScreenY(GameConstants.groundElevationAt(e.x)) - ppu * 0.12f),
         size = Size(shadowW, ppu * 0.24f)
     )
 
@@ -643,11 +650,27 @@ private fun DrawScope.drawEnemy(
     val dstLeft = (sx - drawW * 0.5f).toInt()
     val dstTop = (feetY - drawH + (8f / sprite.height.toFloat()) * drawH).toInt()
 
-    val tint = if (e.hitFlashTimer > 0f) {
-        ColorFilter.tint(Color.White.copy(alpha = 0.58f), BlendMode.SrcAtop)
-    } else null
+    val tint = if (e.hitFlashTimer <= 0f) null else if (isBoss) BOSS_HIT_TINT else HIT_TINT
 
-    drawSpriteOriented(sprite, dstLeft, dstTop, drawW, drawH, e.facingRight, deadAlpha, tint)
+    // The blow shakes and bends the body; in the air it lies back on the cut that holds it up
+    val flinch = (e.flinch / 0.20f).coerceIn(0f, 1f)
+    val height = e.y - GameConstants.groundElevationAt(e.x)
+    val shake = if (flinch > 0f) e.flinchDir * flinch * ppu * (if (isBoss) 0.05f else 0.13f) + sin(worldTime * 160f) * flinch * ppu * 0.035f else 0f
+    val bend = when {
+        isBoss -> e.flinchDir * flinch * 2.5f
+        height > 0.15f -> e.flinchDir * (24f + 14f * flinch) * (height / 0.8f).coerceAtMost(1f)
+        else -> e.flinchDir * flinch * 13f
+    }
+    if (bend == 0f && shake == 0f) {
+        drawSpriteOriented(sprite, dstLeft, dstTop, drawW, drawH, e.facingRight, deadAlpha, tint)
+    } else {
+        withTransform({
+            translate(shake, 0f)
+            rotate(bend, Offset(sx, if (height > 0.15f) feetY - ppu * 0.9f else feetY))
+        }) {
+            drawSpriteOriented(sprite, dstLeft, dstTop, drawW, drawH, e.facingRight, deadAlpha, tint)
+        }
+    }
 
     // Clear Visual Telegraph Indicators (KAGE_01/03 accessibility & readability without sound!)
     if (e.behavior == EnemyBehavior.TELEGRAPH) {
@@ -776,6 +799,7 @@ private fun DrawScope.drawSpriteOriented(
 
 private fun DrawScope.drawProjectiles(
     projectiles: List<ProjectileEntity>,
+    sheets: CombatSheets,
     toScreenX: (Float) -> Float,
     toScreenY: (Float) -> Float,
     ppu: Float,
@@ -806,35 +830,8 @@ private fun DrawScope.drawProjectiles(
                 drawCircle(color = KageAmber, radius = 6f, center = Offset(sx + dir * ppu * 0.35f, sy))
             }
             ProjectileKind.KAGE_LIGHTNING_WAVE -> {
-                // P01 Corte Relâmpago electric cyan crescent arc
-                val r = ppu * 0.92f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(KageElectricCyan.copy(alpha = 0.55f), Color.Transparent),
-                        center = Offset(sx, sy),
-                        radius = r * 1.2f
-                    ),
-                    radius = r * 1.2f,
-                    center = Offset(sx, sy)
-                )
-                drawArc(
-                    color = KageElectricCyan,
-                    startAngle = if (dir > 0f) -70f else 110f,
-                    sweepAngle = 140f,
-                    useCenter = false,
-                    topLeft = Offset(sx - r * 0.75f, sy - r * 0.75f),
-                    size = Size(r * 1.5f, r * 1.5f),
-                    style = Stroke(width = 11f, cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = Color.White,
-                    startAngle = if (dir > 0f) -55f else 125f,
-                    sweepAngle = 110f,
-                    useCenter = false,
-                    topLeft = Offset(sx - r * 0.65f, sy - r * 0.65f),
-                    size = Size(r * 1.3f, r * 1.3f),
-                    style = Stroke(width = 4f, cap = StrokeCap.Round)
-                )
+                // P01 Corte Relâmpago: a crescent of light with lightning running through it
+                drawLightningWave(sheets, sx, sy, dir, ppu, worldTime)
             }
             ProjectileKind.B01_SHOCKWAVE -> {
                 // Jumpable low amber/copper earth wave
@@ -900,6 +897,13 @@ private fun DrawScope.drawProjectiles(
     }
 }
 
+private val numberPaint = android.graphics.Paint().apply {
+    textAlign = android.graphics.Paint.Align.CENTER
+    isFakeBoldText = true
+    isAntiAlias = true
+    setShadowLayer(6f, 0f, 2f, android.graphics.Color.BLACK)
+}
+
 private fun DrawScope.drawVfxEvents(
     vfxList: List<VfxEvent>,
     toScreenX: (Float) -> Float,
@@ -914,117 +918,6 @@ private fun DrawScope.drawVfxEvents(
         val baseColor = Color(v.colorArgb)
 
         when (v.kind) {
-            VfxKind.SLASH_ARC_1, VfxKind.SLASH_ARC_2, VfxKind.SLASH_ARC_3 -> {
-                val r = ppu * (if (v.kind == VfxKind.SLASH_ARC_3) 1.52f else 1.22f)
-                val startA = when {
-                    v.kind == VfxKind.SLASH_ARC_2 && v.facingRight -> 25f
-                    v.kind == VfxKind.SLASH_ARC_2 -> 155f
-                    v.facingRight -> -78f
-                    else -> 102f
-                }
-                val sweepA = if (v.kind == VfxKind.SLASH_ARC_2) -140f else 150f
-                // Outer electric glow trail
-                drawArc(
-                    color = baseColor.copy(alpha = alpha * 0.72f),
-                    startAngle = startA,
-                    sweepAngle = sweepA,
-                    useCenter = false,
-                    topLeft = Offset(sx - r, sy - r * 0.78f),
-                    size = Size(r * 2f, r * 1.56f),
-                    style = Stroke(width = (16f * alpha).coerceAtLeast(3f), cap = StrokeCap.Round)
-                )
-                // Razor white inner blade edge
-                drawArc(
-                    color = Color.White.copy(alpha = alpha * 0.92f),
-                    startAngle = startA + sweepA * 0.1f,
-                    sweepAngle = sweepA * 0.8f,
-                    useCenter = false,
-                    topLeft = Offset(sx - r * 0.94f, sy - r * 0.72f),
-                    size = Size(r * 1.88f, r * 1.44f),
-                    style = Stroke(width = (5.5f * alpha).coerceAtLeast(1.5f), cap = StrokeCap.Round)
-                )
-            }
-            VfxKind.HEAVY_CLEAVE -> {
-                val r = ppu * 1.85f
-                val startA = if (v.facingRight) -105f else -75f
-                val sweepA = if (v.facingRight) 185f else -185f
-                drawArc(
-                    color = baseColor.copy(alpha = alpha * 0.85f),
-                    startAngle = startA,
-                    sweepAngle = sweepA,
-                    useCenter = false,
-                    topLeft = Offset(sx - r, sy - r * 0.85f),
-                    size = Size(r * 2f, r * 1.7f),
-                    style = Stroke(width = (22f * alpha).coerceAtLeast(4f), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = Color.White.copy(alpha = alpha),
-                    startAngle = startA + sweepA * 0.12f,
-                    sweepAngle = sweepA * 0.76f,
-                    useCenter = false,
-                    topLeft = Offset(sx - r * 0.92f, sy - r * 0.78f),
-                    size = Size(r * 1.84f, r * 1.56f),
-                    style = Stroke(width = (7f * alpha).coerceAtLeast(2f), cap = StrokeCap.Round)
-                )
-            }
-            VfxKind.LAUNCHER_UP_ARC -> {
-                val r = ppu * 1.55f
-                val startA = if (v.facingRight) 65f else 115f
-                val sweepA = if (v.facingRight) -165f else 165f
-                drawArc(
-                    color = KageElectricCyan.copy(alpha = alpha * 0.88f),
-                    startAngle = startA,
-                    sweepAngle = sweepA,
-                    useCenter = false,
-                    topLeft = Offset(sx - r * 0.85f, sy - r),
-                    size = Size(r * 1.7f, r * 2f),
-                    style = Stroke(width = (18f * alpha).coerceAtLeast(3f), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = Color.White.copy(alpha = alpha),
-                    startAngle = startA + sweepA * 0.1f,
-                    sweepAngle = sweepA * 0.8f,
-                    useCenter = false,
-                    topLeft = Offset(sx - r * 0.78f, sy - r * 0.92f),
-                    size = Size(r * 1.56f, r * 1.84f),
-                    style = Stroke(width = (6f * alpha).coerceAtLeast(1.5f), cap = StrokeCap.Round)
-                )
-            }
-            VfxKind.THRUST_STREAK -> {
-                val dir = if (v.facingRight) 1f else -1f
-                val len = ppu * (2.4f + 0.8f * t)
-                drawLine(
-                    color = KageElectricCyan.copy(alpha = alpha * 0.85f),
-                    start = Offset(sx - dir * len * 0.65f, sy),
-                    end = Offset(sx + dir * len * 0.55f, sy),
-                    strokeWidth = (18f * alpha).coerceAtLeast(3f),
-                    cap = StrokeCap.Round
-                )
-                drawLine(
-                    color = Color.White.copy(alpha = alpha),
-                    start = Offset(sx - dir * len * 0.45f, sy),
-                    end = Offset(sx + dir * len * 0.58f, sy),
-                    strokeWidth = (6f * alpha).coerceAtLeast(1.5f),
-                    cap = StrokeCap.Round
-                )
-            }
-            VfxKind.PLUNGE_TRAIL -> {
-                val h = ppu * 1.9f
-                drawLine(
-                    color = KageElectricCyan.copy(alpha = alpha * 0.78f),
-                    start = Offset(sx, sy - h),
-                    end = Offset(sx, sy + ppu * 0.35f),
-                    strokeWidth = (16f * alpha).coerceAtLeast(3f),
-                    cap = StrokeCap.Round
-                )
-                drawLine(
-                    color = Color.White.copy(alpha = alpha * 0.9f),
-                    start = Offset(sx, sy - h * 0.8f),
-                    end = Offset(sx, sy + ppu * 0.3f),
-                    strokeWidth = (5f * alpha).coerceAtLeast(1.5f),
-                    cap = StrokeCap.Round
-                )
-            }
             VfxKind.PARRY_RING, VfxKind.SHOCK_RING, VfxKind.HEAL_PULSE -> {
                 val maxR = ppu * (if (v.kind == VfxKind.SHOCK_RING) 2.2f else 1.45f)
                 val curR = maxR * (0.25f + 0.75f * t)
@@ -1057,7 +950,7 @@ private fun DrawScope.drawVfxEvents(
             VfxKind.FLOAT_TEXT -> {
                 // Rendered crisply via Canvas native paint for zero-allocation combat damage numbers
                 drawContext.canvas.nativeCanvas.apply {
-                    val paint = android.graphics.Paint().apply {
+                    val paint = numberPaint.apply {
                         color = android.graphics.Color.argb(
                             (alpha * 255).toInt(),
                             (baseColor.red * 255).toInt(),
@@ -1065,10 +958,6 @@ private fun DrawScope.drawVfxEvents(
                             (baseColor.blue * 255).toInt()
                         )
                         textSize = ppu * 0.34f
-                        textAlign = android.graphics.Paint.Align.CENTER
-                        isFakeBoldText = true
-                        isAntiAlias = true
-                        setShadowLayer(6f, 0f, 2f, android.graphics.Color.BLACK)
                     }
                     drawText(v.text, sx, sy, paint)
                 }

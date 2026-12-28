@@ -1,0 +1,104 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+package simulador
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Density
+import com.example.game.assets.KageAssetStore
+import com.example.game.engine.KageGameEngine
+import com.example.game.model.*
+import com.example.game.render.KageWorldCanvas
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.skia.EncodedImageFormat
+import java.io.File
+
+/**
+ * --fita=0.3:ATAQUE,0.5:+DIREITA,1.2:-DIREITA --zona=0 --x=24 --tempo=5 --tela=1600x720
+ * --alvos=3 (põe lâminas paradas perto) --vida=200 --chefe --video=saida/a.mp4 --fotos=0.5,1.2 --pasta=saida --diario
+ */
+fun main(args: Array<String>) {
+    val a = args.associate { val p = it.removePrefix("--").split("=", limit = 2); p[0] to (p.getOrNull(1) ?: "1") }
+    val (w, h) = (a["tela"] ?: "1600x720").split("x").map { it.toInt() }
+    val e = KageGameEngine()
+    e.viewportWorldWidth = 7.6f * w / h
+    e.resetStage(ZoneId.entries[a["zona"]?.toInt() ?: 0], keepTitle = false)
+    a["x"]?.let { e.player.x = it.toFloat(); e.player.y = GameConstants.groundElevationAt(e.player.x); e.cameraX = e.player.x + 2f }
+    a["alvos"]?.let { q -> prepara(e, q.toInt(), a["vida"]?.toInt()) }
+    val fita = (a["fita"] ?: "").split(",").filter { it.isNotBlank() }.map { val p = it.split(":"); p[0].toFloat() to p[1] }.toMutableList()
+    val fotos = (a["fotos"] ?: "").split(",").filter { it.isNotBlank() }.map { it.toFloat() }.toMutableList()
+    val desenha = a.containsKey("video") || fotos.isNotEmpty()
+    var tick by mutableLongStateOf(0L)
+    val cena = if (desenha) {
+        val arte = runBlocking { KageAssetStore.load(android.content.Context(File("../app/src/main/assets"))) }
+        ImageComposeScene(w, h, Density(2.6f)) { KageWorldCanvas(e, arte, tick, Modifier.fillMaxSize()) }
+    } else null
+    val ff = a["video"]?.let {
+        File(it).absoluteFile.parentFile.mkdirs()
+        ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "${w}x$h", "-r", "60", "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", it)
+            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start()
+    }
+    val dt = 1f / 60f
+    var t = 0f
+    val limite = a["tempo"]?.toFloat() ?: 5f
+    var antes: Any? = null
+    var ns = 0L
+    var q = 0
+    while (t < limite) {
+        while (fita.isNotEmpty() && t >= fita[0].first) comanda(e, fita.removeAt(0).second)
+        e.stepFrame(dt)
+        t += dt
+        q++
+        val p = e.player
+        if (a.containsKey("trilha")) println("%.3f %s x=%.4f y=%.4f vx=%.4f vy=%.4f cam=%.4f pose=%d".format(t, p.action, p.x, p.y, p.vx, p.vy, e.cameraX, (p.animTimer * 13f).toInt() % 8))
+        if (a.containsKey("diario") && p.action != antes) {
+            antes = p.action
+            println("%.2f %-16s x=%.2f y=%.2f en=%.0f combo=%d inimigos=%s".format(t, p.action, p.x, p.y, p.energy, p.comboCount,
+                e.enemies.filter { it.behavior != EnemyBehavior.DEAD && kotlin.math.abs(it.x - p.x) < 9 }.map { "${it.behavior}:${it.hp}@%.1f,%.1f".format(it.x - p.x, it.y) }))
+        }
+        val foto = fotos.isNotEmpty() && t >= fotos[0]
+        if (cena != null && (ff != null || foto)) {
+            tick++
+            val n0 = System.nanoTime()
+            val im = cena.render(System.nanoTime())
+            ns += System.nanoTime() - n0
+            if (foto) File(a["pasta"] ?: "saida", "%05.2f.png".format(java.util.Locale.ROOT, fotos.removeAt(0))).apply { absoluteFile.parentFile.mkdirs() }.writeBytes(im.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            ff?.outputStream?.write(im.peekPixels()!!.buffer.bytes)
+            im.close()
+        }
+    }
+    ff?.let { it.outputStream.close(); it.waitFor() }
+    println("quadros=$q" + if (desenha) " desenho por software=%.1f ms".format(ns / 1e6 / q) else "")
+}
+
+fun comanda(e: KageGameEngine, c: String) {
+    val i = e.input
+    val liga = c[0] != '-'
+    when (c.trimStart('+', '-')) {
+        "ESQUERDA" -> i.moveLeft = liga
+        "DIREITA" -> i.moveRight = liga
+        "CIMA" -> i.moveUp = liga
+        "BAIXO" -> i.moveDown = liga
+        "ATAQUE" -> i.attackPressed = liga
+        "PESADO" -> i.heavyPressed = liga
+        "PULO" -> i.jumpPressed = liga
+        "DASH" -> i.dashPressed = liga
+        "RAIO" -> i.powerPressed = liga
+        "APARO" -> { i.parryPressed = liga; i.parryHeld = liga }
+        else -> error("comando desconhecido: $c")
+    }
+}
+
+/** lâminas paradas, em fila à frente do Kage, para ver o combo sem a luta atrapalhar */
+fun prepara(e: KageGameEngine, n: Int, vida: Int?) {
+    val base = e.enemies.first { it.type == EnemyType.E01_ASH_WANDERER }
+    e.enemies.removeAll { it.type != EnemyType.B01_ASH_GUARDIAN }
+    repeat(n) { k ->
+        val x = e.player.x + 1.9f + k * 1.5f
+        e.enemies.add(base.copy(id = 500 + k, x = x, y = GameConstants.groundElevationAt(x), hp = vida ?: base.hp, maxHp = vida ?: base.maxHp, attackCooldown = 99f, behavior = EnemyBehavior.IDLE))
+    }
+}

@@ -26,13 +26,22 @@ enum class KageAction {
     ATTACK_1,
     ATTACK_2,
     ATTACK_3,
+    ATTACK_4,
+    ATTACK_5,
     HEAVY_SLASH,
+    HEAVY_2,
+    HEAVY_3,
+    THUNDER_THRUST,
+    THUNDER_FINISH,
     LAUNCHER,
     AIR_ATTACK_1,
     AIR_ATTACK_2,
+    AIR_ATTACK_3,
+    AIR_ATTACK_4,
     PLUNGE_FALL,
     PLUNGE_IMPACT,
     DASH_STRIKE,
+    PHANTOM_CUT,
     COUNTER_RIPOSTE,
     POWER_SLASH,
     PARRY_GUARD,
@@ -74,23 +83,66 @@ data class PlayerState(
     var healCharges: Int = GameConstants.HEAL_MAX_CHARGES,
     var coyoteTimer: Float = 0f,
     var jumpBufferTimer: Float = 0f,
-    var attackBufferTimer: Float = 0f,
-    var heavyBufferTimer: Float = 0f,
+    val strikeQueue: StrikeQueue = StrikeQueue(),
+    var dashBufferTimer: Float = 0f,
+    var parryBufferTimer: Float = 0f,
+    var powerBufferTimer: Float = 0f,
     var dashCooldown: Float = 0f,
     var parryCooldown: Float = 0f,
     var powerCooldown: Float = 0f,
     var invulnTimer: Float = 0f,
-    var comboStep: Int = 0,
     var airComboStep: Int = 0,
     var comboResetTimer: Float = 0f,
     var riposteWindowTimer: Float = 0f,
     var attackHitIds: MutableSet<Int> = mutableSetOf(),
+    // Active sword move: how long it has been running, which hit comes next, and whether it connected
+    var lastMove: KageAction? = null,
+    var moveTime: Float = 0f,
+    var moveHitIndex: Int = 0,
+    var moveConnected: Boolean = false,
+    var plungeRise: Float = 0f,
+    var lungeSpeed: Float = 0f,
+    var targetId: Int = -1,
+    var airRefreshUsed: Boolean = false,
+    val phantomMarks: MutableList<Int> = mutableListOf(),
     var comboCount: Int = 0,
     var comboDisplayTimer: Float = 0f,
     var lastMoveName: String = "",
     var lastMoveTimer: Float = 0f,
     var outOfCombatTimer: Float = 0f
 )
+
+enum class StrikeInput { LIGHT, HEAVY }
+
+/**
+ * Remembers the last two attack taps in order, so fast tapping never loses a hit
+ * and "light, then heavy" always comes out as light, then heavy.
+ */
+class StrikeQueue {
+    private val taps = ArrayDeque<StrikeInput>()
+    private var age = 0f
+
+    val next: StrikeInput? get() = taps.firstOrNull()
+
+    fun push(tap: StrikeInput) {
+        if (taps.size >= GameConstants.STRIKE_QUEUE_SIZE) taps.removeLast()
+        taps.addLast(tap)
+        age = 0f
+    }
+
+    fun take() {
+        taps.removeFirstOrNull()
+        age = 0f                // the next one waits its turn from here
+    }
+
+    fun clear() = taps.clear()
+
+    fun tick(dt: Float) {
+        if (taps.isEmpty()) return
+        age += dt
+        if (age > GameConstants.STRIKE_QUEUE_SEC) taps.clear()
+    }
+}
 
 enum class EnemyType {
     E01_ASH_WANDERER,
@@ -133,10 +185,18 @@ data class EnemyEntity(
     var attackCooldown: Float = 0.6f,
     var hasDealtHit: Boolean = false,
     var hitFlashTimer: Float = 0f,
+    var damageShown: VfxEvent? = null,   // the number over its head, which adds up during a chain
+    var damageSum: Int = 0,
     var bossPhase: Int = 1,
     var bossAttackKind: BossAttackKind = BossAttackKind.SLAM,
     var bossComboCounter: Int = 0,
-    var deathTimer: Float = 0f
+    var deathTimer: Float = 0f,
+    // Reaction to being hit
+    var juggleHits: Int = 0,
+    var floatTimer: Float = 0f,
+    var slammed: Boolean = false,
+    var flinch: Float = 0f,
+    var flinchDir: Float = 1f
 )
 
 enum class ProjectileKind {
@@ -163,13 +223,6 @@ data class ProjectileEntity(
 )
 
 enum class VfxKind {
-    SLASH_ARC_1,
-    SLASH_ARC_2,
-    SLASH_ARC_3,
-    HEAVY_CLEAVE,
-    LAUNCHER_UP_ARC,
-    THRUST_STREAK,
-    PLUNGE_TRAIL,
     ELECTRIC_SPARK,
     PARRY_RING,
     DASH_AFTERIMAGE,
@@ -186,8 +239,8 @@ data class VfxEvent(
     val facingRight: Boolean = true,
     var age: Float = 0f,
     val duration: Float = 0.30f,
-    val text: String = "",
-    val colorArgb: Long = 0xFF5DE7FFL
+    var text: String = "",
+    var colorArgb: Long = 0xFF5DE7FFL
 )
 
 data class DialogueBanner(

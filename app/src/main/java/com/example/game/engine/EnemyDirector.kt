@@ -69,8 +69,12 @@ object EnemyDirector {
             if (e.hitFlashTimer > 0f) e.hitFlashTimer = (e.hitFlashTimer - dt).coerceAtLeast(0f)
             if (e.attackCooldown > 0f) e.attackCooldown = (e.attackCooldown - dt).coerceAtLeast(0f)
 
+            if (e.flinch > 0f) e.flinch = (e.flinch - dt).coerceAtLeast(0f)
+            if (e.floatTimer > 0f) e.floatTimer -= dt
+
             if (e.behavior == EnemyBehavior.DEAD) {
                 e.deathTimer += dt
+                if (e.type != EnemyType.B01_ASH_GUARDIAN) flyAway(e, dt, engine)
                 continue
             }
 
@@ -96,13 +100,10 @@ object EnemyDirector {
                 )
                 e.vx *= (1f - (7f * dt).coerceAtMost(0.9f))
                 if (isAirborne) {
-                    e.vy -= 28.0f * dt
+                    e.vy -= (if (e.floatTimer > 0f) 7.0f else 28.0f) * dt
                     e.y += e.vy * dt
                     val newGround = GameConstants.groundElevationAt(e.x)
-                    if (e.y <= newGround) {
-                        e.y = newGround
-                        e.vy = 0f
-                    }
+                    if (e.y <= newGround) land(e, newGround, engine)
                 } else {
                     e.y = groundY
                 }
@@ -126,6 +127,42 @@ object EnemyDirector {
                 }
             }
             e.y = GameConstants.groundElevationAt(e.x)
+        }
+    }
+
+    /** Hammered to the ground, an enemy bounces once, high enough for the next cut to catch it. */
+    private fun land(e: EnemyEntity, ground: Float, engine: KageGameEngine) {
+        e.y = ground
+        if (e.slammed) {
+            e.slammed = false
+            e.vy = 8.0f
+            e.stateTimer = e.stateTimer.coerceAtLeast(0.55f)
+            engine.fx.flash(FxFlash(FxSheet.SLAM, e.x, ground, 3.0f, 0.28f))
+            engine.fx.kick(0f, -0.9f)
+            engine.fx.cue("pancada")
+        } else {
+            e.vy = 0f
+            e.juggleHits = 0
+        }
+    }
+
+    /** The body follows the blow that killed it, then settles as ash. */
+    private fun flyAway(e: EnemyEntity, dt: Float, engine: KageGameEngine) {
+        val ground = GameConstants.groundElevationAt(e.x)
+        if (e.y <= ground + 0.02f && e.vy <= 0f && e.vx == 0f) {
+            e.y = ground
+            return
+        }
+        e.x = (e.x + e.vx * dt).coerceIn(GameConstants.WORLD_MIN_X, GameConstants.WORLD_MAX_X)
+        e.vy -= 28.0f * dt
+        e.y += e.vy * dt
+        val g = GameConstants.groundElevationAt(e.x)
+        if (e.y <= g) {
+            e.y = g
+            e.vy = if (e.vy < -9f) -e.vy * 0.35f else 0f
+            e.vx *= 0.45f
+            if (kotlin.math.abs(e.vx) < 0.4f) e.vx = 0f
+            engine.fx.embers(e.x, g, 0.4f, 3)
         }
     }
 

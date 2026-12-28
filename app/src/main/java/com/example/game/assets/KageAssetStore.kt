@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.example.game.render.CombatSheets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -61,7 +62,9 @@ class KageAssetStore(
     val b01P2Idle: ImageBitmap,
     val b01P2Raise: ImageBitmap,
     val b01P2Slam: ImageBitmap,
-    val b01Dead: ImageBitmap
+    val b01Dead: ImageBitmap,
+    // Prepared lights of the sword
+    val vfx: CombatSheets
 ) {
     companion object {
         private fun decodeAsset(context: Context, path: String): ImageBitmap {
@@ -78,6 +81,7 @@ class KageAssetStore(
         suspend fun load(context: Context): KageAssetStore = withContext(Dispatchers.IO) {
             fun p(name: String) = decodeAsset(context, "parallax/$name")
             fun z(name: String) = decodeAsset(context, "zones/$name")
+            fun v(name: String) = decodeAsset(context, "vfx/$name.webp")
             fun s(name: String) = decodeAsset(context, "sprites/$name")
 
             KageAssetStore(
@@ -128,7 +132,19 @@ class KageAssetStore(
                 b01P2Idle = s("b01_p2_idle.png"),
                 b01P2Raise = s("b01_p2_raise.png"),
                 b01P2Slam = s("b01_p2_slam.png"),
-                b01Dead = s("b01_dead.png")
+                b01Dead = s("b01_dead.png"),
+                vfx = CombatSheets(
+                    arc = v("arco"),
+                    spin = v("giro"),
+                    thrust = v("estocada"),
+                    burst = v("estouro"),
+                    emberBurst = v("brasa"),
+                    bolt = v("raio"),
+                    slam = v("pancada"),
+                    crack = v("racha"),
+                    crackLight = v("racha_luz"),
+                    glow = v("luz")
+                )
             )
         }
     }

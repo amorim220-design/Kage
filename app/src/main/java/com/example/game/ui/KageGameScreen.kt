@@ -16,6 +16,7 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.game.assets.KageAssetStore
+import com.example.game.audio.CombatSounds
 import com.example.game.engine.KageGameEngine
 import com.example.game.model.HudSnapshot
 import com.example.game.model.ScreenMode
@@ -74,6 +75,8 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     }
 
     val engine = remember { KageGameEngine() }
+    val sounds = remember { CombatSounds(context.applicationContext) }
+    DisposableEffect(sounds) { onDispose { sounds.release() } }
     var frameTick by remember { mutableLongStateOf(0L) }
     var hud by remember { mutableStateOf(engine.buildHudSnapshot()) }
     val focusRequester = remember { FocusRequester() }
@@ -91,6 +94,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                 lastFrameNs = nowNs
 
                 engine.stepFrame(rawDt)
+                engine.fx.drainCues(sounds::play)
                 frameTick++
 
                 // Refresh Compose HUD snapshot at ~20Hz or immediately on screen state change

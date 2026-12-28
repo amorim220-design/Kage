@@ -40,39 +40,36 @@ object GameConstants {
     const val PARRY_ENERGY_GAIN = 10f
     const val GUARD_DAMAGE_MULT = 0.30f // 70% mitigation on regular guard block
 
-    // Light 3-hit combo (KAGE_03 Section 2)
-    val COMBO_DAMAGE = intArrayOf(10, 11, 15)
-    val COMBO_DURATION = floatArrayOf(0.26f, 0.28f, 0.36f)
-    const val COMBO_CHAIN_WINDOW = 0.36f
-    const val LIGHT_HIT_ENERGY_GAIN = 5f
-    const val ATTACK_RANGE = 2.35f
+    // Attack input memory: two taps, kept in order
+    const val STRIKE_QUEUE_SIZE = 2
+    const val STRIKE_QUEUE_SEC = 0.36f
+    const val DEFENSE_BUFFER_SEC = 0.15f
 
-    // Expanded Katana Moveset (KAGE_01 Section 6 / KAGE_03 Section 2)
-    const val HEAVY_DAMAGE = 25
-    const val HEAVY_DURATION = 0.56f
-    const val HEAVY_RANGE = 2.85f
-    const val HEAVY_ENERGY_GAIN = 8f
-
-    const val LAUNCHER_DAMAGE = 12
-    const val LAUNCHER_DURATION = 0.40f
-    const val LAUNCHER_ENEMY_VY = 10.6f
-    const val LAUNCHER_KAGE_VY = 8.4f
-
-    val AIR_COMBO_DAMAGE = intArrayOf(10, 14)
-    val AIR_COMBO_DURATION = floatArrayOf(0.24f, 0.30f)
-
+    // Sword moves live in SwordMoves.kt; these are the values other code also needs
+    const val PHANTOM_TRAVEL = 0.15f
+    const val COMBO_KEEP_SEC = 2.8f
+    const val COMBO_CHAIN_WINDOW = 0.45f
     const val PLUNGE_DAMAGE = 20
-    const val PLUNGE_FALL_SPEED = -22.0f
+    const val PLUNGE_FALL_SPEED = -26.0f
     const val PLUNGE_IMPACT_DURATION = 0.24f
+    const val PLUNGE_IMPACT_CANCEL = 0.06f
     const val PLUNGE_AOE_RADIUS = 2.65f
+    const val RIPOSTE_WINDOW = 0.55f
 
-    const val DASH_STRIKE_DAMAGE = 14
-    const val DASH_STRIKE_DURATION = 0.26f
-    const val DASH_STRIKE_SPEED = 13.5f
+    // Step-in: how far Kage closes the gap to the next enemy, and how fast
+    const val STEP_IN_REACH = 4.6f
+    const val STEP_IN_MAX_SPEED = 26.0f
+    const val STEP_IN_DISTANCE = 1.25f
 
-    const val RIPOSTE_DAMAGE = 24
-    const val RIPOSTE_DURATION = 0.30f
-    const val RIPOSTE_WINDOW = 0.40f
+    // Juggle: hits an airborne enemy takes before gravity wins
+    const val JUGGLE_LIMIT = 16
+
+    /** Rhythm: hits without stopping make the blade faster and stronger. */
+    val RHYTHM_HITS = intArrayOf(12, 28, 50)
+    val RHYTHM_SPEED = floatArrayOf(1.0f, 1.08f, 1.16f, 1.24f)
+    val RHYTHM_DAMAGE = floatArrayOf(1.0f, 1.10f, 1.20f, 1.35f)
+
+    fun rhythmLevel(combo: Int): Int = RHYTHM_HITS.count { combo >= it }
 
     // Power P01: Corte Relâmpago (KAGE_01 Section 6)
     const val P01_ENERGY_COST = 15f
@@ -90,21 +87,19 @@ object GameConstants {
     const val HEAL_MAX_CHARGES = 3
     const val HEAL_DURATION = 0.75f
 
-    // Hitstop & feedback (KAGE_03 Section 2: 25-60 ms)
-    const val HITSTOP_LIGHT = 0.032f
-    const val HITSTOP_HEAVY = 0.055f
+    // Hitstop & feedback (sword hits carry their own value in SwordMoves.kt)
     const val HITSTOP_PARRY = 0.075f
     const val KAGE_HURT_INVULN = 0.55f
 
     // Enemy stats (KAGE_03 Section 2)
-    const val E01_MAX_HP = 35
+    const val E01_MAX_HP = 90           // was 35: three cuts ended every fight before a combo could grow
     const val E01_DAMAGE = 8
     const val E01_SPEED = 3.1f
     const val E01_TELEGRAPH = 0.38f
     const val E01_ATTACK_DUR = 0.22f
     const val E01_RECOVER = 0.52f
 
-    const val E02_MAX_HP = 25
+    const val E02_MAX_HP = 60           // was 25
     const val E02_DAMAGE = 7
     const val E02_SPEED = 2.4f
     const val E02_TELEGRAPH = 0.52f
@@ -112,8 +107,8 @@ object GameConstants {
     const val E02_ARROW_SPEED = 11.5f
 
     // Boss B01 — Guardião de Cinzas (KAGE_03 Section 2)
-    const val B01_MAX_HP = 350
-    const val B01_PHASE2_THRESHOLD = 175
+    const val B01_MAX_HP = 800          // was 350, to match the faster attacks
+    const val B01_PHASE2_THRESHOLD = 400
     const val B01_SPEED = 2.3f
     const val B01_SLAM_DAMAGE = 18
     const val B01_SWIPE_DAMAGE = 14

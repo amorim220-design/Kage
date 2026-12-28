@@ -1,10 +1,10 @@
 name: APK de teste
 
 # Monta o APK de teste, roda os testes e abre o app num Android emulado.
-# Nada aqui assina para loja nem publica: o APK fica só como arquivo da execução.
+# Nada aqui assina para loja nem publica. O resultado vai para o ramo claude/saida-de-teste, só com os arquivos do teste.
 on:
   push:
-    branches: ["claude/**"]
+    branches: ["claude/app-melhorias"]
 
 permissions:
   contents: read
@@ -64,9 +64,33 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash .github/scripts/emulador.sh
+          script: python3 .github/scripts/emulador.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: emulador
           path: saida
+
+  guardar:
+    needs: [montar, emulador]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: tudo
+      - name: Ramo com o resultado do teste
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd tudo
+          echo "${{ github.sha }} montar=${{ needs.montar.result }} emulador=${{ needs.emulador.result }}" > resultado.txt
+          git init -q -b saida
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Resultado do teste de ${{ github.sha }}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" saida:claude/saida-de-teste
