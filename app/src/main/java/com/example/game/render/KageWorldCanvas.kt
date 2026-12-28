@@ -141,6 +141,8 @@ fun KageWorldCanvas(
         // The wet yard that joins the walkable ground to the doorsteps of the houses
         YardFloor.draw(this, assets.yard, camX, ppu, kickX, bright)
 
+        SceneLife.smoke(this, assets.scene, camX, ppu, kickX, engine.worldTime)
+
         // 4. L03 NEAR BACKGROUND RUINED HOUSES (parallax 0.65): the village ends where the bell shrine opens
         fun houses(alpha: Float, blend: BlendMode) = drawTiledParallaxLayer(
             image = assets.l03NearBg,
@@ -174,6 +176,8 @@ fun KageWorldCanvas(
             storm = storm
         )
 
+        SceneLife.puddles(this, assets.scene, engine, ppu, storm, ::toScreenX, ::toScreenY)
+
         // World Props: R01 Registro Scroll, Z04 Checkpoint Shrine, Boss Arena Barriers
         drawWorldProps(engine, assets, ::toScreenX, ::toScreenY, ppu)
         SceneLife.air(this, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
@@ -201,17 +205,23 @@ fun KageWorldCanvas(
         drawFxSparks(fx, ::toScreenX, ::toScreenY, ppu)
         drawVfxEvents(engine.vfxList, ::toScreenX, ::toScreenY, ppu)
 
+        SceneLife.sparks(this, assets.vfx, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
+
         // 8. RAIN STREAKS (light atmospheric rain from F01 Aldeia sem Amanhecer)
         drawRainStreaks(engine.worldTime, camX)
 
         // 9. L05 FOREGROUND (parallax 1.12) with dynamic combat transparency (KAGE_01 Section 8)
-        val fgAlpha = if (engine.isInCombat() || engine.bossArenaLocked) 0.24f else 0.62f
+        // The big trees stand where one picture meets the next: when Kage walks behind one, it thins out enough to show the figure
+        val along = (camX * GameConstants.PARALLAX_L05 + engine.player.x - camX) / FOREGROUND_TILE
+        val toTree = abs(along - kotlin.math.round(along)) * FOREGROUND_TILE
+        val clear = ((toTree - 2.2f) / 2.4f).coerceIn(0f, 1f)
+        val fgAlpha = if (engine.isInCombat() || engine.bossArenaLocked) 0.24f else 0.24f + 0.38f * clear * clear * (3f - 2f * clear)
         drawTiledParallaxLayer(
             image = assets.l05Foreground,
             camX = camX,
             parallax = GameConstants.PARALLAX_L05,
             ppu = ppu,
-            tileWorldW = 17.0f,
+            tileWorldW = FOREGROUND_TILE,
             topY = 0f,
             drawHeight = size.height * 1.03f,
             alpha = fgAlpha,
@@ -290,6 +300,7 @@ private fun DrawScope.drawTiledParallaxLayer(
     }
 }
 
+private const val FOREGROUND_TILE = 17.0f
 private const val PART_COLS = 16
 private const val PART_ROWS = 8
 
@@ -458,7 +469,7 @@ private fun DrawScope.drawKage(
     contactShadow(assets.vfx.soft, sx, groundY, p.x, ppu, 1.15f * (1f - altitude * 0.22f).coerceIn(0.35f, 1f), 0.62f * (1f - altitude * 0.30f).coerceIn(0.25f, 1f))
 
     // A breath of light behind Kage keeps the figure readable on a small screen
-    softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.10f + 0.06f * Bodies.fight, HALO_KAGE, BlendMode.SrcOver)
+    softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.13f + 0.03f * Bodies.fight, HALO_KAGE, BlendMode.SrcOver)
 
     val pose = kagePose
     if (!pose.setAttack(p.action, p.moveTime, assets)) {
@@ -502,7 +513,7 @@ private fun DrawScope.drawKage(
         }
     }
 
-    drawBody(body, engine, p.x, GameConstants.KAGE_HEIGHT, sx, feetY, groundY - feetY, ppu, blinkAlpha, if (tint.alpha == 0f) 0 else tint.toArgb(), KAGE_RIM, Bodies.fight)
+    drawBody(body, engine, p.x, GameConstants.KAGE_HEIGHT, sx, feetY, groundY - feetY, ppu, blinkAlpha, if (tint.alpha == 0f) 0 else tint.toArgb(), KAGE_RIM, 0.26f + 0.74f * Bodies.fight, 0.60f + 0.40f * Bodies.fight) // the hero is never lost in the dark, fight or no fight
 
     // Parry active window bright cyan guard arc
     if (p.action == KageAction.PARRY_GUARD) {
@@ -558,16 +569,32 @@ private fun DrawScope.drawKagePose(pose: KagePose, sx: Float, feetY: Float, ppu:
 /** Fading electric copies left behind by the strongest cuts. */
 private fun DrawScope.drawGhosts(fx: CombatFx, assets: KageAssetStore, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float, ppu: Float) {
     for (g in fx.ghosts) {
-        if (!ghostPose.setAttack(g.action, g.moveTime, assets)) ghostPose.set(if (g.action == KageAction.DASH) assets.kageDash[1] else assets.kageStance)
-        drawKagePose(ghostPose, toScreenX(g.x), toScreenY(g.y), ppu, g.right, 0.45f * (1f - g.age / g.duration), GHOST_TINT)
+        if (!ghostPose.setAttack(g.action, g.moveTime, assets)) ghostPose.set(if (g.action == KageAction.DASH) assets.kageDash[if (g.moveTime > 0f) 1 else 0] else assets.kageStance)
+        val left = 1f - g.age / g.duration
+        if (g.dash) {
+            // The dash leaves Kage behind: the figure itself, armour and all, turned into blue light that thins out
+            val sx = toScreenX(g.x)
+            val sy = toScreenY(g.y)
+            softLight(assets.vfx.soft, sx, sy - 0.85f * ppu, 1.9f * ppu, 2.2f * ppu, 0.26f * left, HALO_KAGE)
+            drawKagePose(ghostPose, sx, sy, ppu, g.right, 0.78f * left, GHOST_LIGHT)
+        } else drawKagePose(ghostPose, toScreenX(g.x), toScreenY(g.y), ppu, g.right, 0.45f * left, GHOST_TINT)
     }
 }
 
+/** Light and shade of the drawing kept, its colours replaced by blue ones. */
+private val GHOST_LIGHT = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+    0.16f, 0.30f, 0.06f, 0f, 14f,
+    0.40f, 0.78f, 0.16f, 0f, 74f,
+    0.44f, 0.86f, 0.18f, 0f, 138f,
+    0f, 0f, 0f, 1f, 0f
+)))
 private val GHOST_TINT = ColorFilter.tint(KageElectricCyan, BlendMode.SrcAtop)
 private const val BOSS_HIT_TINT = 0x3DFFFFFF
 private val KAGE_RIM = 0xFFA6CBEA.toInt()
 private val ENEMY_RIM = 0xFFC9B49A.toInt()
 private val CONTACT = lightTint(Color.Black)
+private val HARD_RIM = 0xFFE0A050.toInt()
+private val NIGHTMARE_RIM = 0xFFE0523A.toInt()
 private val WARN_RIM = 0xFFFF5A24.toInt()
 private val HALO_KAGE = lightTint(KageElectricCyan)
 private val HALO_VIOLET = lightTint(KageVoidViolet)
@@ -616,7 +643,8 @@ private fun DrawScope.drawEnemy(
     worldTime: Float
 ) {
     val sx = toScreenX(e.x)
-    if (sx < -ppu * 4f || sx > size.width + ppu * 4f) return
+    val margin = ppu * if (e.type == EnemyType.B01_ASH_GUARDIAN) 4f else 2.2f
+    if (sx < -margin || sx > size.width + margin) return
     val feetY = toScreenY(e.y)
 
     val isBoss = e.type == EnemyType.B01_ASH_GUARDIAN
@@ -638,15 +666,21 @@ private fun DrawScope.drawEnemy(
         HALO_WARN -> 0.42f
         else -> if (isBoss && e.bossPhase == 2) 0.34f else 0.10f
     }
-    val haloW = ppu * (if (isBoss) 4.2f else 2.4f)
-    softLight(assets.vfx.soft, sx, feetY - ppu * (if (isBoss) 1.5f else 0.95f), haloW, haloW, haloAlpha * deadAlpha, halo, BlendMode.SrcOver)
+    val haloW = ppu * (if (isBoss) 4.2f else 2.0f)
+    // The street's enemies only get it as a warning: there may be five of them, and the rim is enough to see them
+    if (isBoss || warning) softLight(assets.vfx.soft, sx, feetY - ppu * (if (isBoss) 1.5f else 0.95f), haloW, haloW, haloAlpha * deadAlpha, halo, BlendMode.SrcOver)
 
     val body = Bodies.enemy(engine, e)
     body.driveEnemy(e, selectEnemySprite(e, assets), assets, engine.fx.bodyTime, if (isBoss) 3.45f else 2.15f)
     val tint = if (e.hitFlashTimer <= 0f) 0 else if (isBoss) BOSS_HIT_TINT else HIT_TINT
     val shake = if (e.flinch > 0f) sin(worldTime * 160f) * (e.flinch / 0.20f).coerceAtMost(1f) * ppu * (if (isBoss) 0.02f else 0.04f) else 0f
     // Getting ready to strike, the whole edge of the body turns red hot
-    val rim = if (warning) WARN_RIM else ENEMY_RIM
+    // Otherwise the light on its edge tells how dangerous it is in this mode
+    val rim = if (warning) WARN_RIM else when (engine.difficulty) {
+        Difficulty.NORMAL -> ENEMY_RIM
+        Difficulty.HARD -> HARD_RIM
+        Difficulty.NIGHTMARE -> NIGHTMARE_RIM
+    }
     drawBody(body, engine, e.x, if (isBoss) 2.9f else GameConstants.KAGE_HEIGHT, sx + shake, feetY, groundY - feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight)
     warnings.note(e, sx + shake, feetY)
 
@@ -889,13 +923,6 @@ private fun DrawScope.drawVfxEvents(
                     radius = curR,
                     center = Offset(sx, sy),
                     style = Stroke(width = (9f * alpha).coerceAtLeast(2f))
-                )
-            }
-            VfxKind.DASH_AFTERIMAGE -> {
-                drawOval(
-                    color = KageElectricCyan.copy(alpha = alpha * 0.42f),
-                    topLeft = Offset(sx - ppu * 0.5f, sy - ppu * 1.4f),
-                    size = Size(ppu * 1.0f, ppu * 1.35f)
                 )
             }
             VfxKind.HIT_BLOOM, VfxKind.ELECTRIC_SPARK -> {

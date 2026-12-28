@@ -250,11 +250,12 @@ private val light = BodyLight()
  * @param tall  its height standing, in world units
  * @param drop  how far under its feet the ground is, in pixels
  * @param rim   colour of the light that catches its edge from above
- * @param fight 0 to 1, how much it is brought out of the dark; over 1 the whole edge burns, as a warning
+ * @param fight 0 to 1, how bright that edge is; over 1 the whole edge burns, as a warning
+ * @param lift  0 to 1, how much the figure is brought out of the dark
  */
 internal fun DrawScope.drawBody(
     body: BodyMotion, engine: KageGameEngine, at: Float, tall: Float, sx: Float, feetY: Float, drop: Float, ppu: Float,
-    alpha: Float, tint: Int, rim: Int, fight: Float
+    alpha: Float, tint: Int, rim: Int, fight: Float, lift: Float = fight
 ) {
     val image = body.sprite ?: return
     body.mesh(points, ppu)
@@ -286,6 +287,6 @@ internal fun DrawScope.drawBody(
                 c.restore()
             }
         }
-        MeshCanvas.lit(c, image, BodyMotion.COLS, BodyMotion.ROWS, points, light.colors, alpha, tint, fight.coerceAtMost(1f))
+        MeshCanvas.lit(c, image, BodyMotion.COLS, BodyMotion.ROWS, points, light.colors, alpha, tint, lift.coerceAtMost(1f))
     }
 }

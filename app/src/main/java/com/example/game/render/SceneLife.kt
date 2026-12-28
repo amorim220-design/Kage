@@ -1,5 +1,8 @@
 package com.example.game.render
 
+import kotlin.math.abs
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -31,7 +34,8 @@ class SceneSheets(
     val farBolt: ImageBitmap,
     val shrine: ImageBitmap,
     val scroll: ImageBitmap,
-    val grass: ImageBitmap
+    val grass: ImageBitmap,
+    val puddle: ImageBitmap
 )
 
 /** What moves in the village besides the fighters. Everything follows the clock of the world. */
@@ -81,7 +85,7 @@ internal object SceneLife {
             alpha = light.coerceAtMost(1f) * (1f - 0.65f * shrine), blendMode = BlendMode.Plus // the sky of the shrine is bright already
         )
         if (s.bolt >= 0 && shrine < 0.5f) {
-            val age = engine.worldTime - s.at
+            val age = Storm.sinceSwell(s, engine.worldTime)
             val show = (light / s.power) * (1f - ((age - 0.10f) / 0.42f).coerceIn(0f, 1f))
             if (show > 0.02f) {
                 val bw = art.farBolt.width / 2
@@ -134,7 +138,7 @@ internal object SceneLife {
         for (s in 0..2) {
             val t = (time * 0.21f + s / 3f) % 1f
             val d = (0.8f + 1.5f * t) * u
-            softLight(art.smoke, x + (0.55f * t * t + 0.10f * sin(time * 0.9f + s * 2f)) * u, y - (0.9f + 2.1f * t) * u, d, d, 0.34f * (t * 5f).coerceAtMost(1f) * (1f - t), null, BlendMode.SrcOver)
+            softLight(art.smoke, x + (0.55f * t * t + 0.10f * sin(time * 0.9f + s * 2f)) * u, y - (0.9f + 2.1f * t) * u, d, d, 0.62f * (t * 5f).coerceAtMost(1f) * (1f - t), null, BlendMode.SrcOver)
         }
         drawImage(
             art.firewood, IntOffset.Zero, IntSize(art.firewood.width, art.firewood.height),
@@ -252,6 +256,123 @@ internal object SceneLife {
             val t = (time * (0.30f + 0.05f * s) + s * 0.41f) % 1f
             val ex = x + (0.16f * sin(s * 2.4f) + 0.16f * sin(time * 1.4f + s * 2f) * t) * ppu
             drawLine(BLUE_EMBER.copy(alpha = (1f - t) * 0.9f * wake), Offset(ex, fy - (0.5f + 1.1f * t) * ppu), Offset(ex, fy - (0.54f + 1.1f * t) * ppu), 0.026f * ppu, StrokeCap.Round, blendMode = BlendMode.Plus)
+        }
+    }
+
+    private class Pool(val at: Float, val below: Float, val width: Float, val height: Float, val flip: Boolean)
+
+    // In the drawing of the path (a share of its width, and world units under the edge Kage walks on)
+    private val pools = listOf(Pool(0.135f, 0.42f, 3.1f, 0.50f, false), Pool(0.395f, 0.27f, 1.7f, 0.28f, true), Pool(0.925f, 0.33f, 2.5f, 0.42f, false))
+
+    /**
+     * Rain water standing on the path. It never stops moving: the light runs over it, drops open rings, it gives back
+     * the fires and the lightning, and Kage's steps shake it.
+     */
+    fun puddles(scope: DrawScope, art: SceneSheets, engine: KageGameEngine, ppu: Float, storm: Float, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float) = with(scope) {
+        val time = engine.worldTime
+        val tileW = GameConstants.L04_TILE_WIDTH
+        val half = size.width * 0.5f / ppu + 2f
+        val fw = art.puddle.width / 4
+        val fh = art.puddle.height / 4
+        for (tile in floor((engine.cameraX - half) / tileW).toInt()..floor((engine.cameraX + half) / tileW).toInt()) {
+            if (tile < 0) continue
+            val turned = tile % 2 == 1                              // the path is drawn mirrored on these
+            for ((k, p) in pools.withIndex()) {
+                val wx = (tile + if (turned) 1f - p.at else p.at) * tileW
+                if (abs(wx - engine.cameraX) > half) continue
+                val x = toScreenX(wx)
+                val y = toScreenY(GameConstants.groundElevationAt(wx) - p.below)
+                val w = p.width * ppu
+                val h = p.height * ppu
+                val to = IntOffset((x - w * 0.5f).toInt(), (y - h * 0.5f).toInt())
+                val box = IntSize(w.toInt(), h.toInt())
+                val clock = time * 9f + k * 5.3f + tile * 2.7f
+                val f = floor(clock)
+                val blend = clock - f
+                fun frame(n: Int, alpha: Float, mode: BlendMode) = drawImage(
+                    art.puddle, IntOffset(n.mod(4) * fw, n.mod(16) / 4 * fh), IntSize(fw, fh), to, box, alpha = alpha, blendMode = mode
+                )
+                withTransform({ if (p.flip != turned) scale(-1f, 1f, Offset(x, y)) }) {
+                    // One frame melts into the next, so the water has no steps
+                    frame(f.toInt(), 1f, BlendMode.SrcOver)
+                    frame(f.toInt() + 1, blend, BlendMode.SrcOver)
+                    if (storm > 0.05f) frame(f.toInt(), (storm * 0.75f).coerceAtMost(1f), BlendMode.Plus)
+                }
+                // The fire on the water: a broken streak that never stands still
+                eachFire(engine.cameraX, time) { at, reach, power ->
+                    val d = (at - wx) / (reach * 0.8f)
+                    if (abs(d) < 1f) {
+                        val fx = x + (at - wx).coerceIn(-p.width * 0.28f, p.width * 0.28f) * ppu
+                        val glow = power * (1f - d * d)
+                        for (s in 0..2) softLight(
+                            art.warmth, fx + 0.07f * ppu * sin(time * (2.7f + s) + s * 2f), y + (s - 1) * h * 0.24f,
+                            (0.46f - 0.07f * s) * ppu, 0.13f * ppu, glow * (0.85f + 0.15f * sin(time * 9f + s))
+                        )
+                    }
+                }
+                // Drops
+                for (s in 0..2) {
+                    val drop = time * 1.15f + s * 0.37f + k * 0.21f
+                    val turn = floor(drop)
+                    val t = drop - turn
+                    val r = sin(turn * 12.9898f + s * 78.233f + k * 37.7f + tile) * 43758.547f
+                    val a = r - floor(r)
+                    val b = (a * 7.13f) - floor(a * 7.13f)
+                    ring(x + (a - 0.5f) * w * 0.62f, y + (b - 0.5f) * h * 0.42f, (0.04f + 0.20f * t) * ppu, h / w, 0.55f * (1f - t), ppu)
+                }
+                // Steps
+                val kage = engine.player
+                if (kage.onGround && abs(kage.vx) > 0.8f && abs(kage.x - wx) < p.width * 0.42f) for (s in 0..1) {
+                    val t = (time * 2.6f + s * 0.5f) % 1f
+                    ring(toScreenX(kage.x), y - h * 0.16f, (0.10f + 0.42f * t) * ppu, h / w, 0.80f * (1f - t), ppu)
+                }
+            }
+        }
+    }
+
+    private fun DrawScope.ring(x: Float, y: Float, r: Float, squash: Float, alpha: Float, ppu: Float) {
+        val flat = r * (squash * 1.7f).coerceIn(0.2f, 0.45f)
+        drawOval(DROP.copy(alpha = alpha), Offset(x - r, y - flat), Size(r * 2f, flat * 2f), style = Stroke(0.016f * ppu))
+    }
+
+    // Smoke from what still burns inside the ruins, behind the yard
+    private val chimneys = listOf(Prop(5.2f, 0.67f, 1.0f), Prop(16.4f, 0.67f, 1.25f), Prop(27.5f, 0.67f, 1.0f), Prop(37.0f, 0.67f, 1.3f), Prop(48.5f, 0.67f, 1.1f), Prop(59.0f, 0.67f, 1.2f))
+
+    /** Columns of smoke rising from the ruins and leaning with the wind. Drawn before the houses, which hide where they start. */
+    fun smoke(scope: DrawScope, art: SceneSheets, camX: Float, ppu: Float, kickX: Float, time: Float) = with(scope) {
+        val puffs = if (peace() > 0.5f) 3 else 2
+        for ((k, p) in chimneys.withIndex()) {
+            val u = ppu * p.depth * p.size
+            val x = size.width * 0.5f + (p.x - camX) * ppu * p.depth + kickX * p.depth
+            if (x < -4f * u || x > size.width + 3f * u) continue
+            val y = size.height * 0.40f
+            for (s in 0 until puffs) {
+                val t = (time * 0.075f + s / puffs.toFloat() + k * 0.31f) % 1f
+                val d = (1.6f + 2.6f * t) * u
+                softLight(
+                    art.smoke, x + (2.2f * t * t + 0.22f * sin(time * 0.6f + s * 2.1f + k) * t) * u, y - 3.1f * t * u, d, d * 0.9f,
+                    (t * 5f).coerceAtMost(1f) * (1f - t), null, BlendMode.SrcOver
+                )
+            }
+        }
+    }
+
+    /** Sparks that the wind carries up from the fires, all over the street, in front of the fighters. */
+    fun sparks(scope: DrawScope, vfx: CombatSheets, camX: Float, ppu: Float, time: Float, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float) = with(scope) {
+        val span = size.width / ppu + 2f
+        for (s in 0 until if (peace() > 0.5f) 28 else 15) {
+            val clock = time * (0.16f + 0.018f * (s % 5)) + s * 0.387f
+            val life = clock - floor(clock)
+            val r = sin(floor(clock) * 12.9898f + s * 78.233f) * 43758.547f
+            val pick = r - floor(r)
+            val raw = pick * span + s * 1.9f + 1.1f * life + 0.30f * sin(time * 1.5f + s * 1.7f)
+            val wx = raw - floor((raw - camX) / span + 0.5f) * span
+            val wy = 0.1f + 4.9f * life + 0.10f * sin(time * 2.3f + s)
+            val glow = (life * 6f).coerceAtMost(1f) * (1f - life) * (0.72f + 0.28f * sin(time * 14f + s * 2.2f))
+            val c = Offset(toScreenX(wx), toScreenY(wy))
+            val big = 0.75f + 0.5f * pick
+            if (s % 3 == 0) softLight(vfx.soft, c.x, c.y, 0.34f * ppu * big, 0.34f * ppu * big, 0.75f * glow, AMBER)
+            drawLine(EMBER.copy(alpha = glow), c, Offset(c.x - 0.026f * ppu, c.y + 0.065f * ppu * big), 0.038f * ppu * big, StrokeCap.Round, blendMode = BlendMode.Plus)
         }
     }
 

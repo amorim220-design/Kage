@@ -81,6 +81,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     val sounds = remember { CombatSounds(context.applicationContext) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
     var frameTick by remember { mutableLongStateOf(0L) }
+    var arranging by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf(engine.buildHudSnapshot()) }
     val focusRequester = remember { FocusRequester() }
 
@@ -121,7 +122,11 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     }
 
     // Handle Android Back gesture gracefully across non-Title states
-    BackHandler(enabled = hud.screenMode != ScreenMode.TITLE) {
+    BackHandler(enabled = arranging || hud.screenMode != ScreenMode.TITLE) {
+        if (arranging) {
+            arranging = false
+            return@BackHandler
+        }
         when (engine.screenMode) {
             ScreenMode.PLAYING -> {
                 engine.screenMode = ScreenMode.PAUSED
@@ -153,7 +158,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     ) {
         when (hud.screenMode) {
             ScreenMode.TITLE -> {
-                KageTitleScreen(
+                if (!arranging) KageTitleScreen(
                     assets = assets,
                     moveControl = moveControl,
                     difficulty = difficulty.mode,
@@ -162,7 +167,8 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         engine.chooseDifficulty(mode)
                         engine.resetStage(startZone = zone, keepTitle = false)
                         hud = engine.buildHudSnapshot()
-                    }
+                    },
+                    onArrange = { arranging = true }
                 )
             }
             else -> {
@@ -191,7 +197,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
 
                 // Large multi-touch controls during active gameplay
                 if (hud.screenMode == ScreenMode.PLAYING) {
-                    KageTouchControls(engine = engine, hud = hud, useStick = moveControl.useStick)
+                    KageTouchControls(engine = engine, hud = hud, useStick = moveControl.useStick, layout = moveControl.layout)
                 }
 
                 val changeDifficulty = { mode: Difficulty ->
@@ -201,12 +207,13 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                 }
 
                 // Pause / Defeat / Victory overlays
-                when (hud.screenMode) {
+                when (if (arranging) ScreenMode.PLAYING else hud.screenMode) {
                     ScreenMode.PAUSED -> {
                         KagePauseOverlay(
                             hud = hud,
                             moveControl = moveControl,
                             onDifficulty = changeDifficulty,
+                            onArrange = { arranging = true },
                             onResume = {
                                 engine.screenMode = ScreenMode.PLAYING
                                 hud = engine.buildHudSnapshot()
@@ -259,6 +266,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+        if (arranging) ControlEditorScreen(moveControl, onDone = { arranging = false })
     }
 }
 

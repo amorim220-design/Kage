@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.engine.KageGameEngine
 import com.example.game.model.ActionButton
+import com.example.game.model.ControlLayout
+import com.example.game.model.ControlPiece
 import com.example.game.model.HudSnapshot
 import com.example.ui.theme.*
 
@@ -49,6 +52,7 @@ fun KageTouchControls(
     engine: KageGameEngine,
     hud: HudSnapshot,
     useStick: Boolean,
+    layout: ControlLayout,
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(
@@ -57,63 +61,63 @@ fun KageTouchControls(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        val scale = ActionButton.scaleFor(maxHeight.value)
+        val w = maxWidth.value
+        val h = maxHeight.value
+        val placed = remember(layout, w, h, useStick) { layout.place(w, h, useStick) }
 
-        if (useStick) {
-            // LEFT, WITH THE STICK: the thumb may land anywhere under the buttons and over to the middle
-            KageMoveStick(
-                engine,
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth(0.40f)
-                    .height((ActionButton.stickTop * scale).dp)
-            )
-        } else {
-            // LEFT, WITH THE ARROWS
-            Row(
-                modifier = Modifier.align(Alignment.BottomStart),
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                TouchActionPad(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    label = "",
-                    cd = stringResource(R.string.cd_move_left),
-                    tag = "btn_left",
-                    size = (ActionButton.ARROW * scale).dp,
-                    touch = (ActionButton.ARROW_TOUCH * scale).dp,
-                    accentColor = KageCopperBright,
-                    fillColor = KageGraphite.copy(alpha = 0.72f),
-                    onDown = { engine.input.moveLeft = true },
-                    onUp = { engine.input.moveLeft = false }
+        // The stick first, so a button placed over its area still gets its own touches
+        placed.firstOrNull { it.piece == ControlPiece.STICK }?.let { stick ->
+            if (!stick.moved) {
+                // The thumb may land anywhere under the buttons and over to the middle
+                KageMoveStick(
+                    engine,
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth(0.40f)
+                        .height((ActionButton.stickTop * ActionButton.scaleFor(h)).dp)
                 )
-                TouchActionPad(
-                    icon = Icons.AutoMirrored.Filled.ArrowForward,
-                    label = "",
-                    cd = stringResource(R.string.cd_move_right),
-                    tag = "btn_right",
-                    size = (ActionButton.ARROW * scale).dp,
-                    touch = (ActionButton.ARROW_TOUCH * scale).dp,
-                    accentColor = KageCopperBright,
-                    fillColor = KageGraphite.copy(alpha = 0.72f),
-                    onDown = { engine.input.moveRight = true },
-                    onUp = { engine.input.moveRight = false }
+            } else {
+                // Moved by the player: it answers around the place chosen, half as wide again as the drawing
+                val reach = stick.size * 0.75f
+                val left = (stick.x - reach).coerceAtLeast(0f)
+                val right = (stick.x + reach).coerceAtMost(w)
+                val low = (stick.y - reach).coerceAtLeast(0f)
+                val high = (stick.y + reach).coerceAtMost(h)
+                KageMoveStick(
+                    engine,
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .offset(left.dp, (-low).dp)
+                        .size((right - left).dp, (high - low).dp),
+                    size = stick.size,
+                    rest = Offset(stick.x - left, high - stick.y)
                 )
             }
         }
-
-        // RIGHT: the sword under the thumb and its arc. LEFT: guard, flask and lightning over the stick or the arrows
-        for (button in ActionButton.entries) {
-            val size = (button.size * scale).dp
-            val touch = (button.touch * scale).dp
-            ActionPad(
-                button, engine, hud, size, touch,
-                Modifier
-                    .align(if (button.left) Alignment.BottomStart else Alignment.BottomEnd)
-                    .offset(
-                        x = if (button.left) (button.fromSide * scale).dp - touch / 2 else touch / 2 - (button.fromSide * scale).dp,
-                        y = touch / 2 - (button.fromBottom(useStick) * scale).dp
-                    )
-            )
+        for (p in placed) {
+            if (p.piece == ControlPiece.STICK) continue
+            val at = Modifier
+                .align(Alignment.BottomStart)
+                .offset((p.x - p.touch / 2f).dp, (p.touch / 2f - p.y).dp)
+            val button = p.piece.button
+            if (button != null) {
+                ActionPad(button, engine, hud, p.size.dp, p.touch.dp, at)
+            } else {
+                val back = p.piece == ControlPiece.ARROW_LEFT
+                TouchActionPad(
+                    icon = if (back) Icons.AutoMirrored.Filled.ArrowBack else Icons.AutoMirrored.Filled.ArrowForward,
+                    label = "",
+                    cd = stringResource(if (back) R.string.cd_move_left else R.string.cd_move_right),
+                    tag = if (back) "btn_left" else "btn_right",
+                    size = p.size.dp,
+                    touch = p.touch.dp,
+                    accentColor = KageCopperBright,
+                    fillColor = KageGraphite.copy(alpha = 0.72f),
+                    modifier = at,
+                    onDown = { if (back) engine.input.moveLeft = true else engine.input.moveRight = true },
+                    onUp = { if (back) engine.input.moveLeft = false else engine.input.moveRight = false }
+                )
+            }
         }
     }
 }
@@ -279,39 +283,45 @@ private fun TouchActionPad(
             },
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier
-                .size(size)
-                .clip(CircleShape)
-                .background(bg)
-                .border(
-                    width = if (pressed) 2.dp else 1.2.dp,
-                    color = if (pressed) KageElectricCyan else accentColor.copy(alpha = accentColor.alpha * 0.60f),
-                    shape = CircleShape
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (pressed) Color.White else accentColor.copy(alpha = accentColor.alpha * 0.92f),
-                modifier = Modifier.size((size.value * if (label.isEmpty()) 0.52f else 0.42f).dp)
-            )
-            if (label.isNotEmpty()) Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = KageAshText.copy(alpha = 0.88f),
-                    // Fits the button, whatever the font size chosen in Android
-                    fontSize = with(LocalDensity.current) {
-                        minOf(size.toPx() * 0.15f, size.toPx() * 0.72f / (label.length.coerceAtLeast(1) * 0.62f)).toSp()
-                    },
-                    lineHeight = with(LocalDensity.current) { (size.toPx() * 0.19f).toSp() },
-                    letterSpacing = 0.sp
-                ),
-                maxLines = 1,
-                softWrap = false
-            )
-        }
+        PadFace(icon, label, size, accentColor, bg, pressed)
+    }
+}
+
+/** The drawing of a button, the same in the game and on the screen where they are arranged. */
+@Composable
+internal fun PadFace(icon: ImageVector, label: String, size: Dp, accentColor: Color, background: Color, pressed: Boolean = false) {
+    Column(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(background)
+            .border(
+                width = if (pressed) 2.dp else 1.2.dp,
+                color = if (pressed) KageElectricCyan else accentColor.copy(alpha = accentColor.alpha * 0.60f),
+                shape = CircleShape
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (pressed) Color.White else accentColor.copy(alpha = accentColor.alpha * 0.92f),
+            modifier = Modifier.size((size.value * if (label.isEmpty()) 0.52f else 0.42f).dp)
+        )
+        if (label.isNotEmpty()) Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                color = KageAshText.copy(alpha = 0.88f),
+                // Fits the button, whatever the font size chosen in Android
+                fontSize = with(LocalDensity.current) {
+                    minOf(size.toPx() * 0.15f, size.toPx() * 0.72f / (label.length.coerceAtLeast(1) * 0.62f)).toSp()
+                },
+                lineHeight = with(LocalDensity.current) { (size.toPx() * 0.19f).toSp() },
+                letterSpacing = 0.sp
+            ),
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }

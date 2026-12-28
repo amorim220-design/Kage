@@ -484,8 +484,8 @@ class KageEngineTest {
             assertTrue(Difficulty.HARD.warningOf(b) < b && Difficulty.NIGHTMARE.warningOf(b) < Difficulty.HARD.warningOf(b))
         }
         assertEquals(17, Difficulty.NORMAL.damage(17))
-        assertEquals(30, Difficulty.HARD.damage(20))
-        assertEquals(40, Difficulty.NIGHTMARE.damage(20))
+        assertEquals(35, Difficulty.HARD.damage(20))
+        assertEquals(45, Difficulty.NIGHTMARE.damage(20))
         // Changing it in the middle keeps the wounds the enemies already have
         val engine = KageGameEngine()
         val e = engine.enemies.first()
@@ -517,25 +517,96 @@ class KageEngineTest {
     }
 
     @Test
-    fun stormNeverFlashesQuickly() {
-        var last = -99f
-        for (n in 0 until 400) {
-            val s = Storm.strike(n)
-            assertTrue("Strikes ${s.at - last}s apart", s.at - last >= 4.9f)
-            last = s.at
-        }
-        // One swell each: the light goes up once and then only down
-        for (n in 0 until 40) {
-            val s = Storm.strike(n)
-            var before = 0f
-            var falling = false
-            for (i in 0..200) {
-                val v = Storm.light(s, s.at + i * 0.01f)
-                if (v < before - 1e-5f) falling = true
-                if (falling) assertTrue("Lit up again", v <= before + 1e-5f)
-                before = v
+    fun theFirstFightTellsTheModesApart() {
+        // Only tapping ATACAR: in Normal the enemy never gets to strike; in the others it strikes back through the combo
+        val count = Difficulty.entries.map { mode ->
+            val engine = KageGameEngine()
+            engine.chooseDifficulty(mode)
+            engine.resetStage(ZoneId.Z01, keepTitle = false)
+            val first = engine.enemies.filter { it.zone == ZoneId.Z01 }
+            engine.player.x = first.minOf { it.x } - 3f
+            engine.player.y = GameConstants.groundElevationAt(engine.player.x)
+            engine.cameraX = engine.player.x + 2f
+            var strikes = 0
+            val was = HashMap<Int, EnemyBehavior>()
+            repeat(60 * 12) { i ->
+                if (i % 10 == 0) engine.input.attackPressed = true
+                engine.stepFrame(frame)
+                for (e in first) {
+                    if (e.behavior == EnemyBehavior.ATTACK && was[e.id] != EnemyBehavior.ATTACK) strikes++
+                    was[e.id] = e.behavior
+                }
             }
+            first.size to strikes
         }
+        assertEquals(listOf(1, 2, 3), count.map { it.first })
+        assertTrue("Strikes per mode: $count", count[1].second > count[0].second && count[2].second > count[1].second)
+    }
+
+    @Test
+    fun changingTheModeInTheMiddleBringsOnlyTheEnemiesAhead() {
+        val engine = KageGameEngine()
+        engine.resetStage(ZoneId.Z02, keepTitle = false)
+        val before = engine.enemies.size
+        engine.chooseDifficulty(Difficulty.NIGHTMARE)
+        assertTrue(engine.enemies.size > before)
+        assertTrue(engine.enemies.filter { it.reinforcement > 0 }.all { it.x > engine.cameraX + engine.viewportWorldWidth * 0.5f })
+        assertEquals(engine.enemies.size, engine.enemies.map { it.id }.toSet().size)
+        engine.chooseDifficulty(Difficulty.NORMAL)
+        assertEquals(before, engine.enemies.size)
+    }
+
+    @Test
+    fun arrangedControlsStayOnTheScreenAndNeverShareATouch() {
+        for ((w, h) in listOf(536f to 296f, 608f to 336f, 828f to 369f, 882f to 387f)) for (stick in listOf(true, false)) {
+            var layout = ControlLayout()
+            var moved = 0
+            val r = java.util.Random(7)
+            repeat(400) {
+                val pieces = ControlPiece.entries.filter { it.shown(stick) }
+                val p = pieces[r.nextInt(pieces.size)]
+                layout.with(p, r.nextFloat() * w * 1.2f - w * 0.1f, r.nextFloat() * h * 1.2f - h * 0.1f, 0.5f + 1.5f * r.nextFloat(), w, h, stick)?.let { layout = it; moved++ }
+                val placed = ControlLayout.read(layout.write()).place(w, h, stick)
+                assertEquals(pieces.size, placed.size)
+                for ((i, a) in placed.withIndex()) {
+                    assertTrue("${a.piece} is off the screen", a.x - a.size / 2f > -0.6f && a.x + a.size / 2f < w + 0.6f && a.y - a.size / 2f > -0.6f && a.y + a.size / 2f < h + 0.6f)
+                    for (b in placed.drop(i + 1)) {
+                        assertTrue("${a.piece} on ${b.piece}", a.gapTo(b) >= -1f)
+                        if (a.piece != ControlPiece.STICK && b.piece != ControlPiece.STICK)
+                            assertTrue("${a.piece} and ${b.piece} answer together", kotlin.math.hypot(a.x - b.x, a.y - b.y) >= (a.touch + b.touch) / 2f - 1.5f)
+                    }
+                }
+            }
+            assertTrue("Hardly anything could be moved", moved > 60)
+        }
+        // Notes that make no sense are ignored
+        assertEquals(false, ControlLayout.read("ATTACK,x,1;NADA,1,1,1;;DASH,NaN,0.5,1").changed)
+        assertEquals(false, ControlLayout.read(null).changed)
+    }
+
+    @Test
+    fun stormNeverFlashesQuickly() {
+        // Counts every time the light rises, all through an hour of storm
+        val rises = ArrayList<Float>()
+        var last = 0f
+        var low = 0f
+        var up = false
+        for (i in 0 until 3600 * 50) {
+            val t = i * 0.02f
+            val v = Storm.current(t)?.let { Storm.light(it, t) } ?: 0f
+            assertTrue(v in 0f..1f)
+            if (v > last + 0.001f && !up) {
+                up = true
+                low = last
+            }
+            if (v < last - 0.001f && up) {
+                up = false
+                if (last - low > 0.08f) rises.add(t)
+            }
+            last = v
+        }
+        for (i in 3 until rises.size) assertTrue("Four lights in ${rises[i] - rises[i - 3]} s", rises[i] - rises[i - 3] > 1.0f)
+        assertTrue("Only ${rises.size} lights in an hour", rises.size > 900)
     }
 
     @Test

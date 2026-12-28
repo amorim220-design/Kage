@@ -43,6 +43,7 @@ fun KageTitleScreen(
     moveControl: MoveControlSetting,
     difficulty: Difficulty,
     onStartZone: (ZoneId, Difficulty) -> Unit,
+    onArrange: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showControlsModal by remember { mutableStateOf(false) }
@@ -186,7 +187,7 @@ fun KageTitleScreen(
         }
 
         if (showControlsModal) {
-            ControlsHelpModal(moveControl, onDismiss = { showControlsModal = false })
+            ControlsHelpModal(moveControl, onArrange = onArrange, onDismiss = { showControlsModal = false })
         }
         starting?.let { zone ->
             DifficultyScreen(zone, difficulty, onPick = { onStartZone(zone, it) }, onDismiss = { starting = null })
@@ -239,6 +240,7 @@ fun KagePauseOverlay(
     hud: HudSnapshot,
     moveControl: MoveControlSetting,
     onDifficulty: (Difficulty) -> Unit,
+    onArrange: () -> Unit,
     onResume: () -> Unit,
     onRestartCheckpoint: () -> Unit,
     onJumpZone: (ZoneId) -> Unit,
@@ -302,7 +304,10 @@ fun KagePauseOverlay(
                     }
                 }
 
-                MoveControlPicker(moveControl)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MoveControlPicker(moveControl)
+                    ArrangeButton(onArrange)
+                }
                 DifficultyPicker(hud.difficulty, onDifficulty)
 
                 if (showControls) {
@@ -418,7 +423,7 @@ fun KageOutcomeOverlay(
 }
 
 @Composable
-private fun ControlsHelpModal(moveControl: MoveControlSetting, onDismiss: () -> Unit) {
+private fun ControlsHelpModal(moveControl: MoveControlSetting, onArrange: () -> Unit, onDismiss: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -454,10 +459,29 @@ private fun ControlsHelpModal(moveControl: MoveControlSetting, onDismiss: () -> 
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_close), tint = KageAshText)
                     }
                 }
-                MoveControlPicker(moveControl)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MoveControlPicker(moveControl)
+                    ArrangeButton(onArrange)
+                }
                 ControlsSummaryBox()
             }
         }
+    }
+}
+
+/** Opens the screen where each button is dragged and resized. */
+@Composable
+private fun ArrangeButton(onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        border = androidx.compose.foundation.BorderStroke(1.4.dp, KageElectricCyan),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .testTag("arrange_buttons")
+    ) {
+        Text(stringResource(R.string.menu_arrange), style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan), maxLines = 1)
     }
 }
 

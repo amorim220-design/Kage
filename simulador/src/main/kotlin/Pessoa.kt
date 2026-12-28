@@ -83,3 +83,40 @@ fun campanha(partidas: Int) {
             println("%-10s %-10s venceu %d/%d, sem cair %d, quedas por partida: vila %.1f chefe %.1f, tempo %.0fs, dano %.0f, aparos %.1f, dano na vila %.0f".format(java.util.Locale.ROOT, nome, m.title, venceu, partidas, deUma, quedasVila / partidas.toFloat(), quedasChefe / partidas.toFloat(), tempo / maxOf(venceu, 1), dano / partidas.toFloat(), ap / partidas.toFloat(), antes / partidas.toFloat()))
         }
 }
+
+/**
+ * O que se sente em cada dificuldade, zona por zona, com quem aperta ATACAR sem parar e só às vezes se defende:
+ * golpes levados, ataques inimigos que chegaram a sair, tempo da luta e quedas.
+ */
+fun sente(partidas: Int) {
+    for ((nome, defesa) in listOf("so ataca" to 0f, "defende 1 em 3" to 0.33f, "defende 2 em 3" to 0.66f)) for (m in Difficulty.entries) {
+        val linhas = StringBuilder("%-15s %-9s".format(nome, m.title))
+        for (z in ZoneId.entries) {
+            var golpes = 0; var saidas = 0; var avisos = 0; var tempo = 0f; var quedas = 0; var dano = 0; var maiorSemLevar = 0
+            for (s in 1..partidas) {
+                val e = KageGameEngine(); e.chooseDifficulty(m); e.resetStage(z, keepTitle = false)
+                val r = java.util.Random(s * 31L + z.index)
+                val g = Pessoa(s, 0.34f, 0.07f, 1f - defesa); var vida = 100; var t = 0f; val antes = HashMap<Int, EnemyBehavior>()
+                val meus = { e.enemies.filter { it.zone == z } }
+                while (t < 150f && e.screenMode == ScreenMode.PLAYING && meus().any { it.behavior != EnemyBehavior.DEAD }) {
+                    g.joga(e, t)
+                    e.stepFrame(1f / 60f); e.fx.drainCues { }; t += 1f / 60f
+                    if (e.player.hp < vida) { golpes++; dano += vida - e.player.hp }; vida = e.player.hp
+                    var luta = false
+                    for (x in e.enemies) {
+                        val a = antes[x.id]
+                        if (x.behavior == EnemyBehavior.TELEGRAPH && a != EnemyBehavior.TELEGRAPH) avisos++
+                        if (x.behavior == EnemyBehavior.ATTACK && a != EnemyBehavior.ATTACK) saidas++
+                        antes[x.id] = x.behavior
+                        if (x.behavior != EnemyBehavior.DEAD && abs(x.x - e.player.x) < 5f) luta = true
+                    }
+                    if (luta) tempo += 1f / 60f
+                }
+                if (e.screenMode == ScreenMode.DEFEAT) quedas++
+            }
+            val n = partidas.toFloat()
+            linhas.append(" | %s levou %.1f dano %.0f avisos %.1f saiu %.1f luta %.0fs caiu %.0f%%".format(java.util.Locale.ROOT, z.code, golpes / n, dano / n, avisos / n, saidas / n, tempo / n, 100 * quedas / n))
+        }
+        println(linhas)
+    }
+}

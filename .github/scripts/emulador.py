@@ -26,7 +26,7 @@ ui = sh("cat /sdcard/ui.xml"); (saida / "ui.xml").write_text(ui)
 def toca(texto):
     sh("uiautomator dump /sdcard/ui.xml")
     ui = sh("cat /sdcard/ui.xml"); (saida / "ui.xml").write_text(ui)
-    x0, y0, x1, y1 = map(int, re.search(r'text="' + texto + r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ui).groups())
+    x0, y0, x1, y1 = map(int, re.search(r'text="' + re.escape(texto) + r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ui).groups())
     sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}")
 
 def comeca(modo, nome=None):
@@ -68,7 +68,16 @@ teclas("D_LLLLLHLLLLHDHLLHLLLLHHH", 0.08)
 f.join(); video.join()
 subprocess.run(["adb", "pull", "/sdcard/luta.mp4", str(saida / "luta.mp4")])
 sh("input keyevent KEYCODE_BACK"); time.sleep(3); foto("11-pausa")
+# mover e redimensionar os botões: SALTAR e APARAR mudam de lugar, ATACAR em cima de PESADO tem de voltar
+toca("MOVER"); time.sleep(2); foto("11b-mover-0")
+sh("input swipe 2245 663 1700 600 900"); time.sleep(1); foto("11b-mover-1")
+sh("input tap 1700 600"); toca("+"); time.sleep(0.6); toca("+"); time.sleep(1); foto("11b-mover-2")
+sh("input swipe 395 635 900 520 900"); sh("input swipe 2228 918 1972 918 900"); time.sleep(1); foto("11b-mover-3")
+toca("PRONTO"); time.sleep(1); toca("CONTINUAR"); time.sleep(1); foto("11c-jogo-arrumado")
+sh("input tap 1700 600"); foto("11c-salto-no-lugar-novo")
 # a escolha tem de continuar depois de fechar o app
+sh(f"am force-stop {pkg}"); time.sleep(1); sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
+comeca("NORMAL"); time.sleep(3); foto("12-botoes-lembrados")
 sh(f"am force-stop {pkg}"); time.sleep(1); sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
 toca("CONTROLES"); time.sleep(2); foto("12-lembrou")
 # os botões com as setas, na tela normal e numa tela pequena e menos comprida

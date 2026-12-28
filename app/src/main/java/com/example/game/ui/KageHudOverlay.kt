@@ -240,6 +240,18 @@ fun KageHudOverlay(
                         }
                     }
                 }
+                // Always says which mode is being played
+                Text(
+                    text = hud.difficulty.title,
+                    style = MaterialTheme.typography.labelSmall.copy(color = hud.difficulty.color, fontSize = 10.sp),
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .testTag("hud_difficulty")
+                        .background(KageGraphiteDeep.copy(alpha = 0.72f), RoundedCornerShape(5.dp))
+                        .border(1.dp, hud.difficulty.color.copy(alpha = 0.60f), RoundedCornerShape(5.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                )
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopCenter)

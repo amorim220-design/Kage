@@ -24,6 +24,14 @@
     <string name="hud_parry_perfect">APARO PERFEITO!</string>
     <string name="hud_guard_block">BLOQUEIO</string>
     <string name="hud_r01_found">REGISTRO R01 COLETADO</string>
+    <string name="difficulty_tip">No Difícil e no Pesadelo, os cortes leves não param o inimigo que brilha em vermelho: apare, desvie ou use PESADO.</string>
+    <string name="menu_arrange">MOVER BOTÕES</string>
+    <string name="editor_hint">Arraste cada botão para onde preferir. O último tocado muda de tamanho aqui.</string>
+    <string name="editor_overlap">Ali já tem outro botão, então ele voltou para o último lugar livre.</string>
+    <string name="editor_reset">VOLTAR AO PADRÃO</string>
+    <string name="editor_done">PRONTO</string>
+    <string name="cd_smaller">Diminuir o botão</string>
+    <string name="cd_bigger">Aumentar o botão</string>
     <string name="btn_attack">ATACAR</string>
     <string name="btn_heavy">PESADO</string>
     <string name="btn_launcher">LANÇAR</string>

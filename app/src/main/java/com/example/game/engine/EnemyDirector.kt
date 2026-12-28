@@ -12,9 +12,10 @@ object EnemyDirector {
 
     fun createF01Encounters(mode: Difficulty = Difficulty.NORMAL): MutableList<EnemyEntity> {
         var nextId = 100
-        fun spawn(type: EnemyType, zone: ZoneId, x: Float): EnemyEntity {
+        fun spawn(type: EnemyType, zone: ZoneId, x: Float, reinforcement: Int = 0): EnemyEntity {
             val hp = mode.lifeOf(baseLife(type))
             return EnemyEntity(
+                reinforcement = reinforcement,
                 id = nextId++,
                 type = type,
                 zone = zone,
@@ -42,8 +43,18 @@ object EnemyDirector {
             spawn(EnemyType.E02_PAPER_WATCHER, ZoneId.Z03, 66.0f),
 
             // Z04 — Santuário do Sino: Boss B01 Guardião de Cinzas
-            spawn(EnemyType.B01_ASH_GUARDIAN, ZoneId.Z04, 89.5f)
-        )
+            spawn(EnemyType.B01_ASH_GUARDIAN, ZoneId.Z04, 89.5f),
+
+            // Difícil adds one to every group, Pesadelo two
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z01, 19.6f, 1),
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 32.2f, 1),
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 40.4f, 1),
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z03, 61.8f, 1),
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z01, 20.8f, 2),
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 28.8f, 2),
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 41.6f, 2),
+            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z03, 55.6f, 2)
+        ).apply { removeAll { it.reinforcement > mode.reinforcements } }
     }
 
     fun baseLife(type: EnemyType): Int = when (type) {
@@ -66,8 +77,11 @@ object EnemyDirector {
                 (it.behavior == EnemyBehavior.TELEGRAPH || it.behavior == EnemyBehavior.ATTACK)
         }
 
+        if (engine.difficulty.surrounds) takeSides(enemies, player.x)
+
         for (e in enemies) {
             e.animTimer += dt
+            if (e.bossBreath > 0f) e.bossBreath -= dt
             if (e.hitFlashTimer > 0f) e.hitFlashTimer = (e.hitFlashTimer - dt).coerceAtLeast(0f)
             if (e.attackCooldown > 0f) e.attackCooldown = (e.attackCooldown - dt).coerceAtLeast(0f)
 
@@ -111,7 +125,10 @@ object EnemyDirector {
                 } else {
                     e.y = groundY
                 }
-                if (e.stateTimer <= 0f && e.y <= GameConstants.groundElevationAt(e.x) + 0.05f) {
+                val standing = e.y <= GameConstants.groundElevationAt(e.x) + 0.05f
+                if (standing && e.downTimer <= 0f && e.behavior == EnemyBehavior.HURT && hadEnough(e, engine) && dist < 4.5f && onScreen) {
+                    answer(e, dx, engine)
+                } else if (e.stateTimer <= 0f && standing) {
                     e.behavior = EnemyBehavior.IDLE
                     e.vx = 0f
                     e.vy = 0f
@@ -132,6 +149,41 @@ object EnemyDirector {
             }
             e.y = GameConstants.groundElevationAt(e.x)
         }
+    }
+
+    private fun hadEnough(e: EnemyEntity, engine: KageGameEngine) = e.type != EnemyType.B01_ASH_GUARDIAN && e.cutsTaken >= engine.difficulty.patience
+
+    /** Out of patience, it plants its feet and strikes through the combo. The warning is the same as always. */
+    private fun answer(e: EnemyEntity, dx: Float, engine: KageGameEngine) {
+        e.cutsTaken = 0
+        e.facingRight = dx >= 0f
+        e.vx = 0f
+        e.vy = 0f
+        warn(e, engine)
+        e.answering = true
+        e.warnTime = engine.difficulty.answerWarning(warningTime(e))
+        e.stateTimer = e.warnTime
+        engine.fx.emberSpray(e.x, e.y + 0.2f, 1f, 4)
+        engine.fx.emberSpray(e.x, e.y + 0.2f, -1f, 4)
+        engine.fx.cue("brasa")
+    }
+
+    /** With two or more around Kage, they never stay on the same side. */
+    private fun takeSides(enemies: List<EnemyEntity>, kageX: Float) {
+        var near = 0
+        for (e in enemies) {
+            if (e.type != EnemyType.E01_ASH_WANDERER || e.behavior == EnemyBehavior.DEAD || e.behavior == EnemyBehavior.IDLE || abs(e.x - kageX) > 7f) {
+                e.side = 0
+                continue
+            }
+            near++
+            if (e.side == 0) {
+                var right = 0
+                for (o in enemies) if (o !== e) right += o.side
+                e.side = if (right > 0) -1 else if (right < 0) 1 else if (e.x >= kageX) 1 else -1
+            }
+        }
+        if (near == 1) for (e in enemies) if (e.side != 0) e.side = if (e.x >= kageX) 1 else -1
     }
 
     /** Hammered to the ground, an enemy bounces once, high enough for the next cut to catch it. */
@@ -198,6 +250,7 @@ object EnemyDirector {
         e.warnTime = engine.difficulty.warningOf(warningTime(e))
         e.stateTimer = e.warnTime
         e.hasDealtHit = false
+        e.answering = false
     }
 
     private fun glint(e: EnemyEntity, dt: Float, engine: KageGameEngine) {
@@ -237,6 +290,12 @@ object EnemyDirector {
                 e.facingRight = dx >= 0f
                 if (dist > 14f) {
                     e.behavior = EnemyBehavior.IDLE
+                } else if (e.side != 0 && dist < 7f && (if (dx >= 0f) -1 else 1) != e.side) {
+                    // Goes past Kage to the other side, quick and low
+                    e.facingRight = e.side > 0
+                    e.x = (e.x + e.side * mode.speed(GameConstants.E01_SPEED) * 1.75f * dt)
+                        .coerceIn(GameConstants.WORLD_MIN_X, GameConstants.WORLD_MAX_X)
+                    if (e.x <= GameConstants.WORLD_MIN_X + 0.5f || e.x >= GameConstants.WORLD_MAX_X - 1f) e.side = -e.side
                 } else if (dist <= 1.95f && e.attackCooldown <= 0f && attackers < mode.attackersAtOnce && onScreen) {
                     warn(e, engine)
                     attackers++
@@ -278,6 +337,8 @@ object EnemyDirector {
                 }
                 if (e.stateTimer <= 0f) {
                     e.behavior = EnemyBehavior.RECOVER
+                    e.answering = false
+                    e.cutsTaken = 0
                     e.stateTimer = mode.pause(GameConstants.E01_RECOVER)
                     e.attackCooldown = mode.pause(0.85f)
                 }
@@ -357,6 +418,8 @@ object EnemyDirector {
                 e.stateTimer -= dt
                 if (e.stateTimer <= 0f) {
                     e.behavior = EnemyBehavior.RECOVER
+                    e.answering = false
+                    e.cutsTaken = 0
                     e.stateTimer = mode.pause(GameConstants.E02_RECOVER)
                     e.attackCooldown = mode.pause(1.25f)
                 }
@@ -409,6 +472,7 @@ object EnemyDirector {
                         else -> BossAttackKind.SWIPE
                     }
                     e.bossAttackKind = nextKind
+                    e.bossChainLeft = mode.bossChain - 1
                     warn(e, engine)
                 } else if (dist > 2.1f) {
                     val dir = sign(dx)
@@ -444,7 +508,7 @@ object EnemyDirector {
                             poundGround(e.x + dir * 1.5f, engine, 1f)
                             // Direct slam hitbox
                             if (abs(engine.player.x - (e.x + dir * 1.6f)) <= 1.95f && abs(engine.player.y - e.y) <= 1.4f) {
-                                engine.applyDamageToPlayer(mode.damage(GameConstants.B01_SLAM_DAMAGE), e, dir, parryable = true)
+                                engine.applyDamageToPlayer(mode.bossDamage(GameConstants.B01_SLAM_DAMAGE), e, dir, parryable = true)
                             }
                             // Jumpable ground shockwave toward Kage
                             engine.spawnProjectile(
@@ -452,7 +516,7 @@ object EnemyDirector {
                                 x = e.x + dir * 1.4f,
                                 y = e.y + 0.35f,
                                 vx = dir * 8.2f,
-                                damage = mode.damage(GameConstants.B01_WAVE_DAMAGE),
+                                damage = mode.bossDamage(GameConstants.B01_WAVE_DAMAGE),
                                 fromPlayer = false,
                                 life = 1.65f,
                                 radius = 0.58f
@@ -462,7 +526,7 @@ object EnemyDirector {
                             e.x = (e.x + dir * 0.9f).coerceIn(minX, maxX)
                             engine.fx.emberSpray(e.x + dir * 1.6f, e.y + 1.3f, dir, 10)
                             if (abs(engine.player.x - (e.x + dir * 1.75f)) <= 2.1f && abs(engine.player.y - e.y) <= 1.55f) {
-                                engine.applyDamageToPlayer(mode.damage(GameConstants.B01_SWIPE_DAMAGE), e, dir, parryable = true)
+                                engine.applyDamageToPlayer(mode.bossDamage(GameConstants.B01_SWIPE_DAMAGE), e, dir, parryable = true)
                             }
                         }
                         BossAttackKind.ASH_LINES -> {
@@ -470,14 +534,14 @@ object EnemyDirector {
                             poundGround(e.x + dir * 1.4f, engine, 1.2f)
                             // Spawn 3 telegraphed slow ash eruption pillars across the arena
                             val startX = (engine.player.x - 2.6f).coerceIn(minX + 0.8f, maxX - 5.5f)
-                            for (i in 0..2) {
-                                val px = (startX + i * 2.7f).coerceIn(minX + 0.5f, maxX - 0.5f)
+                            for (i in 0..(if (mode.surrounds) 4 else 2)) {
+                                val px = (startX + (if (i > 2) 2 - i else i) * 2.7f).coerceIn(minX + 0.5f, maxX - 0.5f)
                                 engine.spawnProjectile(
                                     kind = ProjectileKind.B01_ASH_PILLAR,
                                     x = px,
                                     y = GameConstants.groundElevationAt(px),
                                     vx = 0f,
-                                    damage = mode.damage(GameConstants.B01_ASH_LINE_DAMAGE),
+                                    damage = mode.bossDamage(GameConstants.B01_ASH_LINE_DAMAGE),
                                     fromPlayer = false,
                                     life = PILLAR_WARNING_OFF + mode.warningOf(PILLAR_WARNING),
                                     radius = 0.85f,
@@ -488,7 +552,13 @@ object EnemyDirector {
                     }
                 }
 
-                if (e.stateTimer <= 0f) {
+                if (e.stateTimer <= 0f && e.bossChainLeft > 0) {
+                    // Links another blow to this one, turning to where Kage went
+                    e.bossChainLeft--
+                    e.facingRight = dx >= 0f
+                    e.bossAttackKind = if (e.bossAttackKind == BossAttackKind.SWIPE) BossAttackKind.SLAM else BossAttackKind.SWIPE
+                    warn(e, engine)
+                } else if (e.stateTimer <= 0f) {
                     e.bossComboCounter++
                     // After every 2nd attack, expose glowing cracked core (KAGE_01 punish window!)
                     if (e.bossComboCounter % 2 == 0) {

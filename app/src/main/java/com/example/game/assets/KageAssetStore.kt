@@ -172,7 +172,7 @@ class KageAssetStore(
                 scene = SceneSheets(
                     fire = c("fogo"), firewood = c("lenha"), warmth = c("luz_quente"), smoke = c("fumaca"), mist = c("nevoa"),
                     post = c("poste"), lamp = c("lanterna"), clouds = c("clarao"), farBolt = c("raio_longe"),
-                    shrine = c("lanterna_pedra"), scroll = c("registro"), grass = c("capim")
+                    shrine = c("lanterna_pedra"), scroll = c("registro"), grass = c("capim"), puddle = c("poca")
                 ),
                 shapes = BodyShapes.read(context.assets.open("sprites/medidas.txt").use { it.reader().readText() }, drawings)
             )

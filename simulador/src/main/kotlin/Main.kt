@@ -24,6 +24,7 @@ import java.io.File
 fun main(args: Array<String>) {
     val a = args.associate { val p = it.removePrefix("--").split("=", limit = 2); p[0] to (p.getOrNull(1) ?: "1") }
     a["campanha"]?.let { campanha(it.toInt()); return }
+    a["sente"]?.let { sente(it.toInt()); return }
     val (w, h) = (a["tela"] ?: "1600x720").split("x").map { it.toInt() }
     val e = KageGameEngine()
     e.viewportWorldWidth = 7.6f * w / h

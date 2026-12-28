@@ -58,6 +58,7 @@ class KageGameEngine {
 
     // Camera viewport width in world units (dynamically updated from canvas aspect ratio)
     var viewportWorldWidth: Float = 16.0f
+    private var lastGhostX = 0f
 
     init {
         resetStage(ZoneId.Z01, keepTitle = true)
@@ -126,6 +127,14 @@ class KageGameEngine {
             val share = e.hp.toFloat() / e.maxHp
             e.maxHp = mode.lifeOf(EnemyDirector.baseLife(e.type))
             if (e.hp > 0) e.hp = Math.round(e.maxHp * share).coerceAtLeast(1)
+            e.cutsTaken = 0
+            e.answering = false
+        }
+        // The bigger groups come or go too, except where Kage has already passed
+        enemies.removeAll { it.reinforcement > mode.reinforcements }
+        for (n in EnemyDirector.createF01Encounters(mode)) {
+            if (n.reinforcement == 0 || enemies.any { it.id == n.id } || n.x < cameraX + viewportWorldWidth * 0.5f + 1f) continue
+            enemies.add(n)
         }
     }
 
@@ -138,6 +147,11 @@ class KageGameEngine {
         for (e in enemies) {
             e.vx = 0f
             e.vy = 0f
+            e.cutsTaken = 0
+            e.answering = false
+            e.side = 0
+            e.bossChainLeft = 0
+            e.bossBreath = 0f
         }
         resetPlayerAt(spawnX)
         bossArenaLocked = false
@@ -399,7 +413,8 @@ class KageGameEngine {
             p.invulnTimer = GameConstants.DASH_INVULN
             p.vy = 0f
             p.vx = (if (p.facingRight) 1f else -1f) * GameConstants.DASH_SPEED
-            spawnVfx(VfxKind.DASH_AFTERIMAGE, p.x, p.y, p.facingRight, 0.24f, colorArgb = 0xFF5DE7FFL)
+            fx.ghost(FxGhost(p.x, p.y, p.facingRight, KageAction.DASH, 0f, 0.62f, dash = true))
+            lastGhostX = p.x
             p.strikeQueue.clear()
             return
         }
@@ -503,8 +518,9 @@ class KageGameEngine {
                 val dir = if (p.facingRight) 1f else -1f
                 p.vx = dir * GameConstants.DASH_SPEED
                 p.vy = 0f
-                if ((p.actionTimer * 60f).toInt() % 3 == 0) {
-                    spawnVfx(VfxKind.DASH_AFTERIMAGE, p.x, p.y, p.facingRight, 0.16f, colorArgb = 0xFF5DE7FFL)
+                if (abs(p.x - lastGhostX) >= GHOST_EVERY) {
+                    fx.ghost(FxGhost(p.x, p.y, p.facingRight, KageAction.DASH, GameConstants.DASH_DURATION - p.actionTimer, 0.40f, dash = true))
+                    lastGhostX = p.x
                 }
                 if (p.actionTimer <= 0f) {
                     p.action = if (p.onGround) KageAction.IDLE else KageAction.JUMP_FALL
@@ -618,12 +634,11 @@ class KageGameEngine {
     }
 
 
-    /** In the hardest mode an enemy whose weapon already flared goes through with the blow, unless a strong cut lands. */
-    fun standsFirm(e: EnemyEntity, strong: Boolean): Boolean =
-        difficulty.standsFirm && !strong && e.type != EnemyType.B01_ASH_GUARDIAN &&
-            e.behavior == EnemyBehavior.TELEGRAPH && e.stateTimer <= EnemyDirector.GLINT
+    /** From Difícil on, an enemy that has had enough goes through with its blow, unless something heavier than the light chain lands. */
+    fun standsFirm(e: EnemyEntity, breaks: Boolean): Boolean =
+        !breaks && e.answering && (e.behavior == EnemyBehavior.TELEGRAPH || e.behavior == EnemyBehavior.ATTACK)
 
-    fun damageEnemy(e: EnemyEntity, damage: Int, knockDir: Float, isHeavy: Boolean) {
+    fun damageEnemy(e: EnemyEntity, damage: Int, knockDir: Float, isHeavy: Boolean, breaks: Boolean = isHeavy) {
         if (e.behavior == EnemyBehavior.DEAD) return
         e.hp = (e.hp - damage).coerceAtLeast(0)
         e.hitFlashTimer = 0.045f
@@ -651,7 +666,7 @@ class KageGameEngine {
         }
 
         // Regular enemies get interrupted into hitstun; Boss only flinches if already staggered
-        if (e.type != EnemyType.B01_ASH_GUARDIAN && !standsFirm(e, isHeavy)) {
+        if (e.type != EnemyType.B01_ASH_GUARDIAN && !standsFirm(e, breaks)) {
             e.behavior = EnemyBehavior.HURT
             e.stateTimer = if (isHeavy) 0.34f else 0.22f
             e.vx = knockDir * if (isHeavy) 5.5f else 3.2f
@@ -1022,3 +1037,6 @@ class KageGameEngine {
         }
     }
 }
+
+/** World units between one ghost of the dash and the next. */
+private const val GHOST_EVERY = 0.95f

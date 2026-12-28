@@ -43,7 +43,7 @@ class DifficultySetting(context: Context) {
     }
 }
 
-private val Difficulty.color: Color
+internal val Difficulty.color: Color
     get() = when (this) {
         Difficulty.NORMAL -> KageElectricCyan
         Difficulty.HARD -> KageAmber
@@ -112,6 +112,11 @@ fun DifficultyScreen(zone: ZoneId, current: Difficulty, onPick: (Difficulty) -> 
                     }
                 }
             }
+            Text(
+                stringResource(R.string.difficulty_tip),
+                style = MaterialTheme.typography.bodyMedium.copy(color = KageMutedText),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

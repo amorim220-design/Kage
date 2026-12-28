@@ -248,6 +248,13 @@ data class EnemyEntity(
     var bossAttackKind: BossAttackKind = BossAttackKind.SLAM,
     var bossComboCounter: Int = 0,
     var deathTimer: Float = 0f,
+    // What the harder modes add
+    val reinforcement: Int = 0,          // 0 for the ones that are always there
+    var cutsTaken: Int = 0,              // in a row, since it last struck
+    var answering: Boolean = false,      // striking back: light cuts no longer stop it
+    var side: Int = 0,                   // which side of Kage it wants, 0 for any
+    var bossChainLeft: Int = 0,
+    var bossBreath: Float = 0f,
     // Reaction to being hit
     var juggleHits: Int = 0,
     var floatTimer: Float = 0f,
@@ -283,7 +290,6 @@ data class ProjectileEntity(
 enum class VfxKind {
     ELECTRIC_SPARK,
     PARRY_RING,
-    DASH_AFTERIMAGE,
     HIT_BLOOM,
     HEAL_PULSE,
     SHOCK_RING,

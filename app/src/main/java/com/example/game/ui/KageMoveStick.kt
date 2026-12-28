@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.game.engine.KageGameEngine
+import com.example.game.model.ControlLayout
 import com.example.ui.theme.*
 
 /** How Kage is steered: the two arrow buttons or the stick. Remembered between sessions. */
@@ -37,6 +38,17 @@ class MoveControlSetting(context: Context) {
     fun choose(stick: Boolean) {
         useStick = stick
         prefs.edit().putBoolean("analogico", stick).apply()
+    }
+
+    // Arrows and stick each keep their own arrangement, since what fits over one may cover the other
+    private var withStick by mutableStateOf(ControlLayout.read(prefs.getString("lugares_analogico", null)))
+    private var withArrows by mutableStateOf(ControlLayout.read(prefs.getString("lugares_setas", null)))
+
+    val layout: ControlLayout get() = if (useStick) withStick else withArrows
+
+    fun arrange(layout: ControlLayout) {
+        if (useStick) withStick = layout else withArrows = layout
+        prefs.edit().putString(if (useStick) "lugares_analogico" else "lugares_setas", layout.write()).apply()
     }
 }
 
@@ -66,9 +78,10 @@ fun MoveControlPicker(setting: MoveControlSetting, modifier: Modifier = Modifier
 /**
  * A stick that shows up under the thumb, wherever it lands on the left side, and follows it when
  * it slides past the rim. Only the finger that started it moves it, so the other thumb is free.
+ * @param rest where the hint is drawn while nobody touches it, in dp from the top left of the area; the corner if null
  */
 @Composable
-fun KageMoveStick(engine: KageGameEngine, modifier: Modifier = Modifier) {
+fun KageMoveStick(engine: KageGameEngine, modifier: Modifier = Modifier, size: Float = ControlLayout.STICK_SIZE, rest: Offset? = null) {
     var base by remember { mutableStateOf(Offset.Unspecified) }
     var knob by remember { mutableStateOf(Offset.Zero) }
 
@@ -84,8 +97,8 @@ fun KageMoveStick(engine: KageGameEngine, modifier: Modifier = Modifier) {
             .testTag("move_stick_area")
             .semantics { contentDescription = "Analógico: mover e apontar os cortes" }
             .systemGestureExclusion()
-            .pointerInput(engine) {
-                val radius = STICK_RADIUS.toPx()
+            .pointerInput(engine, size) {
+                val radius = size.dp.toPx() / 2f
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = true)
                     down.consume()
@@ -116,10 +129,10 @@ fun KageMoveStick(engine: KageGameEngine, modifier: Modifier = Modifier) {
                 }
             }
     ) {
-        val radius = STICK_RADIUS.toPx()
+        val radius = size.dp.toPx() / 2f
         val held = base != Offset.Unspecified
         // At rest, only a thin ring hints where the thumb goes
-        val center = if (held) base else Offset(radius + 8.dp.toPx(), size.height - radius - 4.dp.toPx())
+        val center = if (held) base else if (rest != null) Offset(rest.x.dp.toPx(), rest.y.dp.toPx()) else Offset(radius + 8.dp.toPx(), this.size.height - radius - 4.dp.toPx())
         if (!held) {
             drawCircle(KageAshText.copy(alpha = 0.20f), radius * 0.86f, center, style = Stroke(1.2.dp.toPx()))
             drawCircle(KageAshText.copy(alpha = 0.16f), radius * 0.34f, center)
@@ -131,5 +144,3 @@ fun KageMoveStick(engine: KageGameEngine, modifier: Modifier = Modifier) {
         drawCircle(KageElectricCyan.copy(alpha = 0.70f), radius * 0.42f, center + knob, style = Stroke(1.6.dp.toPx()))
     }
 }
-
-private val STICK_RADIUS = 48.dp

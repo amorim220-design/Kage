@@ -394,8 +394,10 @@ object SwordCombatController {
         if (boss && e.behavior == EnemyBehavior.STAGGER) damage *= 1.4f
         val airborne = !boss && e.y > GameConstants.groundElevationAt(e.x) + 0.10f
 
-        val firm = engine.standsFirm(e, strong)
-        engine.damageEnemy(e, damage.toInt(), push, isHeavy = strong)
+        val breaks = strong && move.action !in LIGHT_CHAIN
+        val firm = engine.standsFirm(e, breaks)
+        if (!firm) e.cutsTaken++
+        engine.damageEnemy(e, damage.toInt(), push, isHeavy = strong, breaks = breaks)
         val dead = e.behavior == EnemyBehavior.DEAD
 
         // Freeze, camera and sound follow the strongest thing that happened this frame
@@ -434,7 +436,8 @@ object SwordCombatController {
             }
         } else if (firm) Unit
         else if (!boss) react(p, move, e, push, lastHit, airborne)
-        else if (move.stagger >= 1.0f && lastHit) {
+        else if (move.stagger >= 1.0f && lastHit && e.bossBreath <= 0f) {
+            e.bossBreath = engine.difficulty.bossBreath
             e.behavior = EnemyBehavior.STAGGER
             e.stateTimer = 1.15f
         }
@@ -670,6 +673,8 @@ object SwordCombatController {
 
     const val FLIP_SEC = 0.34f
     private const val CUT_DOWN_SPEED = -12f
+    /** What tapping the light cut alone gives: not enough against an enemy that already decided to strike back. */
+    private val LIGHT_CHAIN = setOf(KageAction.ATTACK_1, KageAction.ATTACK_2, KageAction.ATTACK_3, KageAction.ATTACK_4, KageAction.ATTACK_5, KageAction.LOW_SWEEP)
     private const val JUGGLE_CEILING = 2.0f
     private const val PLUNGE_MIN_HEIGHT = 1.5f
     private const val PLUNGE_HOP_SPEED = 13f

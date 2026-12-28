@@ -62,7 +62,7 @@ n = 128
 yy, xx = np.mgrid[0:n, 0:n].astype(float); d = np.hypot(xx - 63.5, yy - 63.5) / 63.5
 luz(np.array([1.0, .52, .18]) * (np.clip(1 - d, 0, 1) ** 2.1)[..., None], "luz_quente")
 m = np.clip(1.05 - d * 1.15 + (nuvem(n, n, 9, 9) - .5) * 1.1, 0, 1) * np.clip((1 - d) * 3.5, 0, 1)
-grava(np.ones((n, n, 3)) * np.array([.36, .40, .52]), gaussian_filter(m, 2) * .8, "fumaca")
+grava(np.ones((n, n, 3)) * np.array([.60, .67, .885]), gaussian_filter(m, 2) * .8, "fumaca")
 
 # ---- névoa baixa que anda pelo pátio, emenda dos lados
 h, w = 96, 1024

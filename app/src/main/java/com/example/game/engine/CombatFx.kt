@@ -47,7 +47,7 @@ class FxSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val life
 }
 
 /** A fading copy of Kage's pose, left behind by the strongest cuts. */
-class FxGhost(val x: Float, val y: Float, val right: Boolean, val action: KageAction, val moveTime: Float, val duration: Float) {
+class FxGhost(val x: Float, val y: Float, val right: Boolean, val action: KageAction, val moveTime: Float, val duration: Float, val dash: Boolean = false) {
     var age = 0f
 }
 
@@ -95,7 +95,7 @@ class CombatFx {
     }
 
     fun ghost(g: FxGhost) {
-        if (ghosts.size >= 5) ghosts.removeAt(0)
+        if (ghosts.size >= 9) ghosts.removeAt(0)
         ghosts.add(g)
     }
 
