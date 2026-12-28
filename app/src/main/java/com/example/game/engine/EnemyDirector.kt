@@ -12,10 +12,9 @@ object EnemyDirector {
 
     fun createF01Encounters(mode: Difficulty = Difficulty.NORMAL): MutableList<EnemyEntity> {
         var nextId = 100
-        fun spawn(type: EnemyType, zone: ZoneId, x: Float, reinforcement: Int = 0): EnemyEntity {
+        fun spawn(type: EnemyType, zone: ZoneId, x: Float): EnemyEntity {
             val hp = mode.lifeOf(baseLife(type))
             return EnemyEntity(
-                reinforcement = reinforcement,
                 id = nextId++,
                 type = type,
                 zone = zone,
@@ -43,18 +42,56 @@ object EnemyDirector {
             spawn(EnemyType.E02_PAPER_WATCHER, ZoneId.Z03, 66.0f),
 
             // Z04 — Santuário do Sino: Boss B01 Guardião de Cinzas
-            spawn(EnemyType.B01_ASH_GUARDIAN, ZoneId.Z04, 89.5f),
+            spawn(EnemyType.B01_ASH_GUARDIAN, ZoneId.Z04, 89.5f)
+        )
+    }
 
-            // Difícil adds one to every group, Pesadelo two
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z01, 19.6f, 1),
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 32.2f, 1),
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 40.4f, 1),
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z03, 61.8f, 1),
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z01, 20.8f, 2),
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 28.8f, 2),
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z02, 41.6f, 2),
-            spawn(EnemyType.E01_ASH_WANDERER, ZoneId.Z03, 55.6f, 2)
-        ).apply { removeAll { it.reinforcement > mode.reinforcements } }
+    /** The enemy whose fight brings each reinforcement in, and whether it takes one more moment to come. */
+    private class Reserve(val id: Int, val leader: Int, val level: Int)
+
+    // Leaders by the order they are created in above, from 100 on
+    private val RESERVES = listOf(
+        Reserve(120, 100, 1), Reserve(121, 101, 1), Reserve(122, 103, 1), Reserve(123, 106, 1),
+        Reserve(130, 100, 2), Reserve(131, 102, 2), Reserve(132, 104, 2), Reserve(133, 105, 2)
+    )
+
+    /** Those still to come in this mode: one for every group in Difícil, two in Pesadelo. */
+    fun waiting(mode: Difficulty, enemies: List<EnemyEntity>): Int = RESERVES.count { r -> r.level <= mode.reinforcements && isDue(r, enemies) }
+
+    private fun isDue(r: Reserve, enemies: List<EnemyEntity>) =
+        enemies.none { it.id == r.id } && enemies.any { it.id == r.leader && it.deathTimer < 1.5f }
+
+    /**
+     * Difícil and Pesadelo close in: once the fight with a group begins, more of them rise from the ash at Kage's back,
+     * the second a little after the first. They get up slowly, so there is time to turn.
+     */
+    fun bringReserves(engine: KageGameEngine) {
+        val mode = engine.difficulty
+        if (mode.reinforcements == 0) return
+        val kage = engine.player
+        if (kage.action == KageAction.DEAD) return
+        for (r in RESERVES) {
+            if (r.level > mode.reinforcements || !isDue(r, engine.enemies)) continue
+            val leader = engine.enemies.first { it.id == r.leader }
+            if (abs(leader.x - kage.x) > 5f) continue
+            if (leader.behavior == EnemyBehavior.IDLE && leader.hp == leader.maxHp) continue
+            // The second waits until the first has got up
+            val first = engine.enemies.lastOrNull { it.reinforcement == 1 && it.zone == leader.zone }
+            if (r.level == 2 && first != null && first.animTimer < 1.1f) continue
+            val back = if (leader.x >= kage.x) -1f else 1f
+            val x = (kage.x + back * (if (r.level == 1) 2.9f else 3.6f)).coerceIn(GameConstants.WORLD_MIN_X + 0.8f, GameConstants.WORLD_MAX_X - 1f)
+            val y = GameConstants.groundElevationAt(x)
+            val hp = mode.lifeOf(baseLife(EnemyType.E01_ASH_WANDERER))
+            engine.enemies.add(EnemyEntity(
+                id = r.id, type = EnemyType.E01_ASH_WANDERER, zone = leader.zone, x = x, y = y, facingRight = kage.x > x, hp = hp, maxHp = hp,
+                behavior = EnemyBehavior.HURT, stateTimer = 0.62f, downTimer = 0.40f, attackCooldown = 0.15f, reinforcement = r.level
+            ))
+            engine.fx.flash(FxFlash(FxSheet.EMBER_CRACK, x, y + 0.02f, 2.6f, 1.2f, behind = true))
+            engine.fx.flash(FxFlash(FxSheet.EMBER_BURST, x, y + 0.5f, 2.4f, 0.30f))
+            engine.fx.embers(x, y, 1.0f, 12)
+            engine.fx.cue("cinza")
+            return
+        }
     }
 
     fun baseLife(type: EnemyType): Int = when (type) {

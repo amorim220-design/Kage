@@ -130,12 +130,7 @@ class KageGameEngine {
             e.cutsTaken = 0
             e.answering = false
         }
-        // The bigger groups come or go too, except where Kage has already passed
         enemies.removeAll { it.reinforcement > mode.reinforcements }
-        for (n in EnemyDirector.createF01Encounters(mode)) {
-            if (n.reinforcement == 0 || enemies.any { it.id == n.id } || n.x < cameraX + viewportWorldWidth * 0.5f + 1f) continue
-            enemies.add(n)
-        }
     }
 
     fun respawnAtCheckpoint() {
@@ -153,6 +148,7 @@ class KageGameEngine {
             e.bossChainLeft = 0
             e.bossBreath = 0f
         }
+        if (!checkpointReached) enemies.removeAll { it.reinforcement > 0 }     // they come again with their fight
         resetPlayerAt(spawnX)
         bossArenaLocked = false
         playedBossBeat = false
@@ -301,6 +297,7 @@ class KageGameEngine {
         val beforeY = player.y
         updatePlayer(dt)
         fx.carry(player.x - beforeX, player.y - beforeY)
+        EnemyDirector.bringReserves(this)
         EnemyDirector.updateEnemies(dt, this, viewportWorldWidth * 0.5f)
         updateProjectiles(dt)
         updateVfx(dt)
@@ -1022,7 +1019,7 @@ class KageGameEngine {
             dialogue = dialogueBanner,
             statusToast = statusToast,
             defeatedCount = defeated,
-            totalEnemies = enemies.size,
+            totalEnemies = enemies.size + EnemyDirector.waiting(difficulty, enemies),
             highBrightness = highBrightness,
             difficulty = difficulty,
             screenMode = screenMode

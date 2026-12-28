@@ -485,7 +485,7 @@ class KageEngineTest {
         }
         assertEquals(17, Difficulty.NORMAL.damage(17))
         assertEquals(35, Difficulty.HARD.damage(20))
-        assertEquals(45, Difficulty.NIGHTMARE.damage(20))
+        assertEquals(40, Difficulty.NIGHTMARE.damage(20))
         // Changing it in the middle keeps the wounds the enemies already have
         val engine = KageGameEngine()
         val e = engine.enemies.first()
@@ -523,8 +523,8 @@ class KageEngineTest {
             val engine = KageGameEngine()
             engine.chooseDifficulty(mode)
             engine.resetStage(ZoneId.Z01, keepTitle = false)
-            val first = engine.enemies.filter { it.zone == ZoneId.Z01 }
-            engine.player.x = first.minOf { it.x } - 3f
+            val seen = HashSet<Int>()
+            engine.player.x = engine.enemies.filter { it.zone == ZoneId.Z01 }.minOf { it.x } - 3f
             engine.player.y = GameConstants.groundElevationAt(engine.player.x)
             engine.cameraX = engine.player.x + 2f
             var strikes = 0
@@ -532,28 +532,40 @@ class KageEngineTest {
             repeat(60 * 12) { i ->
                 if (i % 10 == 0) engine.input.attackPressed = true
                 engine.stepFrame(frame)
-                for (e in first) {
+                for (e in engine.enemies) if (e.zone == ZoneId.Z01) {
+                    seen.add(e.id)
                     if (e.behavior == EnemyBehavior.ATTACK && was[e.id] != EnemyBehavior.ATTACK) strikes++
                     was[e.id] = e.behavior
                 }
             }
-            first.size to strikes
+            seen.size to strikes
         }
         assertEquals(listOf(1, 2, 3), count.map { it.first })
         assertTrue("Strikes per mode: $count", count[1].second > count[0].second && count[2].second > count[1].second)
     }
 
     @Test
-    fun changingTheModeInTheMiddleBringsOnlyTheEnemiesAhead() {
+    fun reinforcementsComeOnceAndOnlyWithTheFight() {
         val engine = KageGameEngine()
-        engine.resetStage(ZoneId.Z02, keepTitle = false)
+        engine.resetStage(ZoneId.Z01, keepTitle = false)
         val before = engine.enemies.size
         engine.chooseDifficulty(Difficulty.NIGHTMARE)
-        assertTrue(engine.enemies.size > before)
-        assertTrue(engine.enemies.filter { it.reinforcement > 0 }.all { it.x > engine.cameraX + engine.viewportWorldWidth * 0.5f })
+        repeat(60) { engine.stepFrame(frame) }
+        assertEquals("They came before the fight", before, engine.enemies.size)
+        val lone = engine.enemies.first { it.zone == ZoneId.Z01 }
+        engine.player.x = lone.x - 1.5f
+        engine.player.y = GameConstants.groundElevationAt(engine.player.x)
+        lone.hp -= 1
+        val came = HashSet<Int>()
+        repeat(60 * 8) {
+            engine.player.hp = engine.player.maxHp
+            engine.stepFrame(frame)
+            engine.enemies.filter { it.reinforcement > 0 && it.zone == ZoneId.Z01 }.forEach { came.add(it.id) }
+        }
+        assertEquals(2, came.size)
         assertEquals(engine.enemies.size, engine.enemies.map { it.id }.toSet().size)
         engine.chooseDifficulty(Difficulty.NORMAL)
-        assertEquals(before, engine.enemies.size)
+        assertTrue(engine.enemies.none { it.reinforcement > 0 })
     }
 
     @Test

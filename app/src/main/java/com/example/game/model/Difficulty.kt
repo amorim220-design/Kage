@@ -18,7 +18,7 @@ enum class Difficulty(
     val attackersAtOnce: Int,
     /** Cuts an enemy takes in a row before it strikes back through them. Only a heavy cut, a parry or a dash answers that. */
     val patience: Int,
-    /** More enemies in every group, and they go around to Kage's back. */
+    /** More enemies for every group, rising from the ash at Kage's back; and they keep to both sides. */
     val reinforcements: Int,
     /** How many blows the Guardian can link before it rests. */
     val bossChain: Int,
@@ -26,8 +26,8 @@ enum class Difficulty(
     val bossBreath: Float
 ) {
     NORMAL("NORMAL", "O ritmo de sempre.", 1f, 1f, 1f, 1f, 1f, 1f, 2, Int.MAX_VALUE, 0, 1, 0f),
-    HARD("DIFÍCIL", "Mais inimigos, que cercam e revidam no meio do combo.", 1.75f, 1.40f, 1.35f, 0.86f, 1.20f, 0.55f, 2, 3, 1, 2, 5f),
-    NIGHTMARE("PESADELO", "Muitos de uma vez, sem pausa. Revidam rápido e batem em dobro.", 2.25f, 1.75f, 1.60f, 0.74f, 1.40f, 0.30f, 3, 2, 2, 2, 7f);
+    HARD("DIFÍCIL", "Mais inimigos, que cercam e revidam no meio do combo.", 1.75f, 1.40f, 1.60f, 0.86f, 1.20f, 0.55f, 2, 3, 1, 2, 5f),
+    NIGHTMARE("PESADELO", "Muitos de uma vez, sem pausa. Revidam rápido e batem em dobro.", 2.00f, 1.65f, 1.60f, 0.74f, 1.40f, 0.30f, 3, 2, 2, 2, 7f);
 
     val surrounds: Boolean get() = reinforcements > 0
 
