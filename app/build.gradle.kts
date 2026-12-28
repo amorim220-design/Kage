@@ -50,6 +50,8 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      // Os testes feitos fora do AI Studio instalam ao lado do app original, sem substituí-lo.
+      if (project.hasProperty("kageTeste")) applicationIdSuffix = ".teste"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
