@@ -132,6 +132,7 @@ data class PlayerState(
     var airJumps: Int = 0,              // jumps in the air, earned by hitting
     var airHangUsed: Boolean = false,
     var airGaveBack: Boolean = false,
+    var flipTimer: Float = 0f,          // turning over after bouncing off an enemy
     val airGifts: MutableMap<Int, Int> = mutableMapOf(),   // how often each enemy gave them back since the last landing
     var lungeSpeed: Float = 0f,
     var targetId: Int = -1,

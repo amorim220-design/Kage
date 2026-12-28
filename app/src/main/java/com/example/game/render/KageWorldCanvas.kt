@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.IntSize
 import com.example.game.assets.KageAssetStore
 import com.example.game.engine.CombatFx
 import com.example.game.engine.KageGameEngine
+import com.example.game.engine.SwordCombatController
 import com.example.game.model.*
 import com.example.ui.theme.*
 import kotlin.math.*
@@ -479,7 +480,13 @@ private fun DrawScope.drawKage(
     )
 
     val pose = kagePose
-    if (!pose.setAttack(p.action, p.moveTime, assets)) pose.set(selectKageSprite(p, assets))
+    if (!pose.setAttack(p.action, p.moveTime, assets)) {
+        if (p.flipTimer > 0f) {
+            // Turns over once in the air after bouncing off an enemy
+            val t = 1f - p.flipTimer / SwordCombatController.FLIP_SEC
+            pose.set(if (t < 0.12f) assets.kageAtk3[1] else assets.kageJump[2], 48f + 312f * t * (2f - t), spin = true)
+        } else pose.set(selectKageSprite(p, assets))
+    }
     val body = Bodies.kage(engine)
     body.driveKage(p, pose, assets, engine.fx.bodyTime)
 

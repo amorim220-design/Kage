@@ -147,8 +147,8 @@ object SwordMoves {
             nextLight = KageAction.AIR_ATTACK_1, nextHeavy = KageAction.PLUNGE_FALL
         ),
         SwordMove(
-            KageAction.AIR_CUT_DOWN, "CORTE BAIXO", floatArrayOf(0.04f), intArrayOf(12), next = 0.16f, end = 0.36f,
-            reach = 1.25f, below = 1.15f, active = 0.30f, around = true, knock = 1.2f, hitstop = 0.030f, kick = 0.10f, strong = true, air = true,
+            KageAction.AIR_CUT_DOWN, "CORTE BAIXO", floatArrayOf(0.04f), intArrayOf(12), next = 0.20f, end = 0.52f,
+            reach = 1.25f, below = 0.35f, active = 0.46f, around = true, knock = 1.2f, hitstop = 0.030f, kick = 0.10f, strong = true, air = true,
             trail = TrailKind.FALLING, trailSize = 1.05f, swing = "corte3",
             nextLight = KageAction.AIR_ATTACK_1, nextHeavy = KageAction.PLUNGE_FALL
         ),

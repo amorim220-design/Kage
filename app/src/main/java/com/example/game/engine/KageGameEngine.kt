@@ -320,6 +320,7 @@ class KageGameEngine {
         if (p.parryCooldown > 0f) p.parryCooldown = (p.parryCooldown - dt).coerceAtLeast(0f)
         if (p.powerCooldown > 0f) p.powerCooldown = (p.powerCooldown - dt).coerceAtLeast(0f)
         if (p.invulnTimer > 0f) p.invulnTimer = (p.invulnTimer - dt).coerceAtLeast(0f)
+        if (p.flipTimer > 0f) p.flipTimer = if (p.onGround) 0f else (p.flipTimer - dt).coerceAtLeast(0f)
         if (p.comboResetTimer > 0f) {
             p.comboResetTimer -= dt
             if (p.comboResetTimer <= 0f) p.lastMove = null
@@ -463,7 +464,8 @@ class KageGameEngine {
         ) {
             p.jumpBufferTimer = 0f
             p.airJumps = 0
-            p.vy = GameConstants.JUMP_VELOCITY
+            p.flipTimer = 0f
+            p.vy = SwordCombatController.riseFor(p, GameConstants.JUMP_VELOCITY)
             p.airComboStep = 0
             p.airHangUsed = false
             p.action = KageAction.JUMP_RISE

@@ -98,7 +98,7 @@ internal fun BodyMotion.driveKage(p: PlayerState, pose: KagePose, assets: KageAs
 
     // The run keeps its own drawings, one after the other, exactly as they are
     val running = p.action == KageAction.RUN && was == KageAction.RUN
-    val spinning = p.action == KageAction.AIR_ATTACK_3
+    val spinning = p.action == KageAction.AIR_ATTACK_3 || (p.flipTimer > 0f && sword == null)
     show(pose.sprite, assets.shapes.of(pose.sprite), p.facingRight != pose.mirror, unit, if (pose.mirror) -pose.lean else pose.lean,
         if (pose.mirror) -pose.shift else pose.shift, pose.lift, bridge = !running, spinning = spinning)
     pivot += ((if (pose.spin || !p.onGround) 0.92f else 0f) - pivot) * (dt * 26f).coerceAtMost(1f)

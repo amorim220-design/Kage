@@ -393,4 +393,52 @@ class KageEngineTest {
         engine.stepFrame(frame)
         assertEquals(KageAction.LAUNCHER, engine.player.action)
     }
+
+    // ---- The stick and the reactions ------------------------------------------------
+
+    @Test
+    fun stickWalksWhenTiltedALittleAndRunsFromTheMiddleOn() {
+        fun speedAt(tilt: Float): Float {
+            val engine = arena(targets = 0)
+            engine.input.stickX = tilt
+            repeat(30) { engine.stepFrame(frame) }
+            return engine.player.vx
+        }
+        assertEquals("Dead zone", 0f, speedAt(0.10f), 0.01f)
+        assertTrue("Walks", speedAt(0.30f) in 2.0f..5.0f)
+        assertEquals("Runs", GameConstants.RUN_SPEED, speedAt(0.55f), 0.01f)
+        assertEquals("Runs left", -GameConstants.RUN_SPEED, speedAt(-1f), 0.01f)
+    }
+
+    @Test
+    fun stickAimsTheCutAndNeverJumps() {
+        val engine = arena()
+        engine.input.stickY = 1f
+        repeat(30) { engine.stepFrame(frame) }
+        assertTrue("Up alone does nothing", engine.player.onGround)
+        assertEquals(KageAction.IDLE, engine.player.action)
+        engine.input.attackPressed = true
+        engine.stepFrame(frame)
+        assertEquals(KageAction.LAUNCHER, engine.player.action)
+    }
+
+    @Test
+    fun enemiesNeverTakeTwoBlowsInARowTheSameWay() {
+        val engine = arena()
+        val e = engine.enemies.first { it.id == 900 }
+        val seen = mutableListOf<HitReact>()
+        var serial = 0
+        repeat(400) { i ->
+            if (i % 7 == 0) if (i % 35 == 28) engine.input.heavyPressed = true else engine.input.attackPressed = true
+            engine.stepFrame(frame)
+            if (e.reactSerial != serial) {
+                assertEquals("One blow at a time", serial + 1, e.reactSerial)
+                serial = e.reactSerial
+                seen.add(e.react)
+            }
+        }
+        assertTrue("${seen.size} blows", seen.size > 20)
+        assertTrue("Repeated: $seen", seen.zipWithNext().none { (a, b) -> a == b })
+        assertTrue("Varied: ${seen.toSet()}", seen.toSet().size >= 5)
+    }
 }

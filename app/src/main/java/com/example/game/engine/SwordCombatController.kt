@@ -92,6 +92,7 @@ object SwordCombatController {
         if (move.trailSize >= 1.2f || move.trail == TrailKind.THRUST) leaveGhost(engine)
         p.action = action
         p.moveTime = 0f
+        p.flipTimer = 0f
         p.moveHitIndex = 0
         p.moveConnected = false
         p.airGaveBack = false
@@ -123,11 +124,11 @@ object SwordCombatController {
             }
             action == KageAction.DASH_STRIKE -> p.vy = 0f
             // Falls with the blade down until it finds somebody
-            action == KageAction.AIR_CUT_DOWN -> p.vy = minOf(p.vy, -5.0f)
+            action == KageAction.AIR_CUT_DOWN -> p.vy = CUT_DOWN_SPEED
             // The first cut in the air holds Kage up for an instant; the others only slow the fall
             move.air && !p.airHangUsed -> {
                 p.airHangUsed = true
-                p.vy = p.vy.coerceIn(if (action == KageAction.AIR_CUT_UP) 4.5f else 0.5f, 6.0f)
+                p.vy = riseFor(p, p.vy.coerceIn(if (action == KageAction.AIR_CUT_UP) 4.5f else 0.5f, 6.0f))
             }
             move.air -> p.vy = p.vy.coerceIn(-1.6f, 3.4f)
         }
@@ -253,12 +254,19 @@ object SwordCombatController {
         }
     }
 
+    /** The most upward speed that still keeps Kage on screen. */
+    fun riseFor(p: PlayerState, vy: Float): Float {
+        val room = GameConstants.AIR_CEILING - (p.y - GameConstants.groundElevationAt(p.x))
+        return minOf(vy, sqrt(2f * GameConstants.GRAVITY * room.coerceAtLeast(0.15f)))
+    }
+
     /** Off the enemy and up again, ready for the next cut. */
     private fun bounce(engine: KageGameEngine) {
         val p = engine.player
         if (!p.airGaveBack) return          // this enemy has nothing left to give: Kage goes on down
         p.airGaveBack = false
-        p.vy = GameConstants.BOUNCE_SPEED
+        p.vy = riseFor(p, GameConstants.BOUNCE_SPEED)
+        p.flipTimer = FLIP_SEC
         p.onGround = false
         p.action = KageAction.JUMP_RISE
         p.animTimer = 0f
@@ -305,7 +313,7 @@ object SwordCombatController {
         if (move.air) {
             // Meets the enemy at its height; without one, hangs for a moment
             val floating = target != null && target.y > GameConstants.groundElevationAt(target.x) + 0.3f
-            if (p.action == KageAction.AIR_CUT_DOWN) p.vy = minOf(p.vy, -5.0f)
+            if (p.action == KageAction.AIR_CUT_DOWN) p.vy = CUT_DOWN_SPEED
             else if (p.action == KageAction.AIR_CUT_UP) Unit
             else if (floating) p.vy = ((target!!.y - p.y) * 9f).coerceIn(-5f, 7f)
             else if (p.vy < -2.5f) p.vy = -2.5f
@@ -653,11 +661,13 @@ object SwordCombatController {
         val dy = floatArrayOf(0.25f, -0.10f, 0.45f, 0.05f)[e.reactSerial % 4]
         fx.flash(FxFlash(FxSheet.BURST, x - push * 0.28f, y + dy, if (strong) 1.05f else 0.75f, 0.10f, push > 0f, rotation = p.moveHitIndex * 70f))
         fx.hitSparks(x, y + dy, push, if (big) 14 else if (strong) 8 else if (flurry) 2 else 4, if (big) 8 else if (strong) 4 else if (flurry) 1 else 2)
-        if (move.action == KageAction.PHANTOM_CUT || (rhythm >= 3 && lastHit)) {
+        if (move.action == KageAction.PHANTOM_CUT || (rhythm >= 3 && lastHit && e.reactSerial % 3 == 0)) {
             for (i in 0..2) fx.flash(FxFlash(FxSheet.BOLT, x, y, 3.4f, 0.16f, i % 2 == 0, rotation = -60f + i * 55f, variant = i + 1, behind = true))
         }
     }
 
+    const val FLIP_SEC = 0.34f
+    private const val CUT_DOWN_SPEED = -12f
     private const val JUGGLE_CEILING = 2.0f
     private const val PLUNGE_MIN_HEIGHT = 1.5f
     private const val PLUNGE_HOP_SPEED = 13f
