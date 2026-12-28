@@ -1,0 +1,135 @@
+package com.example.game.assets
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Loads and caches all real pre-processed KAGE F01 artwork:
+ * - 6 parallax layers (F01-L00 .. F01-L05)
+ * - 4 zone artworks (F01-Z01_A .. F01-Z04_A)
+ * - 64 cut-out transparent poses for Kage, E01, E02, and B01
+ */
+class KageAssetStore(
+    val l00Sky: ImageBitmap,
+    val l01Mountains: ImageBitmap,
+    val l02Midground: ImageBitmap,
+    val l03NearBg: ImageBitmap,
+    val l04Terrain: ImageBitmap,
+    val l05Foreground: ImageBitmap,
+    val zoneArt: List<ImageBitmap>,
+    // Kage sprites
+    val kageIdle: List<ImageBitmap>,
+    val kageRun: List<ImageBitmap>,
+    val kageJump: List<ImageBitmap>,
+    val kageAtk1: List<ImageBitmap>,
+    val kageAtk2: List<ImageBitmap>,
+    val kageAtk3: List<ImageBitmap>,
+    val kageParry: List<ImageBitmap>,
+    val kageDash: List<ImageBitmap>,
+    val kageStance: ImageBitmap,
+    // E01 Errante de Cinza
+    val e01Idle: ImageBitmap,
+    val e01Walk: List<ImageBitmap>,
+    val e01Windup: ImageBitmap,
+    val e01Attack: ImageBitmap,
+    val e01Hit: ImageBitmap,
+    val e01Stagger: ImageBitmap,
+    val e01Dead: ImageBitmap,
+    // E02 Vigia de Papel
+    val e02Idle: ImageBitmap,
+    val e02Walk: ImageBitmap,
+    val e02Aim: ImageBitmap,
+    val e02Shoot: ImageBitmap,
+    val e02Reload: ImageBitmap,
+    val e02Hit: ImageBitmap,
+    val e02Stagger: ImageBitmap,
+    val e02Dead: ImageBitmap,
+    // B01 Guardião de Cinzas
+    val b01P1Idle: ImageBitmap,
+    val b01P1Walk: ImageBitmap,
+    val b01P1Raise: ImageBitmap,
+    val b01P1Slam: ImageBitmap,
+    val b01P1Stand: ImageBitmap,
+    val b01P1Windup: ImageBitmap,
+    val b01P1Swipe: ImageBitmap,
+    val b01P1Stagger: ImageBitmap,
+    val b01P2Idle: ImageBitmap,
+    val b01P2Raise: ImageBitmap,
+    val b01P2Slam: ImageBitmap,
+    val b01Dead: ImageBitmap
+) {
+    companion object {
+        private fun decodeAsset(context: Context, path: String): ImageBitmap {
+            val opts = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+                inScaled = false
+            }
+            return context.assets.open(path).use { stream ->
+                BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
+                    ?: error("Falha ao carregar asset: $path")
+            }
+        }
+
+        suspend fun load(context: Context): KageAssetStore = withContext(Dispatchers.IO) {
+            fun p(name: String) = decodeAsset(context, "parallax/$name")
+            fun z(name: String) = decodeAsset(context, "zones/$name")
+            fun s(name: String) = decodeAsset(context, "sprites/$name")
+
+            KageAssetStore(
+                l00Sky = p("f01_l00.jpg"),
+                l01Mountains = p("f01_l01.png"),
+                l02Midground = p("f01_l02.png"),
+                l03NearBg = p("f01_l03.png"),
+                l04Terrain = p("f01_l04.png"),
+                l05Foreground = p("f01_l05.png"),
+                zoneArt = listOf(
+                    z("f01_z01.jpg"),
+                    z("f01_z02.jpg"),
+                    z("f01_z03.jpg"),
+                    z("f01_z04.jpg")
+                ),
+                kageIdle = (0..3).map { s("kage_idle_$it.png") },
+                kageRun = (0..7).map { s("kage_run_$it.png") },
+                kageJump = (0..5).map { s("kage_jump_$it.png") },
+                kageAtk1 = (0..3).map { s("kage_atk1_$it.png") },
+                kageAtk2 = (0..3).map { s("kage_atk2_$it.png") },
+                kageAtk3 = (0..3).map { s("kage_atk3_$it.png") },
+                kageParry = (0..2).map { s("kage_parry_$it.png") },
+                kageDash = (0..1).map { s("kage_dash_$it.png") },
+                kageStance = s("kage_stance.png"),
+                e01Idle = s("e01_idle.png"),
+                e01Walk = listOf(s("e01_walk_0.png"), s("e01_walk_1.png")),
+                e01Windup = s("e01_windup.png"),
+                e01Attack = s("e01_attack.png"),
+                e01Hit = s("e01_hit.png"),
+                e01Stagger = s("e01_stagger.png"),
+                e01Dead = s("e01_dead.png"),
+                e02Idle = s("e02_idle.png"),
+                e02Walk = s("e02_walk.png"),
+                e02Aim = s("e02_aim.png"),
+                e02Shoot = s("e02_shoot.png"),
+                e02Reload = s("e02_reload.png"),
+                e02Hit = s("e02_hit.png"),
+                e02Stagger = s("e02_stagger.png"),
+                e02Dead = s("e02_dead.png"),
+                b01P1Idle = s("b01_p1_idle.png"),
+                b01P1Walk = s("b01_p1_walk.png"),
+                b01P1Raise = s("b01_p1_raise.png"),
+                b01P1Slam = s("b01_p1_slam.png"),
+                b01P1Stand = s("b01_p1_stand.png"),
+                b01P1Windup = s("b01_p1_windup.png"),
+                b01P1Swipe = s("b01_p1_swipe.png"),
+                b01P1Stagger = s("b01_p1_stagger.png"),
+                b01P2Idle = s("b01_p2_idle.png"),
+                b01P2Raise = s("b01_p2_raise.png"),
+                b01P2Slam = s("b01_p2_slam.png"),
+                b01Dead = s("b01_dead.png")
+            )
+        }
+    }
+}

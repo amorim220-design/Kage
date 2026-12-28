@@ -1,0 +1,6 @@
+{
+  "name": "KAGE",
+  "description": "KAGE — O Último Trovão: protótipo jogável 2D hack and slash da fase F01 (Aldeia sem Amanhecer).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
