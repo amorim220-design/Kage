@@ -95,7 +95,7 @@ fun KageWorldCanvas(
                 topY = 0f,
                 drawHeight = size.height,
                 alpha = 1f,
-                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.75f),
+                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 1.35f),
                 keep = 0.56f
             )
             SceneLife.sky(this, assets.scene, engine, storm, shrine)
@@ -110,7 +110,7 @@ fun KageWorldCanvas(
                 topY = size.height * 0.4311f,
                 drawHeight = size.height * 0.3544f,
                 alpha = 0.96f,
-                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.55f),
+                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 1.00f),
                 keep = 0.36f
             )
 
@@ -124,13 +124,13 @@ fun KageWorldCanvas(
                 topY = -1f,
                 drawHeight = size.height * 0.727f,
                 alpha = 1f,
-                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.60f),
+                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.95f),
                 mirrored = false
             )
         }
 
         // Zone-specific ambient lighting accents (Z02 warm forge glow, Z04 Cracked Bell Shrine backdrop)
-        drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, SceneLife.lit(brightnessFilter, bright, storm, 0.60f))
+        drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, SceneLife.lit(brightnessFilter, bright, storm, 0.50f))
         if (shrine >= 1f) SceneLife.sky(this, assets.scene, engine, storm, shrine)
 
         // The wet yard that joins the walkable ground to the doorsteps of the houses
@@ -146,7 +146,7 @@ fun KageWorldCanvas(
             topY = -1f,
             drawHeight = size.height * 0.7525f,
             alpha = 1f,
-            colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.45f),
+            colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.62f),
             mirrored = false,
             endTile = VILLAGE_LAST_TILE,
             endImage = assets.l03End
@@ -162,7 +162,7 @@ fun KageWorldCanvas(
             ppu = ppu,
             groundBaseY = groundBaseY + kickY,
             shakeX = kickX,
-            colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.28f)
+            colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.36f)
         )
 
         // World Props: R01 Registro Scroll, Z04 Checkpoint Shrine, Boss Arena Barriers

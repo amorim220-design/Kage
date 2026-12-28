@@ -16,12 +16,12 @@ object Storm {
     class Strike(val at: Float, val place: Float, val power: Float, val bolt: Int, val thunderAfter: Float)
 
     fun strike(n: Int): Strike {
-        val power = 0.62f + 0.38f * hash(n, 3)
+        val power = 0.72f + 0.28f * hash(n, 3)
         return Strike(
             at = n * EVERY + 2.5f + 6f * hash(n, 1),
             place = hash(n, 2),
             power = power,
-            bolt = if (hash(n, 4) < 0.55f) (hash(n, 5) * 2f).toInt() else -1, // -1: only the clouds light up
+            bolt = if (hash(n, 4) < 0.80f) (hash(n, 5) * 2f).toInt() else -1, // -1: only the clouds light up
             thunderAfter = 0.55f + 1.5f * (1f - power)
         )
     }

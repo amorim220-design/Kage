@@ -74,14 +74,14 @@ internal object SceneLife {
         drawImage(
             art.clouds, IntOffset(part * pw, 0), IntSize(pw, art.clouds.height),
             IntOffset((x - w * 0.5f).toInt(), (-size.height * 0.10f).toInt()), IntSize(w.toInt(), h.toInt()),
-            alpha = light.coerceAtMost(1f), blendMode = BlendMode.Plus
+            alpha = light.coerceAtMost(1f) * (1f - 0.65f * shrine), blendMode = BlendMode.Plus // the sky of the shrine is bright already
         )
         if (s.bolt >= 0 && shrine < 0.5f) {
             val age = engine.worldTime - s.at
             val show = (light / s.power) * (1f - ((age - 0.10f) / 0.42f).coerceIn(0f, 1f))
             if (show > 0.02f) {
                 val bw = art.farBolt.width / 2
-                val bh = size.height * 0.52f
+                val bh = size.height * 0.60f
                 drawImage(
                     art.farBolt, IntOffset(s.bolt * bw, 0), IntSize(bw, art.farBolt.height),
                     IntOffset((x - bh * bw / art.farBolt.height * 0.5f).toInt(), (size.height * 0.02f).toInt()), IntSize((bh * bw / art.farBolt.height).toInt(), bh.toInt()),
