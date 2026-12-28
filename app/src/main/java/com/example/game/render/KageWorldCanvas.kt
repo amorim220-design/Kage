@@ -160,17 +160,19 @@ fun KageWorldCanvas(
 
         drawFxFlashes(fx, assets.vfx, behind = true, ::toScreenX, ::toScreenY, ppu)
 
+        Bodies.updateFight(engine)
         // 6. ACTORS (Enemies, Boss B01, Kage) — real cut-out sprites with crisp legibility
         for (e in engine.enemies) {
             if (e.behavior == EnemyBehavior.DEAD && e.deathTimer > 3.5f) continue
-            drawEnemy(e, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
+            drawEnemy(e, engine, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
         }
 
         drawGhosts(fx, assets, ::toScreenX, ::toScreenY, ppu)
-        drawKage(engine.player, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
+        drawKage(engine.player, engine, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
 
         // 7. PROJECTILES & COMBAT VFX
         drawProjectiles(engine.projectiles, assets.vfx, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
+        drawFxSwings(fx, assets.vfx, ::toScreenX, ::toScreenY, ppu)
         drawFxFlashes(fx, assets.vfx, behind = false, ::toScreenX, ::toScreenY, ppu)
         drawFxSparks(fx, ::toScreenX, ::toScreenY, ppu)
         drawVfxEvents(engine.vfxList, ::toScreenX, ::toScreenY, ppu)
@@ -445,6 +447,7 @@ private fun DrawScope.drawWorldProps(
 
 private fun DrawScope.drawKage(
     p: PlayerState,
+    engine: KageGameEngine,
     assets: KageAssetStore,
     toScreenX: (Float) -> Float,
     toScreenY: (Float) -> Float,
@@ -477,6 +480,8 @@ private fun DrawScope.drawKage(
 
     val pose = kagePose
     if (!pose.setAttack(p.action, p.moveTime, assets)) pose.set(selectKageSprite(p, assets))
+    val body = Bodies.kage(engine)
+    body.driveKage(p, pose, assets, engine.fx.bodyTime)
 
     val blinkAlpha = if (p.invulnTimer > 0f && p.action != KageAction.DASH && ((worldTime * 24f).toInt() % 2 == 0)) {
         0.55f
@@ -484,17 +489,12 @@ private fun DrawScope.drawKage(
 
     val tint = when {
         p.action == KageAction.PARRY_GUARD || p.action == KageAction.PARRY_DEFLECT ||
-            p.action == KageAction.COUNTER_RIPOSTE || p.action == KageAction.DASH_STRIKE ->
-            ColorFilter.tint(KageElectricCyan.copy(alpha = 0.28f), BlendMode.SrcAtop)
-        p.action == KageAction.PHANTOM_CUT && p.moveTime < GameConstants.PHANTOM_TRAVEL ->
-            ColorFilter.tint(KageElectricCyan.copy(alpha = 0.80f), BlendMode.SrcAtop)
-        p.action == KageAction.THUNDER_THRUST || p.action == KageAction.THUNDER_FINISH ->
-            ColorFilter.tint(KageElectricCyan.copy(alpha = 0.22f), BlendMode.SrcAtop)
-        p.action == KageAction.HEAVY_SLASH ->
-            ColorFilter.tint(KageAmber.copy(alpha = 0.28f), BlendMode.SrcAtop)
-        p.action == KageAction.HURT ->
-            ColorFilter.tint(KageDangerRed.copy(alpha = 0.42f), BlendMode.SrcAtop)
-        else -> null
+            p.action == KageAction.COUNTER_RIPOSTE || p.action == KageAction.DASH_STRIKE -> KageElectricCyan.copy(alpha = 0.28f)
+        p.action == KageAction.PHANTOM_CUT && p.moveTime < GameConstants.PHANTOM_TRAVEL -> KageElectricCyan.copy(alpha = 0.80f)
+        p.action == KageAction.THUNDER_THRUST || p.action == KageAction.THUNDER_FINISH -> KageElectricCyan.copy(alpha = 0.22f)
+        p.action == KageAction.HEAVY_SLASH -> KageAmber.copy(alpha = 0.28f)
+        p.action == KageAction.HURT -> KageDangerRed.copy(alpha = 0.42f)
+        else -> Color.Transparent
     }
 
     // Heavy slash charge aura during windup
@@ -514,7 +514,7 @@ private fun DrawScope.drawKage(
         }
     }
 
-    drawKagePose(pose, sx, feetY, ppu, p.facingRight, blinkAlpha, tint)
+    drawBody(body, sx, feetY, ppu, blinkAlpha, if (tint.alpha == 0f) 0 else tint.toArgb(), KAGE_RIM, Bodies.fight)
 
     // Parry active window bright cyan guard arc
     if (p.action == KageAction.PARRY_GUARD) {
@@ -569,8 +569,10 @@ private fun DrawScope.drawGhosts(fx: CombatFx, assets: KageAssetStore, toScreenX
 }
 
 private val GHOST_TINT = ColorFilter.tint(KageElectricCyan, BlendMode.SrcAtop)
-private val BOSS_HIT_TINT = ColorFilter.tint(Color.White.copy(alpha = 0.24f), BlendMode.SrcAtop)
-private val HIT_TINT = ColorFilter.tint(Color.White.copy(alpha = 0.50f), BlendMode.SrcAtop)
+private const val BOSS_HIT_TINT = 0x3DFFFFFF
+private val KAGE_RIM = 0xFF8FE4FF.toInt()
+private val ENEMY_RIM = 0xFFF0A860.toInt()
+private const val HIT_TINT = 0x55FFFFFF
 
 private fun selectKageSprite(p: PlayerState, assets: KageAssetStore): ImageBitmap {
     return when (p.action) {
@@ -605,6 +607,7 @@ private fun selectKageSprite(p: PlayerState, assets: KageAssetStore): ImageBitma
 
 private fun DrawScope.drawEnemy(
     e: EnemyEntity,
+    engine: KageGameEngine,
     assets: KageAssetStore,
     toScreenX: (Float) -> Float,
     toScreenY: (Float) -> Float,
@@ -643,34 +646,11 @@ private fun DrawScope.drawEnemy(
         center = Offset(sx, feetY - ppu * (if (isBoss) 1.5f else 0.95f))
     )
 
-    val sprite = selectEnemySprite(e, assets)
-    val targetWorldH = if (isBoss) 3.45f else 2.15f
-    val drawH = (targetWorldH * ppu).toInt()
-    val drawW = (drawH * (sprite.width.toFloat() / sprite.height.toFloat())).toInt()
-    val dstLeft = (sx - drawW * 0.5f).toInt()
-    val dstTop = (feetY - drawH + (8f / sprite.height.toFloat()) * drawH).toInt()
-
-    val tint = if (e.hitFlashTimer <= 0f) null else if (isBoss) BOSS_HIT_TINT else HIT_TINT
-
-    // The blow shakes and bends the body; in the air it lies back on the cut that holds it up
-    val flinch = (e.flinch / 0.20f).coerceIn(0f, 1f)
-    val height = e.y - GameConstants.groundElevationAt(e.x)
-    val shake = if (flinch > 0f) e.flinchDir * flinch * ppu * (if (isBoss) 0.05f else 0.13f) + sin(worldTime * 160f) * flinch * ppu * 0.035f else 0f
-    val bend = when {
-        isBoss -> e.flinchDir * flinch * 2.5f
-        height > 0.15f -> e.flinchDir * (24f + 14f * flinch) * (height / 0.8f).coerceAtMost(1f)
-        else -> e.flinchDir * flinch * 13f
-    }
-    if (bend == 0f && shake == 0f) {
-        drawSpriteOriented(sprite, dstLeft, dstTop, drawW, drawH, e.facingRight, deadAlpha, tint)
-    } else {
-        withTransform({
-            translate(shake, 0f)
-            rotate(bend, Offset(sx, if (height > 0.15f) feetY - ppu * 0.9f else feetY))
-        }) {
-            drawSpriteOriented(sprite, dstLeft, dstTop, drawW, drawH, e.facingRight, deadAlpha, tint)
-        }
-    }
+    val body = Bodies.enemy(engine, e)
+    body.driveEnemy(e, selectEnemySprite(e, assets), assets, engine.fx.bodyTime, if (isBoss) 3.45f else 2.15f)
+    val tint = if (e.hitFlashTimer <= 0f) 0 else if (isBoss) BOSS_HIT_TINT else HIT_TINT
+    val shake = if (e.flinch > 0f) sin(worldTime * 160f) * (e.flinch / 0.20f).coerceAtMost(1f) * ppu * (if (isBoss) 0.02f else 0.04f) else 0f
+    drawBody(body, sx + shake, feetY, ppu, deadAlpha, tint, ENEMY_RIM, if (e.behavior == EnemyBehavior.DEAD) 0f else Bodies.fight)
 
     // Clear Visual Telegraph Indicators (KAGE_01/03 accessibility & readability without sound!)
     if (e.behavior == EnemyBehavior.TELEGRAPH) {
@@ -716,26 +696,61 @@ private fun DrawScope.drawEnemy(
     }
 }
 
+/**
+ * The drawing under each reaction. The springs in BodyMotion do the bending; this only picks the
+ * drawing that starts closest, and steps back or gets up with the ones the enemy walks with.
+ */
 private fun selectEnemySprite(e: EnemyEntity, assets: KageAssetStore): ImageBitmap {
+    val blow = e.type != EnemyType.B01_ASH_GUARDIAN && (e.behavior == EnemyBehavior.HURT || e.behavior == EnemyBehavior.STAGGER)
+    val ash = e.type == EnemyType.E01_ASH_WANDERER
+    if (blow) {
+        val height = e.y - GameConstants.groundElevationAt(e.x)
+        if (e.downTimer > 0f) return if (e.downTimer > 0.12f) (if (ash) assets.e01Dead else assets.e02Dead) else (if (ash) assets.e01Stagger else assets.e02Stagger)
+        // Stumbles back a couple of steps after a strong push
+        if (height < 0.1f && e.reactAge > 0.13f && abs(e.vx) > 0.9f) {
+            val step = (e.reactAge * 9f).toInt() % 2
+            return if (ash) assets.e01Walk[step] else if (step == 0) assets.e02Walk else assets.e02Stagger
+        }
+        return if (ash) when (e.react) {
+            HitReact.HEAD_BACK -> assets.e01Walk[0]
+            HitReact.CRUSHED -> assets.e01Stagger
+            HitReact.DOUBLED -> assets.e01Hit
+            HitReact.TWISTED -> assets.e01Walk[1]
+            HitReact.ON_HANDS -> if (e.reactAge < 0.22f) assets.e01Dead else assets.e01Stagger
+            HitReact.ARCHED -> assets.e01Idle
+            HitReact.TUMBLING -> assets.e01Hit
+        } else when (e.react) {
+            HitReact.HEAD_BACK, HitReact.ARCHED -> assets.e02Hit
+            HitReact.CRUSHED, HitReact.DOUBLED -> assets.e02Stagger
+            HitReact.TWISTED -> assets.e02Walk
+            HitReact.ON_HANDS -> if (e.reactAge < 0.22f) assets.e02Dead else assets.e02Stagger
+            HitReact.TUMBLING -> assets.e02Hit
+        }
+    }
+    // The last blow is taken like the others before the body goes down
+    if (e.behavior == EnemyBehavior.DEAD && e.type != EnemyType.B01_ASH_GUARDIAN) {
+        val flying = e.y > GameConstants.groundElevationAt(e.x) + 0.15f
+        val kneels = e.react == HitReact.CRUSHED || e.react == HitReact.DOUBLED || e.react == HitReact.TWISTED
+        return when {
+            flying -> if (ash) assets.e01Hit else assets.e02Hit
+            e.deathTimer < 0.16f && kneels -> if (ash) assets.e01Stagger else assets.e02Stagger
+            ash -> assets.e01Dead
+            else -> assets.e02Dead
+        }
+    }
     return when (e.type) {
         EnemyType.E01_ASH_WANDERER -> when (e.behavior) {
-            EnemyBehavior.IDLE, EnemyBehavior.RECOVER -> assets.e01Idle
             EnemyBehavior.APPROACH, EnemyBehavior.RETREAT -> assets.e01Walk[((e.animTimer * 5f).toInt()) % 2]
             EnemyBehavior.TELEGRAPH -> assets.e01Windup
             EnemyBehavior.ATTACK -> assets.e01Attack
-            EnemyBehavior.HURT -> assets.e01Hit
-            EnemyBehavior.STAGGER -> assets.e01Stagger
-            EnemyBehavior.DEAD -> assets.e01Dead
+            else -> assets.e01Idle
         }
         EnemyType.E02_PAPER_WATCHER -> when (e.behavior) {
-            EnemyBehavior.IDLE -> assets.e02Idle
             EnemyBehavior.APPROACH, EnemyBehavior.RETREAT -> if (((e.animTimer * 4f).toInt()) % 2 == 0) assets.e02Walk else assets.e02Idle
             EnemyBehavior.TELEGRAPH -> assets.e02Aim
             EnemyBehavior.ATTACK -> assets.e02Shoot
             EnemyBehavior.RECOVER -> assets.e02Reload
-            EnemyBehavior.HURT -> assets.e02Hit
-            EnemyBehavior.STAGGER -> assets.e02Stagger
-            EnemyBehavior.DEAD -> assets.e02Dead
+            else -> assets.e02Idle
         }
         EnemyType.B01_ASH_GUARDIAN -> {
             if (e.behavior == EnemyBehavior.DEAD) return assets.b01Dead

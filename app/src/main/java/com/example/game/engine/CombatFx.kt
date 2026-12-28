@@ -7,7 +7,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Prepared light sheets, drawn by faz_efeitos.py. */
-enum class FxSheet { ARC, SPIN, THRUST, BURST, EMBER_BURST, BOLT, SLAM, CRACK, GLOW }
+enum class FxSheet { THRUST, BURST, EMBER_BURST, BOLT, SLAM, CRACK, GLOW }
 
 /** One light on screen. Position in world units; [size] is its width in world units. */
 class FxFlash(
@@ -28,6 +28,18 @@ class FxFlash(
     var age = 0f
 }
 
+/** The ribbon a cut leaves in the air, swept around the shoulder. Angles in degrees, 0 ahead and 90 up; lengths in world units. */
+class FxSwing(
+    var x: Float, var y: Float, val ahead: Float, val right: Boolean,
+    val from: Float, val to: Float, val tip: Float, val width: Float, val squash: Float, val tilt: Float, val duration: Float,
+    /** Seconds the edge takes to cross the whole cut. */
+    val sweep: Float = 0.05f,
+    /** Waits this long, so the edge arrives together with the hit. */
+    delay: Float = 0f
+) {
+    var age = -delay
+}
+
 class FxSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val life: Float, val size: Float, val warm: Boolean, val gravity: Float) {
     var age = 0f
 }
@@ -40,6 +52,7 @@ class FxGhost(val x: Float, val y: Float, val right: Boolean, val action: KageAc
 /** Lights, sparks, camera kick and sound cues of the sword. Knows nothing about Android. */
 class CombatFx {
     val flashes = ArrayList<FxFlash>()
+    val swings = ArrayList<FxSwing>()
     val sparks = ArrayList<FxSpark>()
     val ghosts = ArrayList<FxGhost>()
     private val cues = ArrayList<String>()
@@ -50,11 +63,14 @@ class CombatFx {
         private set
     private var kickVx = 0f
     private var kickVy = 0f
+    var bodyTime = 0f            // the clock the bodies bend to
+        private set
     var punch = 0f               // short zoom on the big hits
         private set
 
     fun clear() {
         flashes.clear()
+        swings.clear()
         sparks.clear()
         ghosts.clear()
         cues.clear()
@@ -64,6 +80,16 @@ class CombatFx {
     fun flash(f: FxFlash) {
         if (flashes.size >= MAX_FLASHES) flashes.removeAt(0)
         flashes.add(f)
+    }
+
+    fun swing(s: FxSwing) {
+        if (swings.size >= 9) swings.removeAt(0)
+        swings.add(s)
+    }
+
+    /** A new move takes over: the cuts the old one had not made yet never happen. */
+    fun dropPending() {
+        swings.removeAll { it.age < 0f }
     }
 
     fun ghost(g: FxGhost) {
@@ -131,6 +157,10 @@ class CombatFx {
 
     /** Lights tied to the blade travel along with Kage. */
     fun carry(dx: Float, dy: Float) {
+        for (i in swings.indices) {
+            swings[i].x += dx
+            swings[i].y += dy
+        }
         for (i in flashes.indices) {
             val f = flashes[i]
             if (f.followKage) {
@@ -140,7 +170,7 @@ class CombatFx {
         }
     }
 
-    fun update(dt: Float, frozen: Boolean) {
+    fun update(dt: Float, frozen: Boolean, slow: Float = 1f) {
         // Two half steps keep the spring stable when a frame runs late
         repeat(2) {
             val h = dt * 0.5f
@@ -150,7 +180,10 @@ class CombatFx {
             kickY += kickVy * h
         }
         punch = (punch - dt * punch * 9f).let { if (it < 0.002f) 0f else it }
-        val d = if (frozen) dt * 0.35f else dt
+        val d = (if (frozen) dt * 0.35f else dt) * slow
+        swings.removeAll { it.age += d; it.age >= it.duration }
+        // Bodies hold almost still during the freeze, which is what gives the hit its weight
+        bodyTime += (if (frozen) dt * 0.22f else dt) * slow
         flashes.removeAll { it.age += d; it.age >= it.duration }
         ghosts.removeAll { it.age += d; it.age >= it.duration }
         sparks.removeAll { s ->

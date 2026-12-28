@@ -38,6 +38,9 @@ enum class KageAction {
     AIR_ATTACK_2,
     AIR_ATTACK_3,
     AIR_ATTACK_4,
+    AIR_CUT_UP,
+    AIR_CUT_DOWN,
+    LOW_SWEEP,
     PLUNGE_FALL,
     PLUNGE_IMPACT,
     DASH_STRIKE,
@@ -56,8 +59,12 @@ data class InputState(
     var moveRight: Boolean = false,
     var moveUp: Boolean = false,
     var moveDown: Boolean = false,
+    var stickX: Float = 0f,                  // the stick, -1 to 1 each way, up positive
+    var stickY: Float = 0f,
     var jumpPressed: Boolean = false,
     var attackPressed: Boolean = false,
+    var slashUpPressed: Boolean = false,     // slid up on the attack button
+    var slashDownPressed: Boolean = false,
     var heavyPressed: Boolean = false,
     var dashPressed: Boolean = false,
     var parryHeld: Boolean = false,
@@ -65,7 +72,28 @@ data class InputState(
     var powerPressed: Boolean = false,
     var healPressed: Boolean = false,
     var interactPressed: Boolean = false
-)
+) {
+    /** Arrows are all or nothing. The stick walks when tilted a little and runs from the middle on. */
+    val axis: Float
+        get() {
+            val keys = (if (moveRight) 1f else 0f) - (if (moveLeft) 1f else 0f)
+            if (keys != 0f) return keys
+            val tilt = kotlin.math.abs(stickX)
+            if (tilt < STICK_DEAD_ZONE) return 0f
+            // Pointing almost straight up or down aims a cut; it doesn't walk
+            if (kotlin.math.abs(stickY) > 0.5f && tilt < 0.30f) return 0f
+            val speed = if (tilt >= STICK_RUN) 1f else 0.35f + 0.45f * (tilt - STICK_DEAD_ZONE) / (STICK_RUN - STICK_DEAD_ZONE)
+            return if (stickX > 0f) speed else -speed
+        }
+
+    val aimsUp: Boolean get() = moveUp || (stickY > 0.45f && stickY > kotlin.math.abs(stickX))
+    val aimsDown: Boolean get() = moveDown || (stickY < -0.45f && -stickY > kotlin.math.abs(stickX))
+
+    private companion object {
+        const val STICK_DEAD_ZONE = 0.18f
+        const val STICK_RUN = 0.5f
+    }
+}
 
 data class PlayerState(
     var x: Float = 2.5f,
@@ -101,6 +129,10 @@ data class PlayerState(
     var moveHitIndex: Int = 0,
     var moveConnected: Boolean = false,
     var plungeRise: Float = 0f,
+    var airJumps: Int = 0,              // jumps in the air, earned by hitting
+    var airHangUsed: Boolean = false,
+    var airGaveBack: Boolean = false,
+    val airGifts: MutableMap<Int, Int> = mutableMapOf(),   // how often each enemy gave them back since the last landing
     var lungeSpeed: Float = 0f,
     var targetId: Int = -1,
     var airRefreshUsed: Boolean = false,
@@ -112,7 +144,7 @@ data class PlayerState(
     var outOfCombatTimer: Float = 0f
 )
 
-enum class StrikeInput { LIGHT, HEAVY }
+enum class StrikeInput { LIGHT, HEAVY, UP, DOWN }
 
 /**
  * Remembers the last two attack taps in order, so fast tapping never loses a hit
@@ -128,6 +160,12 @@ class StrikeQueue {
         if (taps.size >= GameConstants.STRIKE_QUEUE_SIZE) taps.removeLast()
         taps.addLast(tap)
         age = 0f
+    }
+
+    /** The finger slid after the tap: the cut still waiting takes that direction. */
+    fun redirect(tap: StrikeInput) {
+        if (taps.lastOrNull() == StrikeInput.LIGHT) taps.removeLast()
+        push(tap)
     }
 
     fun take() {
@@ -148,6 +186,17 @@ enum class EnemyType {
     E01_ASH_WANDERER,
     E02_PAPER_WATCHER,
     B01_ASH_GUARDIAN
+}
+
+/** How a body takes a blow. Picked by the cut that landed, and never the same twice in a row. */
+enum class HitReact {
+    HEAD_BACK,      // the head snaps away, the feet stay
+    CRUSHED,        // pressed down from above
+    DOUBLED,        // folds over the blade
+    TWISTED,        // turned around by a side cut
+    ON_HANDS,       // dropped to hands and knees
+    ARCHED,         // thrown up with the back bent
+    TUMBLING        // turns over in the air
 }
 
 enum class EnemyBehavior {
@@ -185,6 +234,11 @@ data class EnemyEntity(
     var attackCooldown: Float = 0.6f,
     var hasDealtHit: Boolean = false,
     var hitFlashTimer: Float = 0f,
+    var react: HitReact = HitReact.HEAD_BACK,
+    var reactSerial: Int = 0,            // goes up with every blow, so a new one restarts the reaction
+    var reactAge: Float = 9f,
+    var reactStrong: Boolean = false,
+    var downTimer: Float = 0f,           // on the ground after a fall, before getting up
     var damageShown: VfxEvent? = null,   // the number over its head, which adds up during a chain
     var damageSum: Int = 0,
     var damageSince: Float = 0f,

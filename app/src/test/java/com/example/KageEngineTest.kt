@@ -315,4 +315,82 @@ class KageEngineTest {
         repeat(110) { engine.stepFrame(frame) }
         assertEquals(ScreenMode.VICTORY, engine.screenMode)
     }
+
+    // ---- Up, down and staying in the air ---------------------------------------------
+
+    /** Plays only from the air: bounces off whoever is below, cuts whoever is level, jumps on when out of reach. */
+    private fun stayAirborne(engine: KageGameEngine, frames: Int): Pair<Int, Set<Int>> {
+        val p = engine.player
+        engine.input.jumpPressed = true
+        repeat(8) { engine.stepFrame(frame) }
+        var aloft = 0
+        val touched = mutableSetOf<Int>()
+        for (i in 0 until frames) {
+            val alive = engine.enemies.filter { it.behavior != EnemyBehavior.DEAD && it.type != EnemyType.B01_ASH_GUARDIAN }
+            val goal = alive.filter { it.id !in touched }.ifEmpty { alive }.minByOrNull { abs(it.x - p.x) }
+            engine.input.moveRight = goal != null && goal.x - p.x > 0.4f
+            engine.input.moveLeft = goal != null && goal.x - p.x < -0.4f
+            if (goal != null && i % 5 == 0) {
+                val near = abs(goal.x - p.x) < 1.3f
+                if (near && p.y - goal.y > 0.9f && p.vy < 3f) engine.input.slashDownPressed = true
+                else if (p.vy < 0f && p.airJumps > 0) engine.input.jumpPressed = true
+            }
+            val before = alive.associate { it.id to it.hp }
+            engine.stepFrame(frame)
+            alive.filter { it.hp < before.getValue(it.id) }.forEach { touched.add(it.id) }
+            if (p.onGround) break
+            aloft++
+        }
+        return aloft to touched
+    }
+
+    @Test
+    fun kageCanGoFromEnemyToEnemyWithoutLanding() {
+        val engine = arena(targets = 4)
+        engine.enemies.filter { it.id >= 900 }.forEachIndexed { k, e -> e.x = 13.5f + k * 2.6f; e.y = GameConstants.groundElevationAt(e.x) }
+        engine.player.facingRight = true
+        val (aloft, touched) = stayAirborne(engine, 900)
+        assertTrue("Reached ${touched.size} enemies in ${aloft / 60f} s", touched.size >= 3 && aloft > 120)
+    }
+
+    @Test
+    fun oneEnemyCannotKeepKageInTheAirForever() {
+        val engine = arena(targets = 1, hp = 100000)
+        engine.enemies.first { it.id == 900 }.x = 12.6f
+        val (aloft, _) = stayAirborne(engine, 3600)
+        assertTrue("Stayed up ${aloft / 60f} s", aloft in 60..(60 * 12))
+    }
+
+    @Test
+    fun cutDownBouncesAndGivesTheAirJumpOnlyAfterAHit() {
+        val engine = arena(targets = 0)
+        engine.input.jumpPressed = true
+        repeat(20) { engine.stepFrame(frame) }
+        engine.input.jumpPressed = true
+        val vy = engine.player.vy
+        engine.stepFrame(frame)
+        assertTrue("No free double jump", engine.player.vy < vy)
+
+        val fight = arena()
+        val e = fight.enemies.first { it.id == 900 }
+        fight.player.x = e.x - 0.3f
+        fight.player.y = e.y + 2.2f
+        fight.player.onGround = false
+        fight.input.slashDownPressed = true
+        var bounced = false
+        repeat(16) { fight.stepFrame(frame); if (fight.player.vy > 6f) bounced = true }
+        assertTrue("Bounced", bounced)
+        assertEquals(1, fight.player.airJumps)
+    }
+
+    @Test
+    fun slidingAfterTheTapTurnsTheSameCut() {
+        val engine = arena()
+        engine.input.attackPressed = true
+        engine.stepFrame(frame)
+        assertEquals(KageAction.ATTACK_1, engine.player.action)
+        engine.input.slashUpPressed = true
+        engine.stepFrame(frame)
+        assertEquals(KageAction.LAUNCHER, engine.player.action)
+    }
 }

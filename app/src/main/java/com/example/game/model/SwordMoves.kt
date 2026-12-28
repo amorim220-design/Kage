@@ -1,7 +1,7 @@
 package com.example.game.model
 
 /** Which prepared light effect a move leaves behind the blade. */
-enum class TrailKind { NONE, CUT_DOWN, CUT_UP, CUT_FLAT, OVERHEAD, RISING, SPIN, THRUST }
+enum class TrailKind { NONE, FALLING, LOW, CUT_DOWN, CUT_UP, CUT_FLAT, OVERHEAD, RISING, SPIN, THRUST }
 
 /**
  * One sword move. All times are in seconds from its start.
@@ -11,6 +11,8 @@ enum class TrailKind { NONE, CUT_DOWN, CUT_UP, CUT_FLAT, OVERHEAD, RISING, SPIN,
  * @param next      from here on, the next attack, or running away, can take over
  * @param end       end of the move when nothing takes over
  * @param reach     distance in front of Kage (or radius, when [around])
+ * @param above     how far over Kage's head it still hits, and [below] his feet
+ * @param active    how long the last hit stays sharp
  * @param around    hits both sides
  * @param step      forward speed when there is nobody to close in on
  * @param knock     push on the last hit
@@ -25,6 +27,9 @@ class SwordMove(
     val next: Float,
     val end: Float,
     val reach: Float = 2.45f,
+    val above: Float = 0.65f,
+    val below: Float = 0.45f,
+    val active: Float = 0.045f,
     val around: Boolean = false,
     val step: Float = 3.0f,
     val seek: Boolean = true,
@@ -133,6 +138,25 @@ object SwordMoves {
             reach = 2.7f, knock = 2.0f, hitstop = 0.060f, kick = 0.18f, energy = 7f, strong = true, finisher = true, air = true,
             trail = TrailKind.OVERHEAD, trailSize = 1.35f, swing = "corte3",
             nextHeavy = KageAction.PLUNGE_FALL
+        ),
+        // ---- Up and down, on the ground and in the air ---------------------------------
+        SwordMove(
+            KageAction.AIR_CUT_UP, "CORTE ALTO", floatArrayOf(0.04f), intArrayOf(11), next = 0.12f, end = 0.26f,
+            reach = 2.2f, above = 2.0f, knock = 0.8f, launch = 8.5f, hitstop = 0.028f, kick = 0.08f, strong = true, air = true,
+            trail = TrailKind.RISING, trailSize = 1.1f, swing = "corte2",
+            nextLight = KageAction.AIR_ATTACK_1, nextHeavy = KageAction.PLUNGE_FALL
+        ),
+        SwordMove(
+            KageAction.AIR_CUT_DOWN, "CORTE BAIXO", floatArrayOf(0.04f), intArrayOf(12), next = 0.16f, end = 0.36f,
+            reach = 1.25f, below = 1.15f, active = 0.30f, around = true, knock = 1.2f, hitstop = 0.030f, kick = 0.10f, strong = true, air = true,
+            trail = TrailKind.FALLING, trailSize = 1.05f, swing = "corte3",
+            nextLight = KageAction.AIR_ATTACK_1, nextHeavy = KageAction.PLUNGE_FALL
+        ),
+        SwordMove(
+            KageAction.LOW_SWEEP, "RASTEIRA", floatArrayOf(0.06f), intArrayOf(11), next = 0.14f, end = 0.30f,
+            reach = 2.5f, around = true, step = 2.5f, knock = 1.6f, launch = 6.0f, hitstop = 0.030f, kick = 0.08f, strong = true,
+            trail = TrailKind.LOW, trailSize = 1.05f, swing = "corte3",
+            nextLight = KageAction.ATTACK_3, nextHeavy = KageAction.LAUNCHER
         ),
         // ---- Out of the dash and the parry ---------------------------------------------
         SwordMove(

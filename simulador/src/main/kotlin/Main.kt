@@ -93,6 +93,8 @@ fun comanda(e: KageGameEngine, c: String) {
         "BAIXO" -> i.moveDown = liga
         "ATAQUE" -> i.attackPressed = liga
         "PESADO" -> i.heavyPressed = liga
+        "SOBE" -> i.slashUpPressed = liga
+        "DESCE" -> i.slashDownPressed = liga
         "PULO" -> i.jumpPressed = liga
         "DASH" -> i.dashPressed = liga
         "RAIO" -> i.powerPressed = liga

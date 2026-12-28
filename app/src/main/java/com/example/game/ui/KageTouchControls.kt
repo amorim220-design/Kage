@@ -47,6 +47,7 @@ import com.example.ui.theme.*
 fun KageTouchControls(
     engine: KageGameEngine,
     hud: HudSnapshot,
+    useStick: Boolean,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -55,8 +56,19 @@ fun KageTouchControls(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
+        // LEFT, WITH THE STICK: the thumb may land anywhere under the bars and over to the middle
+        if (useStick) {
+            KageMoveStick(
+                engine,
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth(0.40f)
+                    .fillMaxHeight(0.70f)
+            )
+        }
+
         // BOTTOM-LEFT: Large directional pads + P01 Corte Relâmpago power slot (UI01 square slot)
-        Column(
+        if (!useStick) Column(
             modifier = Modifier.align(Alignment.BottomStart),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.Start
@@ -112,6 +124,19 @@ fun KageTouchControls(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // The stick takes the left corner, so the lightning moves next to the other actions
+                if (useStick) TouchActionPad(
+                    icon = Icons.Filled.Bolt,
+                    label = stringResource(R.string.btn_power),
+                    cd = stringResource(R.string.cd_power),
+                    tag = "btn_power",
+                    size = 56.dp,
+                    accentColor = if (hud.powerReady) KageElectricCyan else KageMutedText,
+                    fillColor = if (hud.powerReady) KageIndigo.copy(alpha = 0.85f) else KageGraphite.copy(alpha = 0.55f),
+                    isSquare = true,
+                    onDown = { engine.input.powerPressed = true },
+                    onUp = {}
+                )
                 TouchActionPad(
                     icon = Icons.Filled.LocalDrink,
                     label = "${hud.healCharges}",
@@ -189,7 +214,8 @@ fun KageTouchControls(
                     accentColor = if (hud.canRiposte) KageElectricCyan else KageAmber,
                     fillColor = if (hud.canRiposte) KageIndigo.copy(alpha = 0.88f) else KageCopper.copy(alpha = 0.54f),
                     onDown = { engine.input.attackPressed = true },
-                    onUp = {}
+                    onUp = {},
+                    onSlide = { up -> if (up) engine.input.slashUpPressed = true else engine.input.slashDownPressed = true }
                 )
                 TouchActionPad(
                     icon = Icons.Filled.ArrowUpward,
@@ -218,7 +244,8 @@ private fun TouchActionPad(
     fillColor: Color,
     isSquare: Boolean = false,
     onDown: () -> Unit,
-    onUp: () -> Unit
+    onUp: () -> Unit,
+    onSlide: ((up: Boolean) -> Unit)? = null
 ) {
     var pressed by remember { mutableStateOf(false) }
     val shape = if (isSquare) RoundedCornerShape(12.dp) else CircleShape
@@ -238,10 +265,25 @@ private fun TouchActionPad(
             )
             .pointerInput(tag) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    val down = awaitFirstDown(requireUnconsumed = false)
                     pressed = true
                     onDown()
-                    waitForUpOrCancellation()
+                    if (onSlide == null) {
+                        waitForUpOrCancellation()
+                    } else {
+                        // Tap and slide: the same finger can go on cutting up and down without lifting
+                        var from = down.position.y
+                        val far = 20.dp.toPx()
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val moved = change.position.y - from
+                            if (moved < -far || moved > far) {
+                                onSlide(moved < 0f)
+                                from = change.position.y
+                            }
+                        }
+                    }
                     pressed = false
                     onUp()
                 }

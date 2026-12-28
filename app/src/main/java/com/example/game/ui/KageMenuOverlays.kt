@@ -38,6 +38,7 @@ import com.example.ui.theme.*
 @Composable
 fun KageTitleScreen(
     assets: KageAssetStore,
+    moveControl: MoveControlSetting,
     onStartZone: (ZoneId) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -177,7 +178,7 @@ fun KageTitleScreen(
         }
 
         if (showControlsModal) {
-            ControlsHelpModal(onDismiss = { showControlsModal = false })
+            ControlsHelpModal(moveControl, onDismiss = { showControlsModal = false })
         }
     }
 }
@@ -225,6 +226,7 @@ private fun ZoneCard(
 @Composable
 fun KagePauseOverlay(
     hud: HudSnapshot,
+    moveControl: MoveControlSetting,
     onResume: () -> Unit,
     onRestartCheckpoint: () -> Unit,
     onJumpZone: (ZoneId) -> Unit,
@@ -287,6 +289,8 @@ fun KagePauseOverlay(
                         )
                     }
                 }
+
+                MoveControlPicker(moveControl)
 
                 if (showControls) {
                     ControlsSummaryBox()
@@ -398,7 +402,7 @@ fun KageOutcomeOverlay(
 }
 
 @Composable
-private fun ControlsHelpModal(onDismiss: () -> Unit) {
+private fun ControlsHelpModal(moveControl: MoveControlSetting, onDismiss: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -416,7 +420,9 @@ private fun ControlsHelpModal(onDismiss: () -> Unit) {
                 .clickable(enabled = false) {}
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
+                modifier = Modifier
+                    .padding(18.dp)
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
@@ -432,6 +438,7 @@ private fun ControlsHelpModal(onDismiss: () -> Unit) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_close), tint = KageAshText)
                     }
                 }
+                MoveControlPicker(moveControl)
                 ControlsSummaryBox()
             }
         }
@@ -454,8 +461,8 @@ private fun ControlsSummaryBox() {
             Text("COMBOS E GOLPES DE KATANA:", style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan))
             Text("• Leve (J/Z ou ATACAR): 5 cortes em sequência, com rajada e giro no fim, e recomeça sem parar", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Pesado (H/U/V ou PESADO): Corte Pesado → Corte Cruzado → Quebra-Chão", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
-            Text("• Lançar (1 ou 2 leves → PESADO, ou W+J): ergue os inimigos · No ar: 4 cortes, o último derruba", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
-            Text("• Mergulho (no ar: PESADO ou S+J): crava a lâmina e atinge tudo em volta", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
+            Text("• Lançar (1 ou 2 leves → PESADO): ergue os inimigos · No ar: 4 cortes · Acertar no ar devolve um salto · PESADO no ar: mergulho", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
+            Text("• Cima e baixo (toque em ATACAR e deslize, ou aponte o analógico): corte alto · no ar, o corte baixo quica no inimigo", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Trovão (3 leves → PESADO): Estocada · (4 ou 5 leves → PESADO): Fecho do Trovão", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Dash (DASH → ATACAR): Estocada · (DASH → PESADO): Corte Fantasma, atravessa e corta pelas costas", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Contra-Golpe (APARO PERFEITO → ATACAR). Dash, salto e aparo cortam qualquer golpe", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))

@@ -111,6 +111,9 @@ fun KagePose.setAttack(action: KageAction, t: Float, a: KageAssetStore): Boolean
             t < first - 0.012f -> set(a.kageAtk3[0], -20f, 0f, 0.10f, spin = true)
             else -> set(a.kageAtk3[1], 30f, 0.12f, spin = true)
         }
+        KageAction.AIR_CUT_UP -> if (t < 0.030f) set(a.kageAtk3[2], 4f, spin = true) else set(a.kageParry[2], -20f, 0.05f, spin = true)
+        KageAction.AIR_CUT_DOWN -> if (t < 0.030f) set(a.kageAtk3[0], -6f, spin = true) else set(a.kageAtk3[1], 48f, spin = true)
+        KageAction.LOW_SWEEP -> set(a.kageDash[0], 0f, 0.10f, mirror = t in 0.05f..0.11f)
         KageAction.PLUNGE_FALL -> set(a.kageAtk3[1], 42f, spin = true)
         KageAction.PLUNGE_IMPACT -> set(a.kageDash[0])
         KageAction.DASH_STRIKE -> if (t < 0.16f) set(a.kageAtk1[1], 8f, 0.12f) else set(a.kageAtk1[2], 5f, 0.08f)

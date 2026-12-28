@@ -28,40 +28,21 @@ def polar(n):
     x, y = x - n / 2 + .5, y - n / 2 + .5
     return np.hypot(x, y), np.arctan2(y, x)
 
-def fita(n, raio, a0, a1, cauda, ponta, larg, forca):
-    """lâmina de luz: afiada na borda de fora e na ponta, com cerdas que se desfazem para dentro e para trás"""
-    r, a = polar(n)
-    u = np.mod(a - a0, 2 * np.pi) / (a1 - a0)
-    u = np.where(u > 1.12, u - 2 * np.pi / (a1 - a0), u)
-    p = (u - cauda) / max(ponta - cauda, .01)
-    dentro = (p > 0) & (p < 1)
-    p = np.clip(p, 0, 1)
-    # engorda até perto do fim e fecha em ponta, como uma lua
-    w = larg * np.power(p, .75) * np.sqrt(np.clip((1 - p) / .30, 0, 1)) + 1.5
-    d = (raio - r) / w                       # 0 na borda de fora, 1 na de dentro
-    cerdas = np.interp(r, np.arange(n), gaussian_filter(rs.rand(n), .8))
-    cerdas = (cerdas - cerdas.min()) / (np.ptp(cerdas) + 1e-6)
-    corpo = np.clip(1 - d, 0, 1) ** 1.1 * np.clip(d * w / 2.0 + 1, 0, 1)
-    falha = np.clip(1.25 - (1 - p) * 1.1 + (cerdas - .55) * 1.5 * (.35 + d), 0, 1.15)
-    b = np.where(dentro, corpo * falha * (.25 + .95 * np.power(p, 1.1)), 0)
-    fio = np.exp(-((r - raio + 2.2) / 2.0) ** 2) * np.where(dentro, np.power(p, .8), 0)
-    b = (b * 1.05 + fio * .9) * forca
-    return b
-
 def brilha(b, k=1.0):
     n = b.shape[0]
     return cor(b) + cor(np.clip(gaussian_filter(b, n * .012) * .55, 0, .44)) * .6 * k + np.array([.05, .35, 1.0]) * gaussian_filter(b, n * .045)[..., None] * .75 * k
 
-N = 384
-R = 160
-arco = []
-for c, p, f in [(0, .58, 1), (.0, 1, 1), (.22, 1, .92), (.50, 1, .66), (.76, 1, .36)]:
-    arco.append(brilha(fita(N, R, np.radians(-150), np.radians(38), c, p, 74, f * 1.15)))
-salva("arco", arco)
-giro = []
-for c, p, f in [(0, .5, 1), (.0, .97, 1), (.16, 1, .95), (.46, 1, .68), (.74, 1, .36)]:
-    giro.append(brilha(fita(N, R, np.radians(-200), np.radians(140), c, p, 62, f * 1.15)))
-salva("giro", giro)
+# fita da lâmina: da cauda (esquerda) à ponta (direita), fio de fora em cima; o app a curva pelo caminho do golpe
+fh, fw = 96, 512
+y, x = np.mgrid[0:fh, 0:fw].astype(float)
+u, v = x / (fw - 1), (y - 10) / (fh - 26)
+cerdas = gaussian_filter(rs.rand(fh, fw), (.9, 60)); cerdas = (cerdas - cerdas.min()) / np.ptp(cerdas)
+corpo = np.clip(1 - v, 0, 1) ** 1.25 * np.clip((v + .10) * 14, 0, 1)
+falha = np.clip(1.30 - (1 - u) * 1.15 + (cerdas - .55) * 1.9 * (.3 + v), 0, 1.15)
+b = corpo * falha * (.18 + 1.0 * u ** 1.3)
+b += np.exp(-((v - .015) * fh / 2.4) ** 2) * u ** .6 * .95
+b *= np.clip(u * 9, 0, 1) * np.clip((1 - u) * 30, 0, 1)
+salva("fita", [cor(b * 1.1) + np.array([.05, .35, 1.0]) * gaussian_filter(b, 7)[..., None] * .8 * np.clip(np.minimum(y, fh - 1 - y) / 8, 0, 1)[..., None]])
 
 # estocada: fuso comprido com pontas
 est = []

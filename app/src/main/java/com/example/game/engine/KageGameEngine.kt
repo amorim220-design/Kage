@@ -2,6 +2,7 @@ package com.example.game.engine
 
 import com.example.game.model.*
 import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * Core real-time 2D action simulation for KAGE — O Último Trovão (F01 Prototype).
@@ -181,6 +182,9 @@ class KageGameEngine {
         player.lastMove = null
         player.moveConnected = false
         player.airRefreshUsed = false
+        player.airHangUsed = false
+        player.airJumps = 0
+        player.airGifts.clear()
         player.dashCooldown = 0f
         player.parryCooldown = 0f
         player.powerCooldown = 0f
@@ -199,6 +203,8 @@ class KageGameEngine {
     fun clearOneShotInputs() {
         input.jumpPressed = false
         input.attackPressed = false
+        input.slashUpPressed = false
+        input.slashDownPressed = false
         input.heavyPressed = false
         input.dashPressed = false
         input.parryPressed = false
@@ -231,7 +237,7 @@ class KageGameEngine {
         worldTime += dt
         // Taps are read before anything can return early, so a hit freeze never swallows one
         bufferInputs(realDt)
-        fx.update(realDt, frozen = hitstopTimer > 0f)
+        fx.update(realDt, frozen = hitstopTimer > 0f, slow = slowScale)
         if (victoryTimer > 0f) {
             victoryTimer -= realDt
             if (victoryTimer <= 0f) screenMode = ScreenMode.VICTORY
@@ -275,7 +281,11 @@ class KageGameEngine {
     private fun bufferInputs(dt: Float) {
         val p = player
         p.strikeQueue.tick(dt)
-        if (input.attackPressed) p.strikeQueue.push(StrikeInput.LIGHT)
+        if (input.attackPressed) p.strikeQueue.push(
+            if (input.aimsUp) StrikeInput.UP else if (input.aimsDown) StrikeInput.DOWN else StrikeInput.LIGHT
+        )
+        if (input.slashUpPressed) p.strikeQueue.redirect(StrikeInput.UP)
+        if (input.slashDownPressed) p.strikeQueue.redirect(StrikeInput.DOWN)
         if (input.heavyPressed) p.strikeQueue.push(StrikeInput.HEAVY)
 
         fun keep(pressed: Boolean, timer: Float, hold: Float) = if (pressed) hold else (timer - dt).coerceAtLeast(0f)
@@ -350,7 +360,7 @@ class KageGameEngine {
             return
         }
 
-        val moveAxis = (if (input.moveRight) 1f else 0f) - (if (input.moveLeft) 1f else 0f)
+        val moveAxis = input.axis
 
         // Cancelable checks: Dash & Parry can cancel attack recovery (KAGE_01 Section 6)
         val canCancelIntoDefense = p.action != KageAction.HURT && p.action != KageAction.DASH && p.action != KageAction.PARRY_DEFLECT
@@ -358,11 +368,12 @@ class KageGameEngine {
         if (p.dashBufferTimer > 0f && p.dashCooldown <= 0f && canCancelIntoDefense) {
             if (moveAxis != 0f) p.facingRight = moveAxis > 0f
             p.dashBufferTimer = 0f
-            // A dash in the middle of an air chain starts the chain over, once per jump
+            // A dash in the middle of an air chain starts the chain over; hitting earns the next one
             if (!p.onGround && p.moveConnected && !p.airRefreshUsed) {
                 p.airComboStep = 0
                 p.airRefreshUsed = true
             }
+            if (SwordCombatController.isAnySwordAttack(p.action)) p.comboResetTimer = maxOf(p.comboResetTimer, GameConstants.COMBO_CHAIN_WINDOW)
             p.action = KageAction.DASH
             p.actionTimer = GameConstants.DASH_DURATION
             p.dashCooldown = GameConstants.DASH_COOLDOWN
@@ -409,6 +420,8 @@ class KageGameEngine {
             p.powerCooldown = GameConstants.P01_COOLDOWN
             p.action = KageAction.POWER_SLASH
             p.actionTimer = GameConstants.P01_DURATION
+            p.comboResetTimer = GameConstants.P01_DURATION + GameConstants.COMBO_CHAIN_WINDOW   // the chain goes on after it
+            if (!p.onGround) p.vy = p.vy.coerceAtLeast(1.5f)
             p.animTimer = 0f
             p.vx = (if (p.facingRight) 1f else -1f) * 3.2f
             p.lastMoveName = "CORTE RELÂMPAGO"
@@ -434,12 +447,34 @@ class KageGameEngine {
         // A sword move past its cut gives way to the jump and to running, with no dead time
         if (SwordCombatController.isAnySwordAttack(p.action) && p.onGround) {
             val open = SwordCombatController.canLeaveMove(p)
-            if (p.jumpBufferTimer > 0f && (open || p.moveConnected)) p.action = KageAction.IDLE
+            // The jump cuts any move short, but a big finisher only once its last hit is out
+            val finisher = SwordMoves.of(p.action)?.finisher == true
+            if (p.jumpBufferTimer > 0f && (open || !finisher)) {
+                p.action = KageAction.IDLE
+                p.lastMove = null
+                p.coyoteTimer = GameConstants.COYOTE_TIME_SEC
+            }
             else if (open && moveAxis != 0f && p.strikeQueue.next == null) p.action = KageAction.RUN
         }
 
+        // The jump in the air: only there after hitting somebody in the air
+        if (p.jumpBufferTimer > 0f && !p.onGround && p.coyoteTimer <= 0f && p.airJumps > 0 &&
+            (isFreeToAct || (SwordCombatController.isAnySwordAttack(p.action) && p.action != KageAction.PLUNGE_FALL))
+        ) {
+            p.jumpBufferTimer = 0f
+            p.airJumps = 0
+            p.vy = GameConstants.JUMP_VELOCITY
+            p.airComboStep = 0
+            p.airHangUsed = false
+            p.action = KageAction.JUMP_RISE
+            p.animTimer = 0f
+            fx.flash(FxFlash(FxSheet.GLOW, p.x, p.y + 0.1f, 2.2f, 0.18f, behind = true))
+            fx.radialSparks(p.x, p.y + 0.1f, 6, 6f)
+            fx.cue("corte2")
+        }
+
         // Expanded Katana Combo & Technique Dispatcher
-        SwordCombatController.tryStartSwordMove(this, moveAxis)
+        SwordCombatController.tryStartSwordMove(this, sign(moveAxis))
 
         // Execute current state physics
         when {
@@ -489,6 +524,8 @@ class KageGameEngine {
                 val accel = GameConstants.RUN_SPEED / GameConstants.ACCEL_TIME
                 p.vx = moveTowards(p.vx, targetVx, accel * dt)
                 if (moveAxis != 0f) p.facingRight = moveAxis > 0f
+                // Walking with the stick: the steps slow down with the speed
+                if (abs(moveAxis) in 0.01f..0.99f) p.animTimer -= dt * (1f - abs(moveAxis))
 
                 // Jump with coyote time & jump buffer
                 if (p.jumpBufferTimer > 0f && p.coyoteTimer > 0f) {
@@ -541,6 +578,9 @@ class KageGameEngine {
             p.onGround = true
             p.airComboStep = 0
             p.airRefreshUsed = false
+            p.airHangUsed = false
+            p.airJumps = 0
+            p.airGifts.clear()
             if (wasPlunging) {
                 SwordCombatController.triggerPlungeGroundImpact(this)
             } else if (wasAirborne && isFreeToAct) {

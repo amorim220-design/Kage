@@ -75,6 +75,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     }
 
     val engine = remember { KageGameEngine() }
+    val moveControl = remember { MoveControlSetting(context.applicationContext) }
     val sounds = remember { CombatSounds(context.applicationContext) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
     var frameTick by remember { mutableLongStateOf(0L) }
@@ -152,6 +153,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
             ScreenMode.TITLE -> {
                 KageTitleScreen(
                     assets = assets,
+                    moveControl = moveControl,
                     onStartZone = { zone ->
                         engine.resetStage(startZone = zone, keepTitle = false)
                         hud = engine.buildHudSnapshot()
@@ -184,7 +186,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
 
                 // Large multi-touch controls during active gameplay
                 if (hud.screenMode == ScreenMode.PLAYING) {
-                    KageTouchControls(engine = engine, hud = hud)
+                    KageTouchControls(engine = engine, hud = hud, useStick = moveControl.useStick)
                 }
 
                 // Pause / Defeat / Victory overlays
@@ -192,6 +194,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                     ScreenMode.PAUSED -> {
                         KagePauseOverlay(
                             hud = hud,
+                            moveControl = moveControl,
                             onResume = {
                                 engine.screenMode = ScreenMode.PLAYING
                                 hud = engine.buildHudSnapshot()

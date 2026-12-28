@@ -13,11 +13,13 @@ import com.example.game.engine.CombatFx
 import com.example.game.engine.FxFlash
 import com.example.game.engine.FxSheet
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** The light sheets of the sword, each a row of frames painted ahead of time. */
 class CombatSheets(
-    val arc: ImageBitmap,
-    val spin: ImageBitmap,
+    val ribbon: ImageBitmap,
     val thrust: ImageBitmap,
     val burst: ImageBitmap,
     val emberBurst: ImageBitmap,
@@ -39,8 +41,6 @@ fun DrawScope.drawFxFlashes(fx: CombatFx, sheets: CombatSheets, behind: Boolean,
         val t = (f.age / f.duration).coerceIn(0f, 0.999f)
         val sy = toScreenY(f.y)
         when (f.sheet) {
-            FxSheet.ARC -> frame(sheets.arc, 5, (t * 5f).toInt(), f, sx, sy, w, 1f)
-            FxSheet.SPIN -> frame(sheets.spin, 5, (t * 5f).toInt(), f, sx, sy, w, 1f)
             FxSheet.THRUST -> frame(sheets.thrust, 4, (t * 4f).toInt(), f, sx, sy, w, 1f)
             FxSheet.BURST -> frame(sheets.burst, 5, (t * 5f).toInt(), f, sx, sy, w, 1f)
             FxSheet.EMBER_BURST -> frame(sheets.emberBurst, 5, (t * 5f).toInt(), f, sx, sy, w, 1f)
@@ -85,6 +85,54 @@ private fun DrawScope.frame(
     }
 }
 
+/** Each ribbon races along the path of its cut: the edge leads, the tail catches up and thins out. */
+fun DrawScope.drawFxSwings(fx: CombatFx, sheets: CombatSheets, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float, ppu: Float) {
+    for (i in fx.swings.indices) {
+        val s = fx.swings[i]
+        if (s.age < 0f) continue
+        val t = (s.age / s.duration).coerceIn(0f, 1f)
+        val run = (s.age / s.sweep).coerceAtMost(1f)
+        val head = run * (1.45f - 0.45f * run)
+        val chase = ((t - 0.18f) / 0.82f).coerceAtLeast(0f)
+        val tail = chase * chase * 0.96f
+        if (head - tail < 0.10f) continue
+        val alpha = if (t < 0.45f) 1f else 1f - (t - 0.45f) / 0.55f
+        val sx = toScreenX(s.x + if (s.right) s.ahead else -s.ahead)
+        withTransform({ translate(sx, toScreenY(s.y)) }) {
+            ribbon(sheets.ribbon, tail, head, s.from, s.to, s.tip * (1f + 0.05f * t), s.width * (1f - 0.35f * t), s.squash, s.tilt, s.right, ppu, alpha)
+        }
+    }
+}
+
+private const val RIBBON_STEPS = 24
+private val ribbonPoints = FloatArray((RIBBON_STEPS + 1) * 2 * 2)
+
+private fun DrawScope.ribbon(
+    sheet: ImageBitmap, tail: Float, head: Float, from: Float, to: Float, tip: Float, width: Float,
+    squash: Float, tilt: Float, right: Boolean, ppu: Float, alpha: Float
+) {
+    val dir = if (right) 1f else -1f
+    val ct = cos(tilt * DEG)
+    val st = sin(tilt * DEG)
+    for (i in 0..RIBBON_STEPS) {
+        val q = i / RIBBON_STEPS.toFloat()
+        val a = (from + (to - from) * (tail + (head - tail) * q)) * DEG
+        // Thin at the tail, full behind the edge, closing to a point at the edge itself
+        val body = (q * 1.25f).coerceAtMost(1f) * sqrt(((1f - q) / 0.34f).coerceIn(0f, 1f))
+        for (edge in 0..1) {
+            val r = tip - if (edge == 0) 0f else width * body + 0.03f
+            val x = cos(a) * r
+            val y = sin(a) * r * squash
+            val k = (edge * (RIBBON_STEPS + 1) + i) * 2
+            ribbonPoints[k] = (x * ct - y * st) * dir * ppu
+            ribbonPoints[k + 1] = -(x * st + y * ct) * ppu
+        }
+    }
+    MeshCanvas.light(drawContext.canvas, sheet, RIBBON_STEPS, 1, ribbonPoints, alpha)
+}
+
+private const val DEG = 0.017453292f
+
 fun DrawScope.drawFxSparks(fx: CombatFx, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float, ppu: Float) {
     for (i in fx.sparks.indices) {
         val s = fx.sparks[i]
@@ -97,12 +145,11 @@ fun DrawScope.drawFxSparks(fx: CombatFx, toScreenX: (Float) -> Float, toScreenY:
         val dx = s.vx / speed * len
         val dy = -s.vy / speed * len
         val color = if (s.warm) WARM else COLD
-        drawLine(color.copy(alpha = left), Offset(sx - dx, sy - dy), Offset(sx, sy), ppu * 0.042f * (0.4f + left), StrokeCap.Round, blendMode = BlendMode.Plus)
-        if (left > 0.45f) drawLine(Color.White.copy(alpha = left), Offset(sx - dx * 0.4f, sy - dy * 0.4f), Offset(sx, sy), ppu * 0.020f, StrokeCap.Round, blendMode = BlendMode.Plus)
+        drawLine(color.copy(alpha = left), Offset(sx - dx, sy - dy), Offset(sx, sy), ppu * 0.028f * (0.3f + left), StrokeCap.Round, blendMode = BlendMode.Plus)
+        if (left > 0.45f) drawLine(Color.White.copy(alpha = left), Offset(sx - dx * 0.4f, sy - dy * 0.4f), Offset(sx, sy), ppu * 0.013f, StrokeCap.Round, blendMode = BlendMode.Plus)
     }
 }
 
-private val waveArc = FxFlash(FxSheet.ARC, 0f, 0f, 1f, 1f, right = true, rotation = 56f, squash = 1f)
 private val waveBolt = FxFlash(FxSheet.BOLT, 0f, 0f, 1f, 1f, right = true)
 
 fun DrawScope.drawLightningWave(sheets: CombatSheets, sx: Float, sy: Float, dir: Float, ppu: Float, worldTime: Float) {
@@ -112,7 +159,7 @@ fun DrawScope.drawLightningWave(sheets: CombatSheets, sx: Float, sy: Float, dir:
         if (dir < 0f) scale(-1f, 1f, Offset.Zero)
     }) {
         frame(sheets.glow, 1, 0, waveBolt, 0f, 0f, ppu * 3.4f, 0.8f)
-        frame(sheets.arc, 5, 1, waveArc, -ppu * 0.55f, 0f, ppu * 3.0f, 1f)
+        ribbon(sheets.ribbon, 0f, 1f, 96f, -74f, 1.30f, 0.62f, 1f, 0f, true, ppu, 1f)
         frame(sheets.bolt, 4, step % 4, waveBolt, -ppu * 0.7f, ppu * 0.1f, ppu * 2.6f, 0.9f)
     }
 }

@@ -14,7 +14,7 @@ sourceSets.main {
   kotlin.srcDir("$app/game/render")
   kotlin.srcDir("$app/game/assets")
   kotlin.srcDir("$app/ui/theme")
-  kotlin.exclude("**/Theme.kt", "**/Type.kt")
+  kotlin.exclude("**/Theme.kt", "**/Type.kt", "**/MeshCanvas.kt")
 }
 dependencies {
   implementation("org.jetbrains.compose.ui:ui-desktop:1.5.12")

@@ -71,6 +71,8 @@ object EnemyDirector {
 
             if (e.flinch > 0f) e.flinch = (e.flinch - dt).coerceAtLeast(0f)
             if (e.floatTimer > 0f) e.floatTimer -= dt
+            e.reactAge += dt
+            if (e.downTimer > 0f) e.downTimer = (e.downTimer - dt).coerceAtLeast(0f)
 
             if (e.behavior == EnemyBehavior.DEAD) {
                 e.deathTimer += dt
@@ -141,6 +143,12 @@ object EnemyDirector {
             engine.fx.kick(0f, -0.9f)
             engine.fx.cue("pancada")
         } else {
+            // A hard fall leaves it on the ground for a moment, and then it gets up
+            if (e.vy < -6f) {
+                e.downTimer = 0.34f
+                e.stateTimer = e.stateTimer.coerceAtLeast(0.56f)
+                engine.fx.flash(FxFlash(FxSheet.SLAM, e.x, ground, 1.7f, 0.22f, strength = 0.6f))
+            }
             e.vy = 0f
             e.juggleHits = 0
         }

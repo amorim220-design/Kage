@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.example.game.render.BodyShapes
 import com.example.game.render.CombatSheets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,7 +65,9 @@ class KageAssetStore(
     val b01P2Slam: ImageBitmap,
     val b01Dead: ImageBitmap,
     // Prepared lights of the sword
-    val vfx: CombatSheets
+    val vfx: CombatSheets,
+    // Where the body runs in each drawing
+    val shapes: BodyShapes
 ) {
     companion object {
         private fun decodeAsset(context: Context, path: String): ImageBitmap {
@@ -82,7 +85,8 @@ class KageAssetStore(
             fun p(name: String) = decodeAsset(context, "parallax/$name")
             fun z(name: String) = decodeAsset(context, "zones/$name")
             fun v(name: String) = decodeAsset(context, "vfx/$name.webp")
-            fun s(name: String) = decodeAsset(context, "sprites/$name")
+            val drawings = HashMap<String, ImageBitmap>()
+            fun s(name: String) = decodeAsset(context, "sprites/$name").also { drawings[name.removeSuffix(".png")] = it }
 
             KageAssetStore(
                 l00Sky = p("f01_l00.jpg"),
@@ -134,8 +138,7 @@ class KageAssetStore(
                 b01P2Slam = s("b01_p2_slam.png"),
                 b01Dead = s("b01_dead.png"),
                 vfx = CombatSheets(
-                    arc = v("arco"),
-                    spin = v("giro"),
+                    ribbon = v("fita"),
                     thrust = v("estocada"),
                     burst = v("estouro"),
                     emberBurst = v("brasa"),
@@ -144,7 +147,8 @@ class KageAssetStore(
                     crack = v("racha"),
                     crackLight = v("racha_luz"),
                     glow = v("luz")
-                )
+                ),
+                shapes = BodyShapes.read(context.assets.open("sprites/medidas.txt").use { it.reader().readText() }, drawings)
             )
         }
     }

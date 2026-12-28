@@ -47,6 +47,8 @@ object GameConstants {
 
     // Sword moves live in SwordMoves.kt; these are the values other code also needs
     const val PHANTOM_TRAVEL = 0.15f
+    const val BOUNCE_SPEED = 11.0f          // Kage off an enemy, after a cut downwards
+    const val AIR_GIFTS_PER_ENEMY = 4       // times one enemy gives the air jump and chain back before Kage lands
     const val COMBO_KEEP_SEC = 2.8f
     const val COMBO_CHAIN_WINDOW = 0.45f
     const val PLUNGE_DAMAGE = 20
