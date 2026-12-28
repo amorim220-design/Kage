@@ -293,7 +293,7 @@ private fun TouchActionPad(
                     color = KageAshText,
                     // Fits the button, whatever the font size chosen in Android
                     fontSize = with(LocalDensity.current) {
-                        minOf(size.toPx() * 0.15f, size.toPx() * 0.80f / (label.length.coerceAtLeast(1) * 0.62f)).toSp()
+                        minOf(size.toPx() * 0.15f, size.toPx() * 0.72f / (label.length.coerceAtLeast(1) * 0.62f)).toSp()
                     },
                     lineHeight = with(LocalDensity.current) { (size.toPx() * 0.19f).toSp() },
                     letterSpacing = 0.sp

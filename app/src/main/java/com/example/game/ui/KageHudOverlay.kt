@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -302,12 +303,15 @@ fun KageHudOverlay(
             }
         }
 
-        // Dialogue, under the top row: out of the way of both thumbs and of the fight
+        // Dialogue, under the top row: out of the way of both thumbs and of the fight.
+        // On short phones the buttons reach higher, so it is narrower and moves to the left of them.
+        val short = LocalConfiguration.current.screenHeightDp < 400
         Box(
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .offset(x = if (short) (-60).dp else 0.dp)
                 .padding(top = 62.dp)
-                .widthIn(max = 360.dp)
+                .widthIn(max = if (short) 300.dp else 360.dp)
         ) {
             // Brief narrative dialogue strip (UI01 bottom bar style)
             AnimatedVisibility(visible = hud.dialogue != null, enter = fadeIn(), exit = fadeOut()) {
@@ -328,7 +332,7 @@ fun KageHudOverlay(
                             Text(
                                 text = dlg.text,
                                 style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText),
-                                maxLines = 2,
+                                maxLines = if (short) 3 else 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
