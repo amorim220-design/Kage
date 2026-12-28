@@ -174,6 +174,36 @@ object EnemyDirector {
         }
     }
 
+    /** How long the warning of the coming attack lasts in all. */
+    fun warningTime(e: EnemyEntity): Float = when (e.type) {
+        EnemyType.E01_ASH_WANDERER -> GameConstants.E01_TELEGRAPH
+        EnemyType.E02_PAPER_WATCHER -> GameConstants.E02_TELEGRAPH
+        EnemyType.B01_ASH_GUARDIAN -> when (e.bossAttackKind) {
+            BossAttackKind.SLAM -> if (e.bossPhase == 2) 0.68f else 0.78f
+            BossAttackKind.SWIPE -> 0.56f
+            BossAttackKind.ASH_LINES -> 0.72f
+        }
+    }
+
+    /** The weapon flares this long before the blow leaves: the moment to parry. */
+    const val GLINT = 0.20f
+
+    private fun glint(e: EnemyEntity, dt: Float, engine: KageGameEngine) {
+        if (e.stateTimer <= GLINT && e.stateTimer + dt > GLINT) engine.fx.cue("aviso")
+    }
+
+    /** The Guardian's fists on the ground: broken, glowing earth. Only a picture and a sound. */
+    private fun poundGround(x: Float, engine: KageGameEngine, k: Float) {
+        val g = GameConstants.groundElevationAt(x)
+        engine.fx.flash(FxFlash(FxSheet.EMBER_CRACK, x, g + 0.02f, 4.4f * k, 1.6f, behind = true))
+        engine.fx.flash(FxFlash(FxSheet.EMBER_SLAM, x, g, 5.4f * k, 0.42f))
+        engine.fx.embers(x, g, 0.6f, 9)
+        engine.fx.emberSpray(x, g + 0.2f, 1f, 6)
+        engine.fx.emberSpray(x, g + 0.2f, -1f, 6)
+        engine.fx.cue("pancada")
+        engine.fx.cue("coluna")
+    }
+
     private fun updateE01(
         e: EnemyEntity,
         dt: Float,
@@ -207,10 +237,14 @@ object EnemyDirector {
             }
             EnemyBehavior.TELEGRAPH -> {
                 e.stateTimer -= dt
+                glint(e, dt, engine)
                 if (e.stateTimer <= 0f) {
                     e.behavior = EnemyBehavior.ATTACK
                     e.stateTimer = GameConstants.E01_ATTACK_DUR
                     e.hasDealtHit = false
+                    engine.fx.swing(FxSwing(e.x, e.y + 1.05f, 0.30f, e.facingRight, 116f, -44f, 1.52f, 0.95f, 1f, 0f, 0.30f, sweep = 0.075f, ash = true))
+                    engine.fx.emberSpray(e.x + (if (e.facingRight) 1.2f else -1.2f), e.y + 0.8f, if (e.facingRight) 1f else -1f, 5)
+                    engine.fx.cue("golpe_errante")
                 }
             }
             EnemyBehavior.ATTACK -> {
@@ -289,10 +323,14 @@ object EnemyDirector {
             EnemyBehavior.TELEGRAPH -> {
                 e.facingRight = dx >= 0f
                 e.stateTimer -= dt
+                glint(e, dt, engine)
                 if (e.stateTimer <= 0f) {
                     e.behavior = EnemyBehavior.ATTACK
                     e.stateTimer = 0.28f
                     val dir = if (e.facingRight) 1f else -1f
+                    engine.fx.flash(FxFlash(FxSheet.EMBER_BURST, e.x + dir * 0.95f, e.y + 1.14f, 1.1f, 0.16f, e.facingRight))
+                    engine.fx.emberSpray(e.x + dir * 0.9f, e.y + 1.14f, dir, 4)
+                    engine.fx.cue("flecha")
                     engine.spawnProjectile(
                         kind = ProjectileKind.E02_ARROW,
                         x = e.x + dir * 0.9f,
@@ -361,11 +399,7 @@ object EnemyDirector {
                     }
                     e.bossAttackKind = nextKind
                     e.behavior = EnemyBehavior.TELEGRAPH
-                    e.stateTimer = when (nextKind) {
-                        BossAttackKind.SLAM -> if (e.bossPhase == 2) 0.68f else 0.78f
-                        BossAttackKind.SWIPE -> 0.56f
-                        BossAttackKind.ASH_LINES -> 0.72f
-                    }
+                    e.stateTimer = warningTime(e)
                     e.hasDealtHit = false
                 } else if (dist > 2.1f) {
                     val dir = sign(dx)
@@ -375,10 +409,18 @@ object EnemyDirector {
             }
             EnemyBehavior.TELEGRAPH -> {
                 e.stateTimer -= dt
+                glint(e, dt, engine)
                 if (e.stateTimer <= 0f) {
                     e.behavior = EnemyBehavior.ATTACK
                     e.stateTimer = 0.36f
                     e.hasDealtHit = false
+                    if (e.bossAttackKind == BossAttackKind.SWIPE) {
+                        // Three claws tearing the air
+                        for (i in 0..2) engine.fx.swing(
+                            FxSwing(e.x, e.y + 1.75f - i * 0.12f, 0.35f, e.facingRight, 128f - i * 7f, -34f - i * 7f, 2.95f - i * 0.38f, 0.62f, 0.72f, 0f, 0.38f, sweep = 0.10f, delay = i * 0.012f, ash = true)
+                        )
+                        engine.fx.cue("garra")
+                    }
                 }
             }
             EnemyBehavior.ATTACK -> {
@@ -390,7 +432,7 @@ object EnemyDirector {
                     when (e.bossAttackKind) {
                         BossAttackKind.SLAM -> {
                             engine.addCameraShake(0.28f)
-                            engine.spawnVfx(VfxKind.SHOCK_RING, e.x + dir * 1.4f, e.y + 0.15f, e.facingRight, 0.42f, colorArgb = 0xFFEDB965L)
+                            poundGround(e.x + dir * 1.5f, engine, 1f)
                             // Direct slam hitbox
                             if (abs(engine.player.x - (e.x + dir * 1.6f)) <= 1.95f && abs(engine.player.y - e.y) <= 1.4f) {
                                 engine.applyDamageToPlayer(GameConstants.B01_SLAM_DAMAGE, e, dir, parryable = true)
@@ -409,13 +451,14 @@ object EnemyDirector {
                         }
                         BossAttackKind.SWIPE -> {
                             e.x = (e.x + dir * 0.9f).coerceIn(minX, maxX)
+                            engine.fx.emberSpray(e.x + dir * 1.6f, e.y + 1.3f, dir, 10)
                             if (abs(engine.player.x - (e.x + dir * 1.75f)) <= 2.1f && abs(engine.player.y - e.y) <= 1.55f) {
                                 engine.applyDamageToPlayer(GameConstants.B01_SWIPE_DAMAGE, e, dir, parryable = true)
                             }
                         }
                         BossAttackKind.ASH_LINES -> {
                             engine.addCameraShake(0.32f)
-                            engine.spawnVfx(VfxKind.SHOCK_RING, e.x + dir * 1.3f, e.y + 0.2f, e.facingRight, 0.45f, colorArgb = 0xFF915CD6L)
+                            poundGround(e.x + dir * 1.4f, engine, 1.2f)
                             // Spawn 3 telegraphed slow ash eruption pillars across the arena
                             val startX = (engine.player.x - 2.6f).coerceIn(minX + 0.8f, maxX - 5.5f)
                             for (i in 0..2) {

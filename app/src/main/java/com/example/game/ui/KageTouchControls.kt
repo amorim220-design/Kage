@@ -60,13 +60,13 @@ fun KageTouchControls(
         val scale = ActionButton.scaleFor(maxHeight.value)
 
         if (useStick) {
-            // LEFT, WITH THE STICK: the thumb may land anywhere under the bars and over to the middle
+            // LEFT, WITH THE STICK: the thumb may land anywhere under the buttons and over to the middle
             KageMoveStick(
                 engine,
                 Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth(0.40f)
-                    .fillMaxHeight(0.70f)
+                    .height((ActionButton.stickTop * scale).dp)
             )
         } else {
             // LEFT, WITH THE ARROWS
@@ -79,7 +79,7 @@ fun KageTouchControls(
                     label = "ESQ",
                     cd = stringResource(R.string.cd_move_left),
                     tag = "btn_left",
-                    size = (84f * scale).dp,
+                    size = (ActionButton.ARROW * scale).dp,
                     accentColor = KageCopperBright,
                     fillColor = KageGraphite.copy(alpha = 0.72f),
                     onDown = { engine.input.moveLeft = true },
@@ -90,7 +90,7 @@ fun KageTouchControls(
                     label = "DIR",
                     cd = stringResource(R.string.cd_move_right),
                     tag = "btn_right",
-                    size = (84f * scale).dp,
+                    size = (ActionButton.ARROW * scale).dp,
                     accentColor = KageCopperBright,
                     fillColor = KageGraphite.copy(alpha = 0.72f),
                     onDown = { engine.input.moveRight = true },
@@ -99,17 +99,17 @@ fun KageTouchControls(
             }
         }
 
-        // RIGHT: the sword under the thumb and everything else around it
+        // RIGHT: the sword under the thumb and its arc. LEFT: guard, flask and lightning over the stick or the arrows
         for (button in ActionButton.entries) {
             val size = (button.size * scale).dp
             val touch = size + (ActionButton.SLACK * 2f).dp
             ActionPad(
                 button, engine, hud, size,
                 Modifier
-                    .align(Alignment.BottomEnd)
+                    .align(if (button.left) Alignment.BottomStart else Alignment.BottomEnd)
                     .offset(
-                        x = touch / 2 - (button.fromRight * scale).dp,
-                        y = touch / 2 - (button.fromBottom * scale).dp
+                        x = if (button.left) (button.fromSide * scale).dp - touch / 2 else touch / 2 - (button.fromSide * scale).dp,
+                        y = touch / 2 - (button.fromBottom(useStick) * scale).dp
                     )
             )
         }

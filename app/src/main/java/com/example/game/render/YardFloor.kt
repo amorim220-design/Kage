@@ -3,7 +3,6 @@ package com.example.game.render
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.example.game.model.GameConstants
-import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
@@ -27,10 +26,14 @@ object YardFloor {
         return GameConstants.PARALLAX_L03 + (GameConstants.PARALLAX_L04 - GameConstants.PARALLAX_L03) * k
     }
 
+    /** The other way round: the height of the screen, 0 to 1, where things of that depth stand. */
+    fun heightAt(depth: Float): Float =
+        HOUSES_Y + (depth - GameConstants.PARALLAX_L03) / (GameConstants.PARALLAX_L04 - GameConstants.PARALLAX_L03) * (PATH_Y - HOUSES_Y)
+
     fun draw(scope: DrawScope, image: ImageBitmap, camX: Float, ppu: Float, kickX: Float, bright: Boolean) = with(scope) {
         val half = size.width * 0.5f
-        val reach = half / (ppu * depthAt(TOP))
-        for (tile in floor((camX - reach) / TILE).toInt()..ceil((camX + reach) / TILE).toInt()) {
+        val reach = half / (ppu * depthAt(TOP)) + 0.5f // and a little for the shaking camera
+        for (tile in floor((camX - reach) / TILE).toInt()..floor((camX + reach) / TILE).toInt()) {
             var i = 0
             for (r in 0..ROWS) {
                 val y = TOP + (BOTTOM - TOP) * r / ROWS

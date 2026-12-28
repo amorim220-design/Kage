@@ -19,7 +19,7 @@ import java.io.File
 
 /**
  * --fita=0.3:ATAQUE,0.5:+DIREITA,1.2:-DIREITA --zona=0 --x=24 --tempo=5 --tela=1600x720
- * --alvos=3 (põe lâminas paradas perto) --vida=200 --chefe --video=saida/a.mp4 --fotos=0.5,1.2 --pasta=saida --diario
+ * --alvos=3 (põe lâminas paradas perto) --vida=200 --custo --chefe=390 (vida do Guardião) --video=saida/a.mp4 --fotos=0.5,1.2 --pasta=saida --diario
  */
 fun main(args: Array<String>) {
     val a = args.associate { val p = it.removePrefix("--").split("=", limit = 2); p[0] to (p.getOrNull(1) ?: "1") }
@@ -28,6 +28,7 @@ fun main(args: Array<String>) {
     e.viewportWorldWidth = 7.6f * w / h
     e.resetStage(ZoneId.entries[a["zona"]?.toInt() ?: 0], keepTitle = false)
     a["x"]?.let { e.player.x = it.toFloat(); e.player.y = GameConstants.groundElevationAt(e.player.x); e.cameraX = e.player.x + 2f }
+    a["chefe"]?.let { v -> e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }.hp = v.toInt() }
     a["alvos"]?.let { q -> prepara(e, q.toInt(), a["vida"]?.toInt()) }
     val fita = (a["fita"] ?: "").split(",").filter { it.isNotBlank() }.map { val p = it.split(":"); p[0].toFloat() to p[1] }.toMutableList()
     val fotos = (a["fotos"] ?: "").split(",").filter { it.isNotBlank() }.map { it.toFloat() }.toMutableList()
@@ -73,6 +74,7 @@ fun main(args: Array<String>) {
             val n0 = System.nanoTime()
             val im = cena.render(System.nanoTime())
             ns += System.nanoTime() - n0
+            if (a.containsKey("custo")) println("custo %.2f %.0f %s kage=%s".format(java.util.Locale.ROOT, t, (System.nanoTime() - n0) / 1e6, e.fx.flashes.joinToString(" ") { "${it.sheet}:%.1f".format(it.size) }, p.action))
             if (foto) File(a["pasta"] ?: "saida", "%05.2f.png".format(java.util.Locale.ROOT, fotos.removeAt(0))).apply { absoluteFile.parentFile.mkdirs() }.writeBytes(im.encodeToData(EncodedImageFormat.PNG)!!.bytes)
             ff?.outputStream?.write(im.peekPixels()!!.buffer.bytes)
             im.close()

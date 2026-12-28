@@ -9,6 +9,7 @@
 import sys
 import numpy as np
 from PIL import Image, ImageFilter
+from limpa_borda import limpa
 
 ZONAS, ORIG, SAI = sys.argv[1:4]
 rng = np.random.default_rng(7)
@@ -16,7 +17,10 @@ rng = np.random.default_rng(7)
 
 def le(p):
     a = np.asarray(Image.open(p).convert("RGBA")).astype(np.float32) / 255
-    a = a.copy(); a[..., :3] *= a[..., 3:]
+    a = a.copy()
+    arte = np.asarray(Image.open(f"{ZONAS}/F01-{p[-7:-4].upper()}.jpg").convert("RGB")).astype(np.float32) / 255
+    a[..., :3], a[..., 3] = limpa(a[..., :3], a[..., 3], arte)
+    a[..., :3] *= a[..., 3:]
     return a  # cor já multiplicada pela transparência
 
 
@@ -60,6 +64,9 @@ grava(c, "f01_l04.png")
 
 # ---- montanhas: só as linhas que têm desenho
 grava(le(f"{ORIG}/f01_l01.png")[320:610], "f01_l01.png")
+
+# ---- árvores da frente: iguais, só sem o contorno azulado
+grava(le(f"{ORIG}/f01_l05.png"), "f01_l05.png")
 
 # ---- vila ao longe
 c = le(f"{ORIG}/f01_l02.png")[:548]

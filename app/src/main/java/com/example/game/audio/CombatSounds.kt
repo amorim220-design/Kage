@@ -27,7 +27,14 @@ class CombatSounds(context: Context) {
         "cinza" to Cue(listOf("cinza"), 0.50f, 90),
         "aparo" to Cue(listOf("aparo"), 0.90f, 100, 0.03f),
         "bloqueio" to Cue(listOf("bloqueio"), 0.70f, 100),
-        "dano" to Cue(listOf("dano"), 0.70f, 150)
+        "dano" to Cue(listOf("dano"), 0.70f, 150),
+        "golpe_errante" to Cue(listOf("golpe_errante"), 0.55f, 60, 0.12f),
+        "flecha" to Cue(listOf("flecha"), 0.55f, 60, 0.08f),
+        "garra" to Cue(listOf("garra"), 0.80f, 120, 0.05f),
+        "coluna" to Cue(listOf("coluna"), 0.70f, 90, 0.08f),
+        "aviso" to Cue(listOf("aviso"), 0.32f, 60, 0.04f),
+        "acende" to Cue(listOf("acende"), 0.75f, 500, 0f),
+        "trovoada" to Cue(listOf("trovoada0", "trovoada1"), 0.55f, 2500, 0.10f)
     )
 
     private val pool = SoundPool.Builder()

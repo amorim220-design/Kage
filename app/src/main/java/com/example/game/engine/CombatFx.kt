@@ -7,7 +7,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Prepared light sheets, drawn by faz_efeitos.py. */
-enum class FxSheet { THRUST, BURST, EMBER_BURST, BOLT, SLAM, CRACK, GLOW }
+enum class FxSheet { THRUST, BURST, EMBER_BURST, BOLT, SLAM, CRACK, GLOW, EMBER_SLAM, EMBER_CRACK }
 
 /** One light on screen. Position in world units; [size] is its width in world units. */
 class FxFlash(
@@ -35,7 +35,9 @@ class FxSwing(
     /** Seconds the edge takes to cross the whole cut. */
     val sweep: Float = 0.05f,
     /** Waits this long, so the edge arrives together with the hit. */
-    delay: Float = 0f
+    delay: Float = 0f,
+    /** The dark, smouldering trail of an enemy, which does not travel with Kage. */
+    val ash: Boolean = false
 ) {
     var age = -delay
 }
@@ -83,13 +85,13 @@ class CombatFx {
     }
 
     fun swing(s: FxSwing) {
-        if (swings.size >= 9) swings.removeAt(0)
+        if (swings.size >= 12) swings.removeAt(0)
         swings.add(s)
     }
 
     /** A new move takes over: the cuts the old one had not made yet never happen. */
     fun dropPending() {
-        swings.removeAll { it.age < 0f }
+        swings.removeAll { it.age < 0f && !it.ash }
     }
 
     fun ghost(g: FxGhost) {
@@ -123,6 +125,9 @@ class CombatFx {
         val v = speed * (0.35f + 0.65f * Random.nextFloat())
         add(FxSpark(x, y, cos(a) * v, sin(a) * v + 2f, 0.28f + 0.35f * Random.nextFloat(), 0.20f + 0.25f * Random.nextFloat(), false, 9f))
     }
+
+    /** Embers thrown ahead of an enemy's blow. */
+    fun emberSpray(x: Float, y: Float, dir: Float, count: Int) = repeat(count) { spark(x, y, dir, 0.8f, warm = true) }
 
     /** Glowing ash rising from a fallen enemy. */
     fun embers(x: Float, y: Float, height: Float, count: Int) = repeat(count) {
@@ -158,6 +163,7 @@ class CombatFx {
     /** Lights tied to the blade travel along with Kage. */
     fun carry(dx: Float, dy: Float) {
         for (i in swings.indices) {
+            if (swings[i].ash) continue
             swings[i].x += dx
             swings[i].y += dy
         }

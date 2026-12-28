@@ -27,7 +27,17 @@ class CombatSheets(
     val slam: ImageBitmap,
     val crack: ImageBitmap,
     val crackLight: ImageBitmap,
-    val glow: ImageBitmap
+    val glow: ImageBitmap,
+    // The enemies: soot and embers, never blue
+    val ashRibbon: ImageBitmap,
+    val emberSlam: ImageBitmap,
+    val emberCrack: ImageBitmap,
+    val arrow: ImageBitmap,
+    val aim: ImageBitmap,
+    val glint: ImageBitmap,
+    val soft: ImageBitmap,
+    val emberWave: ImageBitmap,
+    val ashColumn: ImageBitmap
 )
 
 /** Lights are added to the picture, so they glow over dark art without covering it. */
@@ -55,6 +65,11 @@ fun DrawScope.drawFxFlashes(fx: CombatFx, sheets: CombatSheets, behind: Boolean,
                 val glow = 1f - t * 1.5f
                 if (glow > 0f) frame(sheets.crackLight, 1, 0, f, sx, sy, w, glow, BlendMode.Plus, 0.55f)
             }
+            FxSheet.EMBER_SLAM -> frame(sheets.emberSlam, 5, (t * 5f).toInt(), f, sx, sy - w * (110f / 448f), w, 1f)
+            FxSheet.EMBER_CRACK -> {
+                frame(sheets.crack, 1, 0, f, sx, sy, w, ((1f - t) / 0.35f).coerceAtMost(1f), BlendMode.SrcOver, 0.55f)
+                frame(sheets.emberCrack, 1, 0, f, sx, sy, w, (1f - t) * (1f - t), BlendMode.Plus, 0.55f)
+            }
         }
     }
 }
@@ -73,12 +88,19 @@ private fun DrawScope.frame(
         val sq = f.squash * flatten
         if (sq != 1f || f.flipY) scale(1f, if (f.flipY) -sq else sq, Offset.Zero)
     }) {
+        // Only the part of the frame with something drawn: the empty border would cost the phone the same
+        val at = index.coerceIn(0, count - 1)
+        val box = SheetBoxes.of(f.sheet)?.takeIf { (at + 1) * 4 <= it.size && count > 1 }
+        val x0 = box?.get(at * 4) ?: 0; val y0 = box?.get(at * 4 + 1) ?: 0
+        val x1 = box?.get(at * 4 + 2) ?: fw; val y1 = box?.get(at * 4 + 3) ?: sheet.height
+        val k = w / fw
+        val left = (x0 * k - w * 0.5f).toInt(); val top = (y0 * k - h * 0.5f).toInt()
         drawImage(
             image = sheet,
-            srcOffset = IntOffset(index.coerceIn(0, count - 1) * fw, 0),
-            srcSize = IntSize(fw, sheet.height),
-            dstOffset = IntOffset((-w * 0.5f).toInt(), (-h * 0.5f).toInt()),
-            dstSize = IntSize(w.toInt().coerceAtLeast(1), h.toInt().coerceAtLeast(1)),
+            srcOffset = IntOffset(at * fw + x0, y0),
+            srcSize = IntSize(x1 - x0, y1 - y0),
+            dstOffset = IntOffset(left, top),
+            dstSize = IntSize(((x1 - x0) * k).toInt().coerceAtLeast(1), ((y1 - y0) * k).toInt().coerceAtLeast(1)),
             alpha = (alpha * f.strength).coerceIn(0f, 1f),
             blendMode = blend
         )
@@ -99,7 +121,7 @@ fun DrawScope.drawFxSwings(fx: CombatFx, sheets: CombatSheets, toScreenX: (Float
         val alpha = if (t < 0.45f) 1f else 1f - (t - 0.45f) / 0.55f
         val sx = toScreenX(s.x + if (s.right) s.ahead else -s.ahead)
         withTransform({ translate(sx, toScreenY(s.y)) }) {
-            ribbon(sheets.ribbon, tail, head, s.from, s.to, s.tip * (1f + 0.05f * t), s.width * (1f - 0.35f * t), s.squash, s.tilt, s.right, ppu, alpha)
+            ribbon(if (s.ash) sheets.ashRibbon else sheets.ribbon, tail, head, s.from, s.to, s.tip * (1f + 0.05f * t), s.width * (1f - 0.35f * t), s.squash, s.tilt, s.right, ppu, alpha, s.ash)
         }
     }
 }
@@ -109,7 +131,7 @@ private val ribbonPoints = FloatArray((RIBBON_STEPS + 1) * 2 * 2)
 
 private fun DrawScope.ribbon(
     sheet: ImageBitmap, tail: Float, head: Float, from: Float, to: Float, tip: Float, width: Float,
-    squash: Float, tilt: Float, right: Boolean, ppu: Float, alpha: Float
+    squash: Float, tilt: Float, right: Boolean, ppu: Float, alpha: Float, solid: Boolean = false
 ) {
     val dir = if (right) 1f else -1f
     val ct = cos(tilt * DEG)
@@ -128,7 +150,8 @@ private fun DrawScope.ribbon(
             ribbonPoints[k + 1] = -(x * st + y * ct) * ppu
         }
     }
-    MeshCanvas.light(drawContext.canvas, sheet, RIBBON_STEPS, 1, ribbonPoints, alpha)
+    if (solid) MeshCanvas.body(drawContext.canvas, sheet, RIBBON_STEPS, 1, ribbonPoints, alpha, 0, 0f)
+    else MeshCanvas.light(drawContext.canvas, sheet, RIBBON_STEPS, 1, ribbonPoints, alpha)
 }
 
 private const val DEG = 0.017453292f

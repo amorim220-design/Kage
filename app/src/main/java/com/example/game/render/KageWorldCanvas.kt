@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import com.example.game.assets.KageAssetStore
 import com.example.game.engine.CombatFx
@@ -78,9 +79,13 @@ fun KageWorldCanvas(
             drawContext.transform.scale(1f + fx.punch, 1f + fx.punch, Offset(toScreenX(engine.player.x), toScreenY(engine.player.y + 0.9f)))
         }
 
+        // The storm lights the clouds first, and the village less and less towards the path
+        val storm = SceneLife.skyLight(engine)
+        val bright = engine.highBrightness
+        val shrine = shrineBlend(camX)
         // The shrine of the last zone covers the whole sky, so there is no point in painting what is behind it
-        if (shrineBlend(camX) < 1f) {
-            // 1. L00 SKY (parallax 0.05)
+        if (shrine < 1f) {
+            // 1. L00 SKY (parallax 0.05), down to where the far village covers it
             drawTiledParallaxLayer(
                 image = assets.l00Sky,
                 camX = camX,
@@ -90,23 +95,12 @@ fun KageWorldCanvas(
                 topY = 0f,
                 drawHeight = size.height,
                 alpha = 1f,
-                colorFilter = brightnessFilter
+                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.75f),
+                keep = 0.56f
             )
+            SceneLife.sky(this, assets.scene, engine, storm, shrine)
 
-            // Subtle atmospheric storm lightning glow in sky every ~7.5s
-            val stormPhase = (engine.worldTime % 7.5f)
-            if (stormPhase < 0.18f) {
-                val flashAlpha = ((0.18f - stormPhase) / 0.18f) * 0.18f
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(KageElectricCyan.copy(alpha = flashAlpha), Color.Transparent),
-                        center = Offset(size.width * 0.68f, size.height * 0.14f),
-                        radius = size.width * 0.65f
-                    )
-                )
-            }
-
-            // 2. L01 DISTANT MOUNTAINS (parallax 0.18)
+            // 2. L01 DISTANT MOUNTAINS (parallax 0.18), only the peaks over the far village
             drawTiledParallaxLayer(
                 image = assets.l01Mountains,
                 camX = camX,
@@ -116,7 +110,8 @@ fun KageWorldCanvas(
                 topY = size.height * 0.4311f,
                 drawHeight = size.height * 0.3544f,
                 alpha = 0.96f,
-                colorFilter = brightnessFilter
+                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.55f),
+                keep = 0.36f
             )
 
             // 3. L02 MIDGROUND VILLAGE & LANTERNS (parallax 0.35)
@@ -129,16 +124,17 @@ fun KageWorldCanvas(
                 topY = -1f,
                 drawHeight = size.height * 0.727f,
                 alpha = 1f,
-                colorFilter = brightnessFilter,
+                colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.60f),
                 mirrored = false
             )
         }
 
         // Zone-specific ambient lighting accents (Z02 warm forge glow, Z04 Cracked Bell Shrine backdrop)
-        drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, brightnessFilter)
+        drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, SceneLife.lit(brightnessFilter, bright, storm, 0.60f))
+        if (shrine >= 1f) SceneLife.sky(this, assets.scene, engine, storm, shrine)
 
         // The wet yard that joins the walkable ground to the doorsteps of the houses
-        YardFloor.draw(this, assets.yard, camX, ppu, kickX, engine.highBrightness)
+        YardFloor.draw(this, assets.yard, camX, ppu, kickX, bright)
 
         // 4. L03 NEAR BACKGROUND RUINED HOUSES (parallax 0.65): the village ends where the bell shrine opens
         drawTiledParallaxLayer(
@@ -150,22 +146,14 @@ fun KageWorldCanvas(
             topY = -1f,
             drawHeight = size.height * 0.7525f,
             alpha = 1f,
-            colorFilter = brightnessFilter,
+            colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.45f),
             mirrored = false,
             endTile = VILLAGE_LAST_TILE,
             endImage = assets.l03End
         )
 
-        // Low mist over the yard: the houses stand in it, further away than the path
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color.Transparent, YardMist, Color.Transparent),
-                startY = size.height * 0.58f,
-                endY = size.height * 0.80f
-            ),
-            topLeft = Offset(0f, size.height * 0.58f),
-            size = Size(size.width, size.height * 0.22f)
-        )
+        // Fires, lamps and low mist between the houses and the path
+        SceneLife.yard(this, assets.scene, camX, ppu, kickX, engine.worldTime)
 
         // 5. L04 PLAYABLE GROUND TERRAIN (parallax 1.00) + deep sub-earth fill
         drawPlayableTerrainL04(
@@ -174,15 +162,17 @@ fun KageWorldCanvas(
             ppu = ppu,
             groundBaseY = groundBaseY + kickY,
             shakeX = kickX,
-            colorFilter = brightnessFilter
+            colorFilter = SceneLife.lit(brightnessFilter, bright, storm, 0.28f)
         )
 
         // World Props: R01 Registro Scroll, Z04 Checkpoint Shrine, Boss Arena Barriers
-        drawWorldProps(engine, ::toScreenX, ::toScreenY, ppu)
+        drawWorldProps(engine, assets, ::toScreenX, ::toScreenY, ppu)
+        SceneLife.air(this, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
 
         drawFxFlashes(fx, assets.vfx, behind = true, ::toScreenX, ::toScreenY, ppu)
 
         Bodies.updateFight(engine)
+        warnings.clear()
         // 6. ACTORS (Enemies, Boss B01, Kage) — real cut-out sprites with crisp legibility
         for (e in engine.enemies) {
             if (e.behavior == EnemyBehavior.DEAD && e.deathTimer > 3.5f) continue
@@ -193,6 +183,7 @@ fun KageWorldCanvas(
         drawKage(engine.player, engine, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
 
         // 7. PROJECTILES & COMBAT VFX
+        warnings.draw(this, assets.vfx, ppu, engine.worldTime)
         drawProjectiles(engine.projectiles, assets.vfx, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
         drawFxSwings(fx, assets.vfx, ::toScreenX, ::toScreenY, ppu)
         drawFxFlashes(fx, assets.vfx, behind = false, ::toScreenX, ::toScreenY, ppu)
@@ -213,7 +204,8 @@ fun KageWorldCanvas(
             topY = 0f,
             drawHeight = size.height * 1.03f,
             alpha = fgAlpha,
-            colorFilter = brightnessFilter
+            colorFilter = brightnessFilter,
+            parts = FOREGROUND_PARTS
         )
         canvas.restore()
     }
@@ -231,49 +223,70 @@ private fun DrawScope.drawTiledParallaxLayer(
     colorFilter: ColorFilter?,
     mirrored: Boolean = true, // false for the pictures whose right edge goes on at their left edge
     endTile: Int = Int.MAX_VALUE, // the layer stops after this tile,
-    endImage: ImageBitmap = image // which may have a picture of its own, narrower
+    endImage: ImageBitmap = image, // which may have a picture of its own, narrower
+    parts: List<IntRect>? = null, // only these blocks of the picture, for the ones with large empty areas
+    keep: Float = 1f // how much of the picture is painted, from the top; the rest is behind other layers
 ) {
     val tilePxW = tileWorldW * ppu
     val scrollPx = camX * parallax * ppu
     val firstTile = floor((scrollPx - size.width * 0.6f) / tilePxW).toInt() - 1
     val lastTile = ceil((scrollPx + size.width * 1.2f) / tilePxW).toInt() + 1
 
-    val dstH = drawHeight.toInt().coerceAtLeast(1)
-    val dstW = ceil(tilePxW).toInt() + 2 // +2px overlap prevents hairline seams
+    val dstH = (drawHeight * keep).toInt().coerceAtLeast(1)
+    // Solid layers overlap by 2px so no gap shows; on see-through ones the overlap itself would be a line
+    val overlap = if (alpha < 1f) 0 else 2
     val dstY = topY.toInt()
 
     for (tileIdx in firstTile..lastTile) {
-        val leftX = tileIdx * tilePxW - scrollPx + size.width * 0.5f
+        val leftX = floor(tileIdx * tilePxW - scrollPx + size.width * 0.5f)
+        val dstW = floor((tileIdx + 1) * tilePxW - scrollPx + size.width * 0.5f).toInt() - leftX.toInt() + overlap
         if (leftX + dstW < -40f || leftX > size.width + 40f) continue
         if (tileIdx > endTile) break
         val picture = if (tileIdx == endTile) endImage else image
-        if (!mirrored || (tileIdx and 1) == 0) {
-            drawImage(
-                image = picture,
-                srcOffset = IntOffset.Zero,
-                srcSize = IntSize(picture.width, picture.height),
-                dstOffset = IntOffset(leftX.toInt(), dstY),
-                dstSize = IntSize(dstW * picture.width / image.width, dstH),
-                alpha = alpha,
-                colorFilter = colorFilter
-            )
-        } else {
-            withTransform({
-                scale(scaleX = -1f, scaleY = 1f, pivot = Offset(leftX + dstW * 0.5f, dstY + dstH * 0.5f))
-            }) {
+        fun paint() {
+            if (parts == null) {
                 drawImage(
-                    image = image,
+                    image = picture,
                     srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(image.width, image.height),
+                    srcSize = IntSize(picture.width, (picture.height * keep).toInt()),
                     dstOffset = IntOffset(leftX.toInt(), dstY),
-                    dstSize = IntSize(dstW, dstH),
+                    dstSize = IntSize(dstW * picture.width / image.width, dstH),
+                    alpha = alpha,
+                    colorFilter = colorFilter
+                )
+            } else for (r in parts) {
+                val x0 = dstW * r.left / PART_COLS; val x1 = dstW * r.right / PART_COLS
+                val y0 = dstH * r.top / PART_ROWS; val y1 = dstH * r.bottom / PART_ROWS
+                val sx = picture.width / PART_COLS; val sy = picture.height / PART_ROWS
+                drawImage(
+                    image = picture,
+                    srcOffset = IntOffset(r.left * sx, r.top * sy),
+                    srcSize = IntSize(r.width * sx, r.height * sy),
+                    dstOffset = IntOffset(leftX.toInt() + x0, dstY + y0),
+                    dstSize = IntSize(x1 - x0, y1 - y0),
                     alpha = alpha,
                     colorFilter = colorFilter
                 )
             }
         }
+        if (!mirrored || (tileIdx and 1) == 0) paint()
+        else withTransform({
+            scale(scaleX = -1f, scaleY = 1f, pivot = Offset(leftX + dstW * 0.5f, dstY + dstH * 0.5f))
+        }) { paint() }
     }
 }
+
+private const val PART_COLS = 16
+private const val PART_ROWS = 8
+
+/** Where the foreground picture has something painted: its empty middle would cost the phone the same as the trees. */
+private val FOREGROUND_PARTS = listOf(
+    IntRect(0, 0, 6, 3), IntRect(9, 0, 16, 3),
+    IntRect(0, 3, 4, 4), IntRect(12, 3, 16, 4),
+    IntRect(0, 4, 2, 6), IntRect(13, 4, 16, 6),
+    IntRect(0, 6, 3, 7), IntRect(12, 6, 16, 7),
+    IntRect(0, 7, 5, 8), IntRect(9, 7, 16, 8)
+)
 
 private fun DrawScope.drawZoneAtmosphere(
     engine: KageGameEngine,
@@ -284,12 +297,15 @@ private fun DrawScope.drawZoneAtmosphere(
 ) {
     // Z02 Rua dos Ferreiros: warm copper forge glow behind the street
     val forgeCenter = toScreenX(34f)
-    if (forgeCenter > -size.width && forgeCenter < size.width * 2f) {
+    val forgeReach = size.height * 0.68f
+    if (forgeCenter > -forgeReach && forgeCenter < size.width + forgeReach) { // only as far as the glow goes
         drawRect(
+            topLeft = Offset(forgeCenter - forgeReach, 0f),
+            size = Size(forgeReach * 2f, size.height),
             brush = Brush.radialGradient(
                 colors = listOf(KageCopper.copy(alpha = 0.24f), KageAmber.copy(alpha = 0.08f), Color.Transparent),
                 center = Offset(forgeCenter, size.height * 0.64f),
-                radius = size.height * 0.68f
+                radius = forgeReach
             )
         )
     }
@@ -304,9 +320,9 @@ private fun DrawScope.drawZoneAtmosphere(
         drawImage(
             image = bellArt,
             srcOffset = IntOffset.Zero,
-            srcSize = IntSize(bellArt.width, bellArt.height),
+            srcSize = IntSize(bellArt.width, (bellArt.height * 0.66f).toInt()), // the yard covers the rest
             dstOffset = IntOffset((drift - size.width * 0.15f).toInt(), (-size.height * 0.06f).toInt()),
-            dstSize = IntSize(w.toInt(), (size.height * 1.2f).toInt()),
+            dstSize = IntSize(w.toInt(), (size.height * 1.2f * 0.66f).toInt()),
             alpha = arenaBlend,
             colorFilter = colorFilter
         )
@@ -315,7 +331,7 @@ private fun DrawScope.drawZoneAtmosphere(
 
 private const val SHRINE_X = 85f
 private const val VILLAGE_LAST_TILE = 2
-private val YardMist = Color(0x2E6F86B8)
+private val warnings = EnemyWarnings()
 
 private fun shrineBlend(camX: Float) = ((camX - 65f) / 8f).coerceIn(0f, 1f)
 
@@ -329,11 +345,7 @@ private fun DrawScope.drawPlayableTerrainL04(
 ) {
     // Deep muddy slate sub-layer below terrain so bottom of screen is solid even on tall screens
     drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFF1F2533), Color(0xFF141822)),
-            startY = groundBaseY + ppu * 0.35f,
-            endY = size.height
-        ),
+        color = Color(0xFF1A1F2B),
         topLeft = Offset(0f, groundBaseY + ppu * 0.35f),
         size = Size(size.width, (size.height - groundBaseY).coerceAtLeast(0f))
     )
@@ -396,90 +408,20 @@ private fun DrawScope.drawPlayableTerrainL04(
 
 private fun DrawScope.drawWorldProps(
     engine: KageGameEngine,
+    assets: KageAssetStore,
     toScreenX: (Float) -> Float,
     toScreenY: (Float) -> Float,
     ppu: Float
 ) {
-    // 1. Optional Collectible: Registro R01 in Z03
+    fun ground(x: Float) = toScreenY(GameConstants.groundElevationAt(x))
+    val time = engine.worldTime
     if (!engine.r01Collected) {
-        val rx = toScreenX(GameConstants.R01_WORLD_X)
-        val ry = toScreenY(GameConstants.groundElevationAt(GameConstants.R01_WORLD_X))
-        if (rx in -100f..(size.width + 100f)) {
-            val pulse = 0.72f + 0.28f * sin(engine.worldTime * 4.5f)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(KageAmber.copy(alpha = 0.45f * pulse), Color.Transparent),
-                    center = Offset(rx, ry - ppu * 0.75f),
-                    radius = ppu * 0.95f
-                ),
-                radius = ppu * 0.95f,
-                center = Offset(rx, ry - ppu * 0.75f)
-            )
-            // Scroll icon pillar
-            drawRoundRect(
-                color = KageCopper,
-                topLeft = Offset(rx - ppu * 0.16f, ry - ppu * 0.9f),
-                size = Size(ppu * 0.32f, ppu * 0.42f)
-            )
-            drawRoundRect(
-                color = KageAmber,
-                topLeft = Offset(rx - ppu * 0.11f, ry - ppu * 0.84f),
-                size = Size(ppu * 0.22f, ppu * 0.30f)
-            )
-        }
+        SceneLife.scroll(this, assets.scene, assets.vfx, toScreenX(GameConstants.R01_WORLD_X), ground(GameConstants.R01_WORLD_X), ppu, time)
     }
-
-    // 2. Z04 Checkpoint Lantern Shrine
-    val cx = toScreenX(GameConstants.CHECKPOINT_X)
-    val cy = toScreenY(GameConstants.groundElevationAt(GameConstants.CHECKPOINT_X))
-    if (cx in -120f..(size.width + 120f)) {
-        val activeColor = if (engine.checkpointReached) KageElectricCyan else KageCopper
-        val pulse = 0.75f + 0.25f * sin(engine.worldTime * 3.8f)
-        // Stone pedestal
-        drawRect(
-            color = KageGraphiteSurface,
-            topLeft = Offset(cx - ppu * 0.24f, cy - ppu * 1.1f),
-            size = Size(ppu * 0.48f, ppu * 1.1f)
-        )
-        drawRect(
-            color = KageCopper,
-            topLeft = Offset(cx - ppu * 0.32f, cy - ppu * 1.25f),
-            size = Size(ppu * 0.64f, ppu * 0.18f)
-        )
-        // Lantern flame core
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(activeColor.copy(alpha = 0.65f * pulse), Color.Transparent),
-                center = Offset(cx, cy - ppu * 1.48f),
-                radius = ppu * 1.15f
-            ),
-            radius = ppu * 1.15f,
-            center = Offset(cx, cy - ppu * 1.48f)
-        )
-        drawCircle(
-            color = activeColor,
-            radius = ppu * 0.18f,
-            center = Offset(cx, cy - ppu * 1.48f)
-        )
-    }
-
-    // 3. Boss Arena Storm Barriers when locked
+    SceneLife.shrine(this, assets.scene, assets.vfx, toScreenX(GameConstants.CHECKPOINT_X), ground(GameConstants.CHECKPOINT_X), ppu, time, engine.checkpointReached, engine.checkpointLitAt)
     if (engine.bossArenaLocked) {
-        for (bx in listOf(GameConstants.BOSS_ARENA_MIN_X, GameConstants.BOSS_ARENA_MAX_X)) {
-            val sx = toScreenX(bx)
-            if (sx in -60f..(size.width + 60f)) {
-                val pulse = 0.55f + 0.35f * sin(engine.worldTime * 8f)
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, KageVoidViolet.copy(alpha = 0.55f * pulse), Color.Transparent),
-                        startX = sx - ppu * 0.35f,
-                        endX = sx + ppu * 0.35f
-                    ),
-                    topLeft = Offset(sx - ppu * 0.35f, 0f),
-                    size = Size(ppu * 0.70f, size.height)
-                )
-            }
-        }
+        SceneLife.barrier(this, assets.scene, assets.vfx, toScreenX(GameConstants.BOSS_ARENA_MIN_X), ground(GameConstants.BOSS_ARENA_MIN_X), ppu, time)
+        SceneLife.barrier(this, assets.scene, assets.vfx, toScreenX(GameConstants.BOSS_ARENA_MAX_X), ground(GameConstants.BOSS_ARENA_MAX_X), ppu, time)
     }
 }
 
@@ -506,15 +448,7 @@ private fun DrawScope.drawKage(
     )
 
     // Subtle electric rim-halo behind Kage so hero silhouette ALWAYS reads clearly on mobile!
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(KageElectricCyan.copy(alpha = 0.22f), Color.Transparent),
-            center = Offset(sx, feetY - ppu * 0.95f),
-            radius = ppu * 1.35f
-        ),
-        radius = ppu * 1.35f,
-        center = Offset(sx, feetY - ppu * 0.95f)
-    )
+    softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.30f, HALO_KAGE, BlendMode.SrcOver)
 
     val pose = kagePose
     if (!pose.setAttack(p.action, p.moveTime, assets)) {
@@ -616,6 +550,11 @@ private val GHOST_TINT = ColorFilter.tint(KageElectricCyan, BlendMode.SrcAtop)
 private const val BOSS_HIT_TINT = 0x3DFFFFFF
 private val KAGE_RIM = 0xFF8FE4FF.toInt()
 private val ENEMY_RIM = 0xFFF0A860.toInt()
+private val WARN_RIM = 0xFFFF5A24.toInt()
+private val HALO_KAGE = lightTint(KageElectricCyan)
+private val HALO_VIOLET = lightTint(KageVoidViolet)
+private val HALO_AMBER = lightTint(KageAmber)
+private val HALO_WARN = lightTint(Color(0xFFFF6A2E))
 private const val HIT_TINT = 0x55FFFFFF
 
 private fun selectKageSprite(p: PlayerState, assets: KageAssetStore): ImageBitmap {
@@ -674,56 +613,28 @@ private fun DrawScope.drawEnemy(
     )
 
     // Subtle enemy silhouette backlight so dark enemies stand out cleanly from the village ruins
-    val rimColor = when {
-        isBoss && e.behavior == EnemyBehavior.STAGGER -> KageAmber.copy(alpha = 0.42f)
-        isBoss && e.bossPhase == 2 -> KageVoidViolet.copy(alpha = 0.34f)
-        e.behavior == EnemyBehavior.TELEGRAPH -> KageAmber.copy(alpha = 0.38f)
-        else -> KageVoidViolet.copy(alpha = 0.16f)
+    val warning = e.behavior == EnemyBehavior.TELEGRAPH
+    val halo = when {
+        isBoss && e.behavior == EnemyBehavior.STAGGER -> HALO_AMBER
+        warning -> HALO_WARN
+        else -> HALO_VIOLET
     }
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(rimColor.copy(alpha = rimColor.alpha * deadAlpha), Color.Transparent),
-            center = Offset(sx, feetY - ppu * (if (isBoss) 1.5f else 0.95f)),
-            radius = ppu * (if (isBoss) 2.2f else 1.2f)
-        ),
-        radius = ppu * (if (isBoss) 2.2f else 1.2f),
-        center = Offset(sx, feetY - ppu * (if (isBoss) 1.5f else 0.95f))
-    )
+    val haloAlpha = when (halo) {
+        HALO_AMBER -> 0.55f
+        HALO_WARN -> 0.42f
+        else -> if (isBoss && e.bossPhase == 2) 0.46f else 0.22f
+    }
+    val haloW = ppu * (if (isBoss) 4.2f else 2.4f)
+    softLight(assets.vfx.soft, sx, feetY - ppu * (if (isBoss) 1.5f else 0.95f), haloW, haloW, haloAlpha * deadAlpha, halo, BlendMode.SrcOver)
 
     val body = Bodies.enemy(engine, e)
     body.driveEnemy(e, selectEnemySprite(e, assets), assets, engine.fx.bodyTime, if (isBoss) 3.45f else 2.15f)
     val tint = if (e.hitFlashTimer <= 0f) 0 else if (isBoss) BOSS_HIT_TINT else HIT_TINT
     val shake = if (e.flinch > 0f) sin(worldTime * 160f) * (e.flinch / 0.20f).coerceAtMost(1f) * ppu * (if (isBoss) 0.02f else 0.04f) else 0f
-    drawBody(body, sx + shake, feetY, ppu, deadAlpha, tint, ENEMY_RIM, if (e.behavior == EnemyBehavior.DEAD) 0f else Bodies.fight)
-
-    // Clear Visual Telegraph Indicators (KAGE_01/03 accessibility & readability without sound!)
-    if (e.behavior == EnemyBehavior.TELEGRAPH) {
-        val pulse = 0.65f + 0.35f * sin(worldTime * 30f)
-        val warnY = feetY - ppu * (if (isBoss) 3.1f else 2.05f)
-        // Bright amber/red warning diamond spark above head
-        drawCircle(
-            color = KageAmber.copy(alpha = 0.95f * pulse),
-            radius = ppu * (if (isBoss) 0.24f else 0.15f),
-            center = Offset(sx, warnY)
-        )
-        drawCircle(
-            color = KageDangerRed.copy(alpha = 0.85f * pulse),
-            radius = ppu * (if (isBoss) 0.42f else 0.28f),
-            center = Offset(sx, warnY),
-            style = Stroke(width = 4f)
-        )
-        // E02 Archer laser sightline!
-        if (e.type == EnemyType.E02_PAPER_WATCHER) {
-            val dir = if (e.facingRight) 1f else -1f
-            drawLine(
-                color = KageAmber.copy(alpha = 0.72f * pulse),
-                start = Offset(sx + dir * ppu * 0.6f, feetY - ppu * 1.12f),
-                end = Offset(sx + dir * ppu * 7.5f, feetY - ppu * 1.12f),
-                strokeWidth = 3f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 10f))
-            )
-        }
-    }
+    // Getting ready to strike, the whole edge of the body turns red hot
+    val rim = if (warning) WARN_RIM else ENEMY_RIM
+    drawBody(body, sx + shake, feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight)
+    warnings.note(e, sx + shake, feetY)
 
     // Floating compact HP bar for non-boss enemies when damaged
     if (!isBoss && e.behavior != EnemyBehavior.DEAD && e.hp < e.maxHp) {
@@ -798,12 +709,12 @@ private fun selectEnemySprite(e: EnemyEntity, assets: KageAssetStore): ImageBitm
         }
         EnemyType.B01_ASH_GUARDIAN -> {
             if (e.behavior == EnemyBehavior.DEAD) return assets.b01Dead
-            if (e.behavior == EnemyBehavior.STAGGER) return assets.b01P1Stagger
+            if (e.behavior == EnemyBehavior.STAGGER) return if (e.bossPhase == 2) assets.b01P2Stagger else assets.b01P1Stagger
             if (e.bossPhase == 2) {
                 when (e.behavior) {
                     EnemyBehavior.TELEGRAPH -> assets.b01P2Raise
                     EnemyBehavior.ATTACK -> assets.b01P2Slam
-                    EnemyBehavior.APPROACH -> if (((e.animTimer * 3.5f).toInt()) % 2 == 0) assets.b01P1Walk else assets.b01P2Idle
+                    EnemyBehavior.APPROACH -> if (((e.animTimer * 3.5f).toInt()) % 2 == 0) assets.b01P2Walk else assets.b01P2Idle
                     else -> assets.b01P2Idle
                 }
             } else {
@@ -871,90 +782,69 @@ private fun DrawScope.drawProjectiles(
 
         when (proj.kind) {
             ProjectileKind.E02_ARROW -> {
-                // Glowing readable arrow shaft + tip
-                drawLine(
-                    color = KageAmber.copy(alpha = 0.45f),
-                    start = Offset(sx - dir * ppu * 0.85f, sy),
-                    end = Offset(sx + dir * ppu * 0.35f, sy),
-                    strokeWidth = 9f,
-                    cap = StrokeCap.Round
-                )
-                drawLine(
-                    color = KageAshText,
-                    start = Offset(sx - dir * ppu * 0.55f, sy),
-                    end = Offset(sx + dir * ppu * 0.35f, sy),
-                    strokeWidth = 3.5f,
-                    cap = StrokeCap.Round
-                )
-                drawCircle(color = KageAmber, radius = 6f, center = Offset(sx + dir * ppu * 0.35f, sy))
+                // The shaft in front and a tail of burning paper behind it
+                val w = ppu * 2.55f
+                val h = w * sheets.arrow.height / sheets.arrow.width
+                softLight(sheets.soft, sx, sy, ppu * 1.5f, ppu * 0.8f, 0.45f, HALO_WARN)
+                withTransform({ if (dir < 0f) scale(-1f, 1f, Offset(sx, sy)) }) {
+                    drawImage(
+                        sheets.arrow, IntOffset.Zero, IntSize(sheets.arrow.width, sheets.arrow.height),
+                        IntOffset((sx + ppu * 0.42f - w).toInt(), (sy - h * 0.5f + ppu * 0.012f * sin(worldTime * 60f)).toInt()), IntSize(w.toInt(), h.toInt())
+                    )
+                }
             }
             ProjectileKind.KAGE_LIGHTNING_WAVE -> {
                 // P01 Corte Relâmpago: a crescent of light with lightning running through it
                 drawLightningWave(sheets, sx, sy, dir, ppu, worldTime)
             }
             ProjectileKind.B01_SHOCKWAVE -> {
-                // Jumpable low amber/copper earth wave
-                val r = ppu * 0.72f
-                drawArc(
-                    color = KageAmber,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = true,
-                    topLeft = Offset(sx - r, sy - r * 0.7f),
-                    size = Size(r * 2f, r * 1.4f),
-                    alpha = 0.85f
-                )
-                drawArc(
-                    color = KageCopper,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = false,
-                    topLeft = Offset(sx - r * 1.05f, sy - r * 0.78f),
-                    size = Size(r * 2.1f, r * 1.56f),
-                    style = Stroke(width = 6f)
-                )
+                // Low wave of broken, burning earth: jump over it
+                val fw = sheets.emberWave.width / 4
+                val step = (worldTime * 14f).toInt() % 4
+                val h = ppu * 1.15f
+                val w = h * fw / sheets.emberWave.height
+                val base = toScreenY(GameConstants.groundElevationAt(proj.x)) + ppu * 0.10f
+                softLight(sheets.soft, sx, base - ppu * 0.2f, ppu * 3.0f, ppu * 1.3f, 0.45f, HALO_WARN)
+                withTransform({ if (dir < 0f) scale(-1f, 1f, Offset(sx, base)) }) {
+                    drawImage(
+                        sheets.emberWave, IntOffset(step * fw, 0), IntSize(fw, sheets.emberWave.height),
+                        IntOffset((sx - w * 0.62f).toInt(), (base - h * 0.93f).toInt()), IntSize(w.toInt(), h.toInt()),
+                        alpha = (proj.life / 0.18f).coerceIn(0f, 1f)
+                    )
+                }
             }
             ProjectileKind.B01_ASH_PILLAR -> {
                 val elapsed = proj.maxLife - proj.life
                 val groundY = toScreenY(proj.y)
                 if (elapsed < 0.72f) {
-                    // Ground telegraph crack!
-                    val warnProg = (elapsed / 0.72f).coerceIn(0f, 1f)
-                    val w = ppu * 1.45f * (0.5f + 0.5f * warnProg)
-                    drawOval(
-                        color = KageVoidViolet.copy(alpha = 0.45f + 0.4f * sin(worldTime * 28f).coerceAtLeast(0f)),
-                        topLeft = Offset(sx - w * 0.5f, groundY - ppu * 0.16f),
-                        size = Size(w, ppu * 0.32f)
-                    )
-                    drawOval(
-                        color = KageAmber,
-                        topLeft = Offset(sx - w * 0.5f, groundY - ppu * 0.16f),
-                        size = Size(w, ppu * 0.32f),
-                        style = Stroke(width = 3f)
-                    )
+                    // The ground cracks open and glows brighter until it bursts
+                    val q = (elapsed / 0.72f).coerceIn(0f, 1f)
+                    val beat = 0.80f + 0.20f * sin(worldTime * (16f + 14f * q))
+                    val w = ppu * (1.5f + 0.7f * q)
+                    softLight(sheets.emberCrack, sx, groundY + ppu * 0.04f, w, w * 0.30f, (0.45f + 0.55f * q) * beat)
+                    softLight(sheets.soft, sx, groundY, ppu * 2.2f, ppu * (0.5f + 0.9f * q), (0.30f + 0.50f * q) * beat, HALO_WARN)
+                    for (s in 0 until 5) {
+                        val t = (worldTime * (1.1f + 0.13f * s) + s * 0.27f) % 1f
+                        val ex = sx + (s - 2) * ppu * 0.24f
+                        drawLine(EMBER_RISE.copy(alpha = q * (1f - t)), Offset(ex, groundY - ppu * 0.9f * t), Offset(ex, groundY - ppu * (0.9f * t + 0.09f)), ppu * 0.035f, StrokeCap.Round, blendMode = BlendMode.Plus)
+                    }
                 } else {
-                    // Erupting violet/ember ash column!
-                    val eruptAlpha = ((proj.life) / 0.73f).coerceIn(0f, 1f)
-                    val colH = ppu * 3.0f
-                    val colW = ppu * 1.35f
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                KageVoidViolet.copy(alpha = 0.85f * eruptAlpha),
-                                KageAmber.copy(alpha = 0.92f * eruptAlpha)
-                            ),
-                            startY = groundY - colH,
-                            endY = groundY
-                        ),
-                        topLeft = Offset(sx - colW * 0.5f, groundY - colH),
-                        size = Size(colW, colH)
+                    val q = ((elapsed - 0.72f) / (proj.maxLife - 0.72f)).coerceIn(0f, 0.999f)
+                    val fw = sheets.ashColumn.width / 6
+                    val h = ppu * 3.3f
+                    val w = h * fw / sheets.ashColumn.height
+                    softLight(sheets.soft, sx, groundY - ppu * 0.8f, ppu * 3.4f, ppu * 3.6f, 0.55f * (1f - q), HALO_WARN)
+                    drawImage(
+                        sheets.ashColumn, IntOffset((q * 6f).toInt() * fw, 0), IntSize(fw, sheets.ashColumn.height),
+                        IntOffset((sx - w * 0.5f).toInt(), (groundY - h * 0.98f).toInt()), IntSize(w.toInt(), h.toInt())
                     )
                 }
             }
         }
     }
 }
+
+private val EMBER_RISE = Color(0xFFFF9A3C)
 
 private val numberPaint = android.graphics.Paint().apply {
     textAlign = android.graphics.Paint.Align.CENTER

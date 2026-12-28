@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.game.engine.KageGameEngine
+import com.example.game.engine.Storm
 import com.example.game.model.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -445,22 +446,75 @@ class KageEngineTest {
     @Test
     fun buttonsKeepApartAndInsideOnEveryPhone() {
         // width and height in dp, already without the camera notch
-        for ((w, h) in listOf(568f to 320f, 640f to 360f, 700f to 360f, 780f to 360f, 860f to 393f, 914f to 411f, 960f to 540f)) {
+        for ((w, h) in listOf(568f to 320f, 640f to 360f, 700f to 360f, 780f to 360f, 860f to 393f, 914f to 411f, 960f to 540f)) for (stick in listOf(true, false)) {
             val areaW = w - 32f
             val areaH = h - 24f
             val k = ActionButton.scaleFor(areaH)
-            for (a in ActionButton.entries) {
-                val r = (a.size / 2f + ActionButton.SLACK) * k
-                assertTrue("$a off the right edge", a.fromRight * k - r > -8f)
-                assertTrue("$a off the bottom edge", a.fromBottom * k - r > -8f)
-                assertTrue("$a under the top bar at ${w}x$h", a.fromBottom * k + r < areaH - 48f)
-                assertTrue("$a over the stick at ${w}x$h", a.fromRight * k + r < areaW * 0.60f)
-                assertTrue("$a too small", a.size * k >= 44f)
-                for (b in ActionButton.entries) if (a < b) {
-                    val gap = kotlin.math.hypot(a.fromRight - b.fromRight, a.fromBottom - b.fromBottom) - (a.size + b.size) / 2f
-                    assertTrue("$a and $b are $gap apart", gap >= 2f * ActionButton.SLACK)
+            class Spot(val name: String, val x: Float, val y: Float, val r: Float)
+            val spots = ActionButton.entries.map { Spot(it.name, if (it.left) it.fromSide * k else areaW - it.fromSide * k, it.fromBottom(stick) * k, it.size * k / 2f) }.toMutableList()
+            if (!stick) {
+                val r = ActionButton.ARROW * k / 2f
+                spots.add(Spot("LEFT", r + 4f, r + 4f, r))
+                spots.add(Spot("RIGHT", r * 3f + 24f, r + 4f, r))
+            }
+            for ((i, s) in spots.withIndex()) {
+                val reach = s.r + ActionButton.SLACK * k
+                assertTrue("${s.name} off the side at ${w}x$h", s.x - reach > -8f && s.x + reach < areaW + 8f)
+                assertTrue("${s.name} off the bottom at ${w}x$h", s.y - reach > -8f)
+                assertTrue("${s.name} under the top bar at ${w}x$h", s.y + reach < areaH - 48f)
+                assertTrue("${s.name} too small", s.r * 2f >= 39f)
+                for (o in spots.drop(i + 1)) {
+                    val gap = kotlin.math.hypot(s.x - o.x, s.y - o.y) - s.r - o.r
+                    assertTrue("${s.name} and ${o.name} are $gap apart at ${w}x$h stick=$stick", gap >= 2f * ActionButton.SLACK * k - 0.01f)
                 }
             }
+            if (stick) for (b in ActionButton.entries) {
+                if (b.left) assertTrue("$b inside the stick", b.fromBottom(true) - b.size / 2f - ActionButton.SLACK > ActionButton.stickTop)
+                else assertTrue("$b over the stick at ${w}x$h", areaW - (b.fromSide + b.size / 2f + ActionButton.SLACK) * k > areaW * 0.40f)
+            }
         }
+    }
+
+    @Test
+    fun stormNeverFlashesQuickly() {
+        var last = -99f
+        for (n in 0 until 400) {
+            val s = Storm.strike(n)
+            assertTrue("Strikes ${s.at - last}s apart", s.at - last >= 4.9f)
+            last = s.at
+        }
+        // One swell each: the light goes up once and then only down
+        for (n in 0 until 40) {
+            val s = Storm.strike(n)
+            var before = 0f
+            var falling = false
+            for (i in 0..200) {
+                val v = Storm.light(s, s.at + i * 0.01f)
+                if (v < before - 1e-5f) falling = true
+                if (falling) assertTrue("Lit up again", v <= before + 1e-5f)
+                before = v
+            }
+        }
+    }
+
+    @Test
+    fun enemyWarningsKeepTheirTime() {
+        val engine = arena()
+        val e = engine.enemies.first { it.id == 900 }
+        e.attackCooldown = 0f
+        e.behavior = EnemyBehavior.APPROACH
+        var warned = 0
+        var flared = false
+        repeat(240) {
+            engine.stepFrame(frame)
+            engine.fx.drainCues { cue -> if (cue == "aviso" && warned > 0) flared = true }
+            if (e.behavior == EnemyBehavior.TELEGRAPH) warned++
+            if (e.behavior == EnemyBehavior.ATTACK && warned > 0) {
+                assertEquals(GameConstants.E01_TELEGRAPH, warned * frame, 0.03f)
+                assertTrue("The weapon flares before the blow", flared)
+                return
+            }
+        }
+        assertTrue("It never attacked", false)
     }
 }

@@ -229,6 +229,19 @@ private fun BodyMotion.takeBlow(react: HitReact, push: Float, k: Float, aloft: B
 
 private val points = FloatArray(BodyMotion.FLOATS)
 
+/** Where a spot of the drawing (0 to 1 across and down) ended up on the body drawn last, in pixels from its feet. */
+internal fun lastBodySpot(u: Float, v: Float): Offset {
+    val gx = (u * BodyMotion.COLS).coerceIn(0f, BodyMotion.COLS - 0.001f)
+    val gy = (v * BodyMotion.ROWS).coerceIn(0f, BodyMotion.ROWS - 0.001f)
+    val c = gx.toInt()
+    val r = gy.toInt()
+    val fx = gx - c
+    val fy = gy - r
+    fun at(dc: Int, dr: Int, axis: Int) = points[((r + dr) * (BodyMotion.COLS + 1) + c + dc) * 2 + axis]
+    fun mix(axis: Int) = (at(0, 0, axis) * (1f - fx) + at(1, 0, axis) * fx) * (1f - fy) + (at(0, 1, axis) * (1f - fx) + at(1, 1, axis) * fx) * fy
+    return Offset(mix(0), mix(1))
+}
+
 /**
  * @param rim   colour of the light on the edge of the body, so it stands out from the dark street
  * @param fight 0 to 1, how much of that light is on

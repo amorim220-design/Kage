@@ -32,6 +32,8 @@ class KageGameEngine {
 
     var bossArenaLocked: Boolean = false
     var checkpointReached: Boolean = false
+    var checkpointLitAt = -99f           // when its lantern caught fire, for the picture
+        private set
     var r01Collected: Boolean = false
     var highBrightness: Boolean = false
 
@@ -72,6 +74,7 @@ class KageGameEngine {
         cameraX = (spawnX + 3.0f).coerceIn(viewportWorldWidth * 0.5f, GameConstants.WORLD_MAX_X - viewportWorldWidth * 0.5f)
         bossArenaLocked = false
         checkpointReached = startZone == ZoneId.Z04
+        checkpointLitAt = -99f
         r01Collected = false
         hitstopTimer = 0f
         cameraShake = 0f
@@ -234,6 +237,7 @@ class KageGameEngine {
             if (slowTimer <= 0f) slowScale = 1f
         }
         val dt = realDt * slowScale
+        if (Storm.thunderBetween(worldTime, worldTime + dt)) fx.cue("trovoada")
         worldTime += dt
         // Taps are read before anything can return early, so a hit freeze never swallows one
         bufferInputs(realDt)
@@ -710,7 +714,9 @@ class KageGameEngine {
         p.outOfCombatTimer = 0f
         p.comboCount = 0
         addCameraShake(0.22f)
-        spawnVfx(VfxKind.HIT_BLOOM, p.x, p.y + 1.0f, knockDir > 0f, 0.24f, colorArgb = 0xFFE05A5AL)
+        fx.flash(FxFlash(FxSheet.EMBER_BURST, p.x - knockDir * 0.25f, p.y + 1.05f, 1.7f, 0.20f, knockDir > 0f))
+        fx.emberSpray(p.x, p.y + 1.05f, knockDir, 12)
+        if (attacker?.type == EnemyType.B01_ASH_GUARDIAN) fx.cue("pancada")
         spawnVfx(VfxKind.FLOAT_TEXT, p.x, p.y + 2.0f, true, 0.7f, text = "-$damage", colorArgb = 0xFFE05A5AL)
 
         if (p.hp <= 0) {
@@ -775,6 +781,12 @@ class KageGameEngine {
             if (proj.kind == ProjectileKind.B01_ASH_PILLAR) {
                 // First 0.70s is ground telegraph; then erupts!
                 val elapsed = proj.maxLife - proj.life
+                if (elapsed >= 0.72f && elapsed - dt < 0.72f) {
+                    fx.cue("coluna")
+                    fx.embers(proj.x, proj.y, 1.6f, 7)
+                    fx.emberSpray(proj.x, proj.y + 0.3f, 1f, 4)
+                    fx.emberSpray(proj.x, proj.y + 0.3f, -1f, 4)
+                }
                 if (elapsed in 0.72f..1.18f && !proj.triggered) {
                     if (abs(player.x - proj.x) <= proj.radius && abs(player.y - proj.y) <= 2.4f) {
                         proj.triggered = true
@@ -863,7 +875,9 @@ class KageGameEngine {
             player.hp = player.maxHp
             player.energy = player.energy.coerceAtLeast(50f)
             player.healCharges = GameConstants.HEAL_MAX_CHARGES
-            spawnVfx(VfxKind.HEAL_PULSE, GameConstants.CHECKPOINT_X, GameConstants.groundElevationAt(GameConstants.CHECKPOINT_X) + 1.0f, true, 0.65f, colorArgb = 0xFF5DE7FFL)
+            checkpointLitAt = worldTime
+            fx.cue("acende")
+            fx.radialSparks(GameConstants.CHECKPOINT_X, GameConstants.groundElevationAt(GameConstants.CHECKPOINT_X) + 1.2f, 16, 5f)
             showToast("CHECKPOINT ATIVADO · VIDA E FRASCOS RESTAURADOS", 3.5f)
         }
 

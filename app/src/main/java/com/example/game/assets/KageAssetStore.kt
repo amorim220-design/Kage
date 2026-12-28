@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.example.game.render.BodyShapes
 import com.example.game.render.CombatSheets
+import com.example.game.render.SceneSheets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -63,11 +64,15 @@ class KageAssetStore(
     val b01P1Swipe: ImageBitmap,
     val b01P1Stagger: ImageBitmap,
     val b01P2Idle: ImageBitmap,
+    val b01P2Walk: ImageBitmap,
+    val b01P2Stagger: ImageBitmap,
     val b01P2Raise: ImageBitmap,
     val b01P2Slam: ImageBitmap,
     val b01Dead: ImageBitmap,
     // Prepared lights of the sword
     val vfx: CombatSheets,
+    // Fire, lamps, mist and sky
+    val scene: SceneSheets,
     // Where the body runs in each drawing
     val shapes: BodyShapes
 ) {
@@ -87,6 +92,7 @@ class KageAssetStore(
             fun p(name: String) = decodeAsset(context, "parallax/$name")
             fun z(name: String) = decodeAsset(context, "zones/$name")
             fun v(name: String) = decodeAsset(context, "vfx/$name.webp")
+            fun c(name: String) = decodeAsset(context, "cena/$name.webp")
             val drawings = HashMap<String, ImageBitmap>()
             fun s(name: String) = decodeAsset(context, "sprites/$name").also { drawings[name.removeSuffix(".png")] = it }
 
@@ -138,6 +144,8 @@ class KageAssetStore(
                 b01P1Swipe = s("b01_p1_swipe.png"),
                 b01P1Stagger = s("b01_p1_stagger.png"),
                 b01P2Idle = s("b01_p2_idle.png"),
+                b01P2Walk = s("b01_p2_walk.png"),
+                b01P2Stagger = s("b01_p2_stagger.png"),
                 b01P2Raise = s("b01_p2_raise.png"),
                 b01P2Slam = s("b01_p2_slam.png"),
                 b01Dead = s("b01_dead.png"),
@@ -150,7 +158,21 @@ class KageAssetStore(
                     slam = v("pancada"),
                     crack = v("racha"),
                     crackLight = v("racha_luz"),
-                    glow = v("luz")
+                    glow = v("luz"),
+                    ashRibbon = v("fita_cinza"),
+                    emberSlam = v("pancada_brasa"),
+                    emberCrack = v("racha_luz_brasa"),
+                    arrow = v("flecha"),
+                    aim = v("mira"),
+                    glint = v("lampejo"),
+                    soft = v("brilho"),
+                    emberWave = v("onda_brasa"),
+                    ashColumn = v("coluna")
+                ),
+                scene = SceneSheets(
+                    fire = c("fogo"), firewood = c("lenha"), warmth = c("luz_quente"), smoke = c("fumaca"), mist = c("nevoa"),
+                    post = c("poste"), lamp = c("lanterna"), clouds = c("clarao"), farBolt = c("raio_longe"),
+                    shrine = c("lanterna_pedra"), scroll = c("registro")
                 ),
                 shapes = BodyShapes.read(context.assets.open("sprites/medidas.txt").use { it.reader().readText() }, drawings)
             )
