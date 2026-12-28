@@ -597,7 +597,7 @@ class KageGameEngine {
     private fun showDamage(e: EnemyEntity, damage: Int, color: Long) {
         val y = e.y + (if (e.type == EnemyType.B01_ASH_GUARDIAN) 1.45f else 1.05f) + 1.15f + (e.id % 3) * 0.30f
         val shown = e.damageShown
-        if (shown != null && shown.age < 0.32f) {
+        if (shown != null && shown.age < 0.32f && worldTime - e.damageSince < 1.0f) {
             e.damageSum += damage
             shown.text = "-${e.damageSum}"
             shown.colorArgb = color
@@ -607,6 +607,7 @@ class KageGameEngine {
             return
         }
         e.damageSum = damage
+        e.damageSince = worldTime
         val fresh = VfxEvent(VfxKind.FLOAT_TEXT, e.x, y, true, 0f, 0.65f, "-$damage", color)
         e.damageShown = fresh
         vfxList.add(fresh)

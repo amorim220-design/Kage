@@ -46,14 +46,21 @@ fun main(args: Array<String>) {
     var t = 0f
     val limite = a["tempo"]?.toFloat() ?: 5f
     var antes: Any? = null
+    val robo = Robo(a["robo"]?.toInt() ?: 1)
+    var maior = 0
+    val sons = StringBuilder()
     var ns = 0L
     var q = 0
     while (t < limite) {
         while (fita.isNotEmpty() && t >= fita[0].first) comanda(e, fita.removeAt(0).second)
+        if (a.containsKey("robo")) robo.joga(e, t)
         e.stepFrame(dt)
+        e.fx.drainCues { sons.appendLine("%.4f %s".format(java.util.Locale.ROOT, t, it)) }
         t += dt
         q++
         val p = e.player
+        maior = maxOf(maior, p.comboCount)
+        if (a.containsKey("robo") && q % 60 == 0) println("%.0fs x=%.1f vida=%d energia=%.0f combo=%d maior=%d mortos=%d chefe=%d %s".format(t, p.x, p.hp, p.energy, p.comboCount, maior, e.enemies.count { it.behavior == EnemyBehavior.DEAD }, e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }.hp, e.screenMode))
         if (a.containsKey("trilha")) println("%.3f %s x=%.4f y=%.4f vx=%.4f vy=%.4f cam=%.4f pose=%d".format(t, p.action, p.x, p.y, p.vx, p.vy, e.cameraX, (p.animTimer * 13f).toInt() % 8))
         if (a.containsKey("diario") && p.action != antes) {
             antes = p.action
@@ -71,6 +78,7 @@ fun main(args: Array<String>) {
             im.close()
         }
     }
+    a["sons"]?.let { File(it).writeText(sons.toString()) }
     ff?.let { it.outputStream.close(); it.waitFor() }
     println("quadros=$q" + if (desenha) " desenho por software=%.1f ms".format(ns / 1e6 / q) else "")
 }
@@ -100,5 +108,31 @@ fun prepara(e: KageGameEngine, n: Int, vida: Int?) {
     repeat(n) { k ->
         val x = e.player.x + 1.9f + k * 1.5f
         e.enemies.add(base.copy(id = 500 + k, x = x, y = GameConstants.groundElevationAt(x), hp = vida ?: base.hp, maxHp = vida ?: base.maxHp, attackCooldown = 99f, behavior = EnemyBehavior.IDLE))
+    }
+}
+
+/** Joga sozinho: corre até o inimigo mais perto, solta rotas de combo e às vezes apara. */
+class Robo(semente: Int) {
+    private val r = kotlin.random.Random(semente)
+    private val rotas = listOf("LLLLLL", "LLHLLLL", "LLLHH", "LLLLH", "HHHHLL", "LHLLH", "LLLLLHLLLL", "LLLLDLLLH")
+    private var rota = ""
+    private var proximo = 0f
+    fun joga(e: KageGameEngine, t: Float) {
+        val i = e.input; val p = e.player
+        i.moveLeft = false; i.moveRight = false; i.parryHeld = false
+        val alvo = e.enemies.filter { it.behavior != EnemyBehavior.DEAD && e.canBeHit(it) }.minByOrNull { kotlin.math.abs(it.x - p.x) }
+        if (alvo == null) { i.moveRight = true; return }
+        val d = alvo.x - p.x
+        if (kotlin.math.abs(d) > 3.2f) { if (d > 0) i.moveRight = true else i.moveLeft = true; return }
+        val ameaca = e.enemies.firstOrNull { it.behavior == EnemyBehavior.TELEGRAPH && kotlin.math.abs(it.x - p.x) < 3f && it.stateTimer < 0.10f }
+        if (ameaca != null && t >= proximo) {
+            if (r.nextFloat() < 0.5f) i.parryPressed = true else i.dashPressed = true
+            rota = ""; proximo = t + 0.20f; return
+        }
+        if (t < proximo) return
+        if (rota.isEmpty()) rota = rotas[r.nextInt(rotas.size)]
+        when (rota[0]) { 'L' -> i.attackPressed = true; 'H' -> i.heavyPressed = true; 'D' -> i.dashPressed = true }
+        rota = rota.drop(1); proximo = t + 0.13f + 0.04f * r.nextFloat()
+        if (p.energy >= 50f && r.nextFloat() < 0.04f) i.powerPressed = true
     }
 }

@@ -187,6 +187,7 @@ data class EnemyEntity(
     var hitFlashTimer: Float = 0f,
     var damageShown: VfxEvent? = null,   // the number over its head, which adds up during a chain
     var damageSum: Int = 0,
+    var damageSince: Float = 0f,
     var bossPhase: Int = 1,
     var bossAttackKind: BossAttackKind = BossAttackKind.SLAM,
     var bossComboCounter: Int = 0,
