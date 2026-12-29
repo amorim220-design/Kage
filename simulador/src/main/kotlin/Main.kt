@@ -27,6 +27,7 @@ fun main(args: Array<String>) {
     val a = args.associate { val p = it.removePrefix("--").split("=", limit = 2); p[0] to (p.getOrNull(1) ?: "1") }
     a["campanha"]?.let { campanha(it.toInt()); return }
     if (a.containsKey("golpes")) { golpes(); return }
+    if (a.containsKey("cerco")) { cerco(); return }
     a["sente"]?.let { sente(it.toInt()); return }
     val (w, h) = (a["tela"] ?: "1600x720").split("x").map { it.toInt() }
     val e = KageGameEngine()
@@ -168,5 +169,22 @@ class Robo(semente: Int) {
         when (rota[0]) { 'L' -> i.attackPressed = true; 'H' -> i.heavyPressed = true; 'D' -> i.dashPressed = true }
         rota = rota.drop(1); proximo = t + 0.13f + 0.04f * r.nextFloat()
         if (p.energy >= 50f && r.nextFloat() < 0.04f) i.powerPressed = true
+    }
+}
+
+/** Quantos inimigos chegam a ficar em volta do Kage em cada zona e dificuldade, com ele parado apanhando sem cair. */
+fun cerco() {
+    for (m in Difficulty.entries) for (z in ZoneId.entries.take(3)) {
+        val e = KageGameEngine(); e.chooseDifficulty(m); e.resetStage(z, keepTitle = false)
+        val alvo = e.enemies.first { it.zone == z }; e.player.x = alvo.x - 1.5f; e.player.y = GameConstants.groundElevationAt(e.player.x); e.cameraX = e.player.x
+        var mais = 0; var tempo = 0; var golpes = 0; val antes = HashMap<Int, EnemyBehavior>()
+        repeat(60 * 25) { i ->
+            e.player.hp = e.player.maxHp; if (i == 30) alvo.hp -= 1
+            e.stepFrame(1f / 60f); e.fx.drainCues { }
+            val n = e.enemies.count { it.behavior != EnemyBehavior.DEAD && kotlin.math.abs(it.x - e.player.x) < 5f }
+            if (n > mais) { mais = n; tempo = i }
+            for (x in e.enemies) { if (x.behavior == EnemyBehavior.ATTACK && antes[x.id] != EnemyBehavior.ATTACK) golpes++; antes[x.id] = x.behavior }
+        }
+        println("%-9s %s mais=%d aos %.1fs, golpes deles em 25 s: %d".format(java.util.Locale.ROOT, m, z.code, mais, tempo / 60f, golpes))
     }
 }

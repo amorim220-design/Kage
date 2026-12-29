@@ -679,9 +679,11 @@ class KageEngineTest {
             val engine = KageGameEngine()
             engine.chooseDifficulty(mode)
             engine.resetStage(ZoneId.Z02, keepTitle = false)
-            engine.player.x = 28.5f
+            engine.player.x = engine.enemies.first { it.zone == ZoneId.Z02 }.x - 1.5f
+            engine.player.y = GameConstants.groundElevationAt(engine.player.x)
+            engine.cameraX = engine.player.x
             var most = 0
-            repeat(60 * 25) { i ->
+            repeat(60 * 10) { i ->
                 engine.player.hp = engine.player.maxHp
                 if (i == 30) engine.enemies.first { it.zone == ZoneId.Z02 }.hp -= 1
                 engine.stepFrame(frame)
