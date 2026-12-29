@@ -170,38 +170,36 @@ private fun OptionsPanel(
         chosen = next
         arena.choose(engine, next)
     }
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 20.dp, vertical = 12.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(stringResource(R.string.arena_title), style = MaterialTheme.typography.headlineMedium.copy(color = KageAmber))
-        // Brings as many enemies as the stage puts around Kage in that mode, all of them striking
-        var mode by remember(arena) { mutableStateOf(engine.difficulty) }
-        Choice("DIFICULDADE", Difficulty.entries.map { it.title to it }, mode) {
-            mode = it
-            onDifficulty(it)
-            pick(chosen.copy(count = if (chosen.foe == EnemyType.B01_ASH_GUARDIAN) 1 else it.crowd, strikes = true, endless = false))
-        }
-        Choice("INIMIGO", listOf("ERRANTE" to EnemyType.E01_ASH_WANDERER, "VIGIA" to EnemyType.E02_PAPER_WATCHER, "GUARDIÃO" to EnemyType.B01_ASH_GUARDIAN), chosen.foe) {
-            pick(chosen.copy(foe = it, count = if (it == EnemyType.B01_ASH_GUARDIAN) 1 else chosen.count))
-        }
-        if (chosen.foe != EnemyType.B01_ASH_GUARDIAN) Choice("QUANTOS", listOf("1" to 1, "2" to 2, "3" to 3, "4" to 4), chosen.count) { pick(chosen.copy(count = it)) }
-        Choice("ELE", listOf("FICA PARADO" to false, "ATACA" to true), chosen.strikes) { pick(chosen.copy(strikes = it)) }
-        Choice("VIDA DELE", listOf("SEM FIM" to true, "NORMAL" to false), chosen.endless) { pick(chosen.copy(endless = it)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            MoveControlPicker(moveControl)
-            ArrangeButton(onArrange)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // The way back is always in sight, however small the screen; only the choices scroll
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.arena_title), style = MaterialTheme.typography.headlineMedium.copy(color = KageAmber), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            TextButton(onClick = onLeave, modifier = Modifier.heightIn(min = 48.dp).testTag("arena_leave")) {
+                Text(stringResource(R.string.arena_leave), color = KageAshText, maxLines = 1)
+            }
             Button(
                 onClick = onResume,
                 colors = ButtonDefaults.buttonColors(containerColor = KageCopper, contentColor = KageGraphiteDeep),
                 modifier = Modifier.height(48.dp).testTag("arena_resume")
-            ) { Text(stringResource(R.string.arena_back), style = MaterialTheme.typography.labelLarge) }
-            TextButton(onClick = onLeave, modifier = Modifier.heightIn(min = 48.dp).testTag("arena_leave")) {
-                Text(stringResource(R.string.arena_leave), color = KageAshText)
+            ) { Text(stringResource(R.string.arena_back), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+        }
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Brings as many enemies as the stage puts around Kage in that mode, all of them striking
+            var mode by remember(arena) { mutableStateOf(engine.difficulty) }
+            Choice("DIFICULDADE", Difficulty.entries.map { it.title to it }, mode) {
+                mode = it
+                onDifficulty(it)
+                pick(chosen.copy(count = if (chosen.foe == EnemyType.B01_ASH_GUARDIAN) 1 else it.crowd, strikes = true, endless = false))
+            }
+            Choice("INIMIGO", listOf("ERRANTE" to EnemyType.E01_ASH_WANDERER, "VIGIA" to EnemyType.E02_PAPER_WATCHER, "GUARDIÃO" to EnemyType.B01_ASH_GUARDIAN), chosen.foe) {
+                pick(chosen.copy(foe = it, count = if (it == EnemyType.B01_ASH_GUARDIAN) 1 else chosen.count))
+            }
+            if (chosen.foe != EnemyType.B01_ASH_GUARDIAN) Choice("QUANTOS", listOf("1" to 1, "2" to 2, "3" to 3, "4" to 4), chosen.count) { pick(chosen.copy(count = it)) }
+            Choice("ELE", listOf("FICA PARADO" to false, "ATACA" to true), chosen.strikes) { pick(chosen.copy(strikes = it)) }
+            Choice("VIDA DELE", listOf("SEM FIM" to true, "NORMAL" to false), chosen.endless) { pick(chosen.copy(endless = it)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                MoveControlPicker(moveControl)
+                ArrangeButton(onArrange)
             }
         }
     }
