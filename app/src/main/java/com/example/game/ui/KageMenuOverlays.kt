@@ -505,7 +505,7 @@ private fun ControlsSummaryBox() {
             Text("• Pesado (H/U/V ou PESADO): Corte Pesado → Corte Cruzado → Quebra-Chão", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Lançar (1 ou 2 leves → PESADO): ergue os inimigos · No ar: 4 cortes · Acertar no ar devolve um salto · PESADO no ar: mergulho", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Cima e baixo (toque em ATACAR e deslize, ou aponte o analógico): corte alto · no ar, o corte baixo quica no inimigo", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
-            Text("• Trovão (3 leves → PESADO): Estocada · (4 ou 5 leves → PESADO): Fecho do Trovão", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
+            Text("• Finais (3 leves → PESADO): Estocada · (4 ou 5 leves → PESADO): Fecho", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Dash (DASH → ATACAR): Estocada · (DASH → PESADO): Corte Fantasma, atravessa e corta pelas costas", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Contra-Golpe (APARO PERFEITO → ATACAR). Dash, salto e aparo cortam qualquer golpe", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Spacer(Modifier.height(2.dp))
