@@ -37,10 +37,14 @@ def comeca(modo, nome=None):
 
 # a arena de treino: a lista mostra um golpe, o polegar assume, as opções trocam o inimigo, e dá para voltar ao título
 toca("ARENA DE TREINO"); time.sleep(2.5); foto("a1-arena")
-video = threading.Thread(target=lambda: sh("screenrecord --size 1200x540 --time-limit 60 /sdcard/arena.mp4")); video.start(); time.sleep(1)
+video = threading.Thread(target=lambda: sh("screenrecord --size 1200x540 --time-limit 90 /sdcard/arena.mp4")); video.start(); time.sleep(1)
 toca("GOLPES"); time.sleep(1); foto("a2-golpes")
 toca("VENDAVAL"); time.sleep(1.2); foto("a3-mostrando"); time.sleep(3); foto("a4-depois")
 sh("; ".join(["input tap 2228 918"] * 5)); foto("a5-combo-do-dedo")
+# as outras versões do Kage: o botão troca entre as três e volta para a primeira
+for nome in ("armadura", "trovao"):
+    toca("KAGE"); time.sleep(3); foto(f"b-{nome}-1"); toca("DE NOVO"); time.sleep(1.3); foto(f"b-{nome}-2"); time.sleep(2.5)
+toca("KAGE"); time.sleep(2); foto("b-normal-de-volta")
 toca("LENTO"); time.sleep(0.5); toca("DE NOVO"); time.sleep(4); foto("a6-lento"); time.sleep(5); toca("LENTO")
 toca("TREINO"); time.sleep(1); foto("a7-opcoes")
 toca("3"); toca("ATACA"); time.sleep(0.6); foto("a7b-opcoes-tres"); toca("VOLTAR"); time.sleep(3); foto("a8-tres-atacando")
