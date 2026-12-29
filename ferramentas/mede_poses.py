@@ -9,8 +9,8 @@ pastas = [a[8:] for a in sys.argv if a.startswith("--pasta=")]; sys.argv = [a fo
 P = pastas[0] if pastas else os.path.join(os.path.dirname(__file__), "../app/src/main/assets/sprites")
 N = 6                                   # faixas, dos pés (0) à cabeça (5)
 linhas, quadros = [], []
-for f in sorted(glob.glob(P + "/*.png")):
-    n = os.path.basename(f)[:-4]
+for f in sorted(glob.glob(P + "/*.png") + glob.glob(P + "/*.webp")):
+    n = os.path.splitext(os.path.basename(f))[0]
     im = Image.open(f).convert("RGBA"); a = np.asarray(im)[..., 3] > 96
     k = max(7, round(im.height / 26))    # apaga espada, lança e fiapos: só o corpo conta
     c = binary_opening(a, np.ones((k, k)))

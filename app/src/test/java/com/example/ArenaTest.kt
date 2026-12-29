@@ -160,4 +160,28 @@ class ArenaTest {
         assertEquals("kage/v2/hurt_0.png", (other.frame(PlayerState(action = KageAction.HURT, actionTimer = 0.1f)) as Picture).name)
         assertNull(base.frame(PlayerState(action = KageAction.HURT, actionTimer = 0.1f)))
     }
+
+    @Test
+    fun oneDrawingServesSeveralMovesAndTheStarIsTheHit() {
+        fun set(n: Int) = List(n) { Picture("base_$it") }
+        val base = KageLook("atual", "ATUAL", set(4), set(8), set(6), set(4), set(4), set(4), set(3), set(2), Picture("base_stance"), BodyShapes.read("", emptyMap()))
+        val files = listOf("poses.txt", "corte_00.webp", "corte_01.webp", "corte_02.webp", "corte_03.webp", "corte_04.webp")
+        val other = KageLook.others(listOf("v3"), base, { files }, { Picture(it) }) {
+            "idle: corte_00\nstance: corte_04\natk1: corte_01 corte_03\nattack_1: corte_00 corte_01 corte_02 corte_03* corte_04\nattack_2: corte_00 nada_00 corte_04\n"
+        }.single()
+        assertEquals("V3", other.title)
+        val move = SwordMoves.of(KageAction.ATTACK_1)!!
+        fun at(t: Float) = (other.frame(KageAction.ATTACK_1, t) as Picture).name
+        assertEquals("kage/v3/corte_00.webp", at(0f))
+        assertEquals("kage/v3/corte_02.webp", at(move.hits[0] - 0.013f))
+        assertEquals("kage/v3/corte_03.webp", at(move.hits[0]))
+        assertEquals("kage/v3/corte_04.webp", at(move.end))
+        // The same drawing is the same picture in memory
+        assertSame(other.idle[0], other.frame(KageAction.ATTACK_1, 0f))
+        assertSame(other.atk1[1], other.frame(KageAction.ATTACK_1, move.hits[0]))
+        assertEquals("kage/v3/corte_04.webp", (other.stance as Picture).name)
+        // A name without its file is skipped, and what is not said comes from today's Kage
+        assertEquals("kage/v3/corte_04.webp", (other.frame(KageAction.ATTACK_2, 1f) as Picture).name)
+        assertSame(base.run, other.run)
+    }
 }

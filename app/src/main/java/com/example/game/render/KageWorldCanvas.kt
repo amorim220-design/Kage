@@ -547,16 +547,16 @@ private val kagePose = KagePose()
 private val ghostPose = KagePose()
 
 private fun DrawScope.drawKagePose(pose: KagePose, sx: Float, feetY: Float, ppu: Float, facingRight: Boolean, alpha: Float, tint: ColorFilter?) {
-    // Kage canvas is 260x210 with standing character ~174px tall -> 1.75 world units
+    // Standing, Kage is 174 px tall in any drawing, feet 8 px over its bottom -> 1.75 world units
     val sprite = pose.sprite
-    val spriteWorldH = GameConstants.KAGE_HEIGHT * (210f / 174f)
+    val spriteWorldH = GameConstants.KAGE_HEIGHT * (sprite.height / 174f)
     val drawH = (spriteWorldH * ppu).toInt()
     val drawW = (spriteWorldH * (sprite.width.toFloat() / sprite.height.toFloat()) * ppu).toInt()
     val dir = if (facingRight) 1f else -1f
     val cx = sx + dir * pose.shift * ppu
     val cy = feetY - pose.lift * ppu
     val left = (cx - drawW * 0.5f).toInt()
-    val top = (cy - drawH + (8f / 210f) * drawH).toInt()
+    val top = (cy - drawH + (8f / sprite.height) * drawH).toInt()
     val right = facingRight != pose.mirror
     if (pose.lean == 0f) {
         drawSpriteOriented(sprite, left, top, drawW, drawH, right, alpha, tint)
