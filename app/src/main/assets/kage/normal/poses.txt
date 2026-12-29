@@ -1,0 +1,27 @@
+altura: 243.6
+idle: lp00 lp02 lp04 lp06 lp04 lp02
+stance: lg06
+run: lr15 lr16 lr17 lr18 lr19 lr20 lr21 lr22 lr23 lr24 lr25 lr26 lr27 lr28 lr29 lr30 lr31 lr32 lr33 lr34 lr35 lr36 lr37 lr38
+jump: ul01 lj03 lj05 lj06 lc25 lb12
+dash: ul01 ld07
+atk1: lf07 le21 lb12 lg06
+atk2: lf10 le16 ua07 lg06
+atk3: lf10 lb12 lb12 lg06
+parry: ua01 ua02 ul04
+attack_1: lf10 lf12 le18* le21 le21
+attack_2: lg00 lg02 le21* le16 lc25
+attack_3: lf07 le16* le21 ua07 lg04
+heavy_slash: ua02 lf10 lf10 lb12* lb12 lb12 le21 lg00
+launcher: ul01 ul02* ul04 ul05 lc25
+air_attack_1: um02 lc22* lc23 lc25
+air_attack_2: lc25 lc27 lc22* lc27 lc29
+air_attack_4: um01 um02 um04* um04 ul05
+air_cut_up: ul05 ul02* ul04 ul05
+air_cut_down: um02 um03* um04 um04 um04
+plunge_fall: um02 um03 um04
+plunge_impact: um05 ul01 lb12
+hurt: uh01 uh02 uh05 uh08
+heal: uc01 uc02 uc02 uc02 uc02 uc08 uc10
+dead: ud00 ud01 ud02 ud03 ud04 ud05 ud06 ud07 ud08 ud09 ud10 ud11
+parry_deflect: ua09 ua06 ua05
+counter_riposte: ua09 ua07* ua06 lg04

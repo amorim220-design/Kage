@@ -82,9 +82,9 @@ fun ArenaBar(
     hud: HudSnapshot,
     arena: Training,
     engine: KageGameEngine,
-    looks: List<KageLook>,
+    versions: List<String>,
     look: KageLook,
-    onLook: (KageLook) -> Unit,
+    onLook: (String) -> Unit,
     onPanel: (ArenaPanel) -> Unit
 ) {
     var last by remember(arena) { mutableStateOf<MoveGuide?>(null) }
@@ -102,8 +102,8 @@ fun ArenaBar(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Chip(stringResource(R.string.arena_options), "arena_options") { onPanel(ArenaPanel.OPTIONS) }
             Chip(stringResource(R.string.arena_moves, hud.movesSeen, MoveGuide.entries.size), "arena_moves") { onPanel(ArenaPanel.MOVES) }
-            Chip(stringResource(R.string.arena_kage, look.title), "arena_look", on = looks.size > 1) {
-                onLook(looks[(looks.indexOf(look) + 1) % looks.size])
+            Chip(stringResource(R.string.arena_kage, look.title), "arena_look", on = versions.size > 1) {
+                onLook(versions[(versions.indexOf(look.id) + 1) % versions.size])
             }
             Chip(stringResource(R.string.arena_slow), "arena_slow", on = slow) {
                 slow = !slow

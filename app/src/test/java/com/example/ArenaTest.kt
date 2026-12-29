@@ -141,9 +141,9 @@ class ArenaTest {
             Picture("base_stance"), BodyShapes.read("", emptyMap())
         )
         val files = listOf("nome.txt", "medidas.txt", "idle_0.png", "run_0.png", "run_1.png", "atk1_0.png", "atk1_1.png", "launcher_0.webp", "launcher_1.webp", "launcher_2.webp", "hurt_0.png")
-        val other = KageLook.others(listOf("v2"), base, { files }, { Picture(it) }) {
+        val other = KageLook.read("v2", base, { files }, { Picture(it) }) {
             if (it.endsWith("nome.txt")) "Restaurada\n" else "idle_0 260 210 201 30 1 2 3 4 5 6 1 2 3 4 5 6\n"
-        }.single()
+        }
         assertEquals("RESTAURADA", other.title)
         assertEquals(2, other.run.size)
         // Fewer drawings than the pose asks for: the last one holds
@@ -166,9 +166,10 @@ class ArenaTest {
         fun set(n: Int) = List(n) { Picture("base_$it") }
         val base = KageLook("atual", "ATUAL", set(4), set(8), set(6), set(4), set(4), set(4), set(3), set(2), Picture("base_stance"), BodyShapes.read("", emptyMap()))
         val files = listOf("poses.txt", "corte_00.webp", "corte_01.webp", "corte_02.webp", "corte_03.webp", "corte_04.webp")
-        val other = KageLook.others(listOf("v3"), base, { files }, { Picture(it) }) {
+        val other = KageLook.read("v3", base, { files }, { Picture(it) }) {
             "idle: corte_00\nstance: corte_04\natk1: corte_01 corte_03\nattack_1: corte_00 corte_01 corte_02 corte_03* corte_04\nattack_2: corte_00 nada_00 corte_04\n"
-        }.single()
+        }
+        assertEquals(174f, other.tall, 0f)
         assertEquals("V3", other.title)
         val move = SwordMoves.of(KageAction.ATTACK_1)!!
         fun at(t: Float) = (other.frame(KageAction.ATTACK_1, t) as Picture).name
@@ -183,5 +184,27 @@ class ArenaTest {
         // A name without its file is skipped, and what is not said comes from today's Kage
         assertEquals("kage/v3/corte_04.webp", (other.frame(KageAction.ATTACK_2, 1f) as Picture).name)
         assertSame(base.run, other.run)
+    }
+
+    /** The folders that go in the app: no pose missing and no name without its file. */
+    @Test
+    fun everyVersionInTheAppIsComplete() {
+        val root = java.io.File("src/main/assets")
+        val list = { path: String -> java.io.File(root, path).list().orEmpty().toList() }
+        val text = { path: String -> java.io.File(root, path).readText() }
+        assertEquals(setOf("normal", "armadura", "trovao"), list("kage").toSet())
+        for (id in list("kage")) {
+            val files = list("kage/$id").map { it.substringBefore('.') }.toSet()
+            val measured = text("kage/$id/medidas.txt").lines().map { it.substringBefore(' ') }.toSet()
+            for (line in text("kage/$id/poses.txt").lines().filter { ':' in it && !it.startsWith("altura") }) {
+                for (name in line.substringAfter(':').trim().split(' ')) {
+                    assertTrue("$id: $line", name.removeSuffix("*") in files && name.removeSuffix("*") in measured)
+                }
+            }
+            // On its own, with nothing to borrow
+            val look = KageLook.read(id, null, list, { Picture(it) }, text)
+            assertTrue(look.tall > 174f)
+            for (action in KageAction.entries) SwordMoves.of(action)?.let { look.frame(action, it.end) }
+        }
     }
 }

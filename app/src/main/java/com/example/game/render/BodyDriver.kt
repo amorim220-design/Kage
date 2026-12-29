@@ -65,7 +65,7 @@ internal fun BodyMotion.driveKage(p: PlayerState, pose: KagePose, look: KageLook
     val dt = tick(now)
     val was = tag as KageAction?
     val dir = if (p.facingRight) 1f else -1f
-    val unit = GameConstants.KAGE_HEIGHT / 174f
+    val unit = GameConstants.KAGE_HEIGHT / look.tall
     val sword = SwordMoves.of(p.action)
 
     if (p.action != was) {

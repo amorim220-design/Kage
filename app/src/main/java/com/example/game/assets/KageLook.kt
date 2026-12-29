@@ -10,14 +10,16 @@ import com.example.game.render.BodyShapes
 /**
  * One version of Kage: all of its drawings, and how its body runs in each of them.
  *
- * Another version is a folder in assets/kage/ with drawings cut like today's (260 x 210, the standing figure
- * 174 tall, feet 8 above the bottom, looking right), named by what they show:
- * idle_0, run_0, jump_0 to jump_5, atk1_0, atk2_0, atk3_0, parry_0, dash_0 and stance, as .png or .webp;
- * nome.txt with the name to show and medidas.txt written by ferramentas/mede_poses.py.
- * A move that has drawings of its own is named after its action, such as attack_4_0, launcher_0 or hurt_0.
- * poses.txt, when there is one, says which drawings each of these names shows, one name to a line, so that the same
- * drawing serves several moves: "attack_1: corte_00 corte_02 corte_05* corte_08". The star is the drawing of the hit.
- * What a folder does not have is taken from today's Kage. ferramentas/faz_versao.py makes a folder out of sheets.
+ * Each version is a folder in assets/kage/, and "normal" is the hero of the stage. Every drawing looks right, has the
+ * middle of the body in the middle of its width and the feet 8 parts above the bottom, where the standing figure is 174
+ * parts tall. Files are .png or .webp.
+ * poses.txt says which drawings each pose shows, one pose to a line: "attack_1: corte_00 corte_02 corte_05* corte_08".
+ * The star is the drawing of the hit. The poses are idle, run, jump (6: down, up, slower, top, falling, landed), atk1,
+ * atk2 and atk3 (4: ready, out, further, done), parry (3), dash (2) and stance; a move with drawings of its own is
+ * named after its action, such as attack_4, launcher or hurt. "altura: 244" is how many pixels tall the standing figure is.
+ * Without a line in poses.txt, a pose takes the files called after it, such as run_0 and run_1.
+ * nome.txt has the name to show, and medidas.txt is written by ferramentas/mede_poses.py.
+ * What a folder does not have is taken from the hero of the stage.
  */
 class KageLook(
     val id: String,
@@ -32,6 +34,8 @@ class KageLook(
     val dash: List<ImageBitmap>,
     val stance: ImageBitmap,
     val shapes: BodyShapes,
+    /** How many pixels tall the standing figure is in these drawings. */
+    val tall: Float = 174f,
     private val own: Map<KageAction, Pose> = emptyMap()
 ) {
     /** Drawings in order, and which one is the hit (-1 when nothing says). */
@@ -64,10 +68,10 @@ class KageLook(
     }
 
     companion object {
-        /** Reads the folders of the other versions, in order of their names. */
-        fun others(
-            folders: List<String>, base: KageLook, list: (String) -> List<String>, picture: (String) -> ImageBitmap, text: (String) -> String
-        ): List<KageLook> = folders.sorted().map { id ->
+        const val HERO = "normal"
+
+        /** Reads one folder. Without a [base] to take from, the folder has to have every pose. */
+        fun read(id: String, base: KageLook?, list: (String) -> List<String>, picture: (String) -> ImageBitmap, text: (String) -> String): KageLook {
             val files = list("kage/$id").toSet()
             val byName = HashMap<String, ImageBitmap>()
             fun one(name: String): ImageBitmap? = files.firstOrNull { it == "$name.png" || it == "$name.webp" }?.let { f -> byName.getOrPut(name) { picture("kage/$id/$f") } }
@@ -77,30 +81,34 @@ class KageLook(
                 val shown = said.mapNotNull { one(it.removeSuffix("*"))?.to(it.endsWith("*")) }
                 Pose(shown.map { it.first }, shown.indexOfFirst { it.second })
             } ?: Pose(generateSequence(0) { it + 1 }.map { one("${name}_$it") }.takeWhile { it != null }.map { it!! }.toList())
-            fun all(name: String) = pose(name).frames
+            val tall = poses["altura"]?.first()?.toFloatOrNull() ?: 174f
             /** As many as the poses ask for, holding the last one when there are fewer. */
-            fun part(name: String, count: Int, from: List<ImageBitmap>): List<ImageBitmap> {
-                val mine = all(name)
-                return if (mine.isEmpty()) from else mine + List((count - mine.size).coerceAtLeast(0)) { mine.last() }
+            fun part(name: String, count: Int, from: KageLook.() -> List<ImageBitmap>): List<ImageBitmap> {
+                val mine = pose(name).frames
+                return if (mine.isEmpty()) base?.from() ?: error("kage/$id sem $name") else mine + List((count - mine.size).coerceAtLeast(0)) { mine.last() }
             }
-            val idle = part("idle", 1, base.idle)
+            val idle = part("idle", 1) { idle }
             val look = KageLook(
                 id = id,
-                title = if ("nome.txt" in files) text("kage/$id/nome.txt").trim().uppercase() else id.uppercase(),
+                title = title(id, list, text),
                 idle = idle,
-                run = part("run", 1, base.run),
-                jump = part("jump", 6, base.jump),
-                atk1 = part("atk1", 4, base.atk1),
-                atk2 = part("atk2", 4, base.atk2),
-                atk3 = part("atk3", 4, base.atk3),
-                parry = part("parry", 3, base.parry),
-                dash = part("dash", 2, base.dash),
-                stance = all("stance").firstOrNull() ?: one("stance") ?: idle.first(),
-                shapes = base.shapes,
+                run = part("run", 1) { run },
+                jump = part("jump", 6) { jump },
+                atk1 = part("atk1", 4) { atk1 },
+                atk2 = part("atk2", 4) { atk2 },
+                atk3 = part("atk3", 4) { atk3 },
+                parry = part("parry", 3) { parry },
+                dash = part("dash", 2) { dash },
+                stance = pose("stance").frames.firstOrNull() ?: one("stance") ?: idle.first(),
+                shapes = BodyShapes.read("", emptyMap()),
+                tall = tall,
                 own = KageAction.entries.associateWith { pose(it.name.lowercase()) }.filterValues { it.frames.isNotEmpty() }
             )
-            if ("medidas.txt" in files) base.shapes.add(text("kage/$id/medidas.txt"), byName)
-            look
+            if ("medidas.txt" in files) look.shapes.add(text("kage/$id/medidas.txt"), byName)
+            return look
         }
+
+        fun title(id: String, list: (String) -> List<String>, text: (String) -> String): String =
+            if ("nome.txt" in list("kage/$id")) text("kage/$id/nome.txt").trim().uppercase() else id.uppercase()
     }
 }

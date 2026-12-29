@@ -546,17 +546,17 @@ private fun DrawScope.contactShadow(soft: ImageBitmap, sx: Float, groundY: Float
 private val kagePose = KagePose()
 private val ghostPose = KagePose()
 
-private fun DrawScope.drawKagePose(pose: KagePose, sx: Float, feetY: Float, ppu: Float, facingRight: Boolean, alpha: Float, tint: ColorFilter?) {
-    // Standing, Kage is 174 px tall in any drawing, feet 8 px over its bottom -> 1.75 world units
+private fun DrawScope.drawKagePose(pose: KagePose, tall: Float, sx: Float, feetY: Float, ppu: Float, facingRight: Boolean, alpha: Float, tint: ColorFilter?) {
+    // Standing, Kage is [tall] px in any drawing of the version, feet 8/174 of that over its bottom -> 1.75 world units
     val sprite = pose.sprite
-    val spriteWorldH = GameConstants.KAGE_HEIGHT * (sprite.height / 174f)
+    val spriteWorldH = GameConstants.KAGE_HEIGHT * (sprite.height / tall)
     val drawH = (spriteWorldH * ppu).toInt()
     val drawW = (spriteWorldH * (sprite.width.toFloat() / sprite.height.toFloat()) * ppu).toInt()
     val dir = if (facingRight) 1f else -1f
     val cx = sx + dir * pose.shift * ppu
     val cy = feetY - pose.lift * ppu
     val left = (cx - drawW * 0.5f).toInt()
-    val top = (cy - drawH + (8f / sprite.height) * drawH).toInt()
+    val top = (cy - drawH + (8f * tall / 174f / sprite.height) * drawH).toInt()
     val right = facingRight != pose.mirror
     if (pose.lean == 0f) {
         drawSpriteOriented(sprite, left, top, drawW, drawH, right, alpha, tint)
@@ -579,8 +579,8 @@ private fun DrawScope.drawGhosts(fx: CombatFx, assets: KageAssetStore, look: Kag
             val sx = toScreenX(g.x)
             val sy = toScreenY(g.y)
             softLight(assets.vfx.soft, sx, sy - 0.85f * ppu, 1.9f * ppu, 2.2f * ppu, 0.26f * left, HALO_KAGE)
-            drawKagePose(ghostPose, sx, sy, ppu, g.right, 0.78f * left, GHOST_LIGHT)
-        } else drawKagePose(ghostPose, toScreenX(g.x), toScreenY(g.y), ppu, g.right, 0.45f * left, GHOST_TINT)
+            drawKagePose(ghostPose, look.tall, sx, sy, ppu, g.right, 0.78f * left, GHOST_LIGHT)
+        } else drawKagePose(ghostPose, look.tall, toScreenX(g.x), toScreenY(g.y), ppu, g.right, 0.45f * left, GHOST_TINT)
     }
 }
 

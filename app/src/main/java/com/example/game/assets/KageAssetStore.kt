@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
  * Loads and caches all real pre-processed KAGE F01 artwork:
  * - 6 parallax layers (F01-L00 .. F01-L05)
  * - 4 zone artworks (F01-Z01_A .. F01-Z04_A)
- * - 64 cut-out transparent poses for Kage, E01, E02, and B01
+ * - cut-out transparent poses for E01, E02 and B01, and the folder of the Kage of the stage
  */
 class KageAssetStore(
     val l00Sky: ImageBitmap,
@@ -27,10 +27,11 @@ class KageAssetStore(
     val l04Terrain: ImageBitmap,
     val l05Foreground: ImageBitmap,
     val zoneArt: List<ImageBitmap>,
-    // Kage as drawn today, which is also what the stage uses
+    // The hero of the stage
     val kage: KageLook,
-    // Every Kage there is to choose from in the arena; today's comes first
-    val looks: List<KageLook>,
+    // Every Kage there is to choose from in the arena, the hero first. Only the hero is in memory; look() brings another
+    val versions: List<String>,
+    private val readLook: (String) -> KageLook,
     // E01 Errante de Cinza
     val e01Idle: ImageBitmap,
     val e01Walk: List<ImageBitmap>,
@@ -70,6 +71,9 @@ class KageAssetStore(
     // Where the body runs in each drawing
     val shapes: BodyShapes
 ) {
+    /** The drawings of one version. Slow for the ones that are not the hero. */
+    suspend fun look(id: String): KageLook = if (id == kage.id) kage else withContext(Dispatchers.IO) { readLook(id) }
+
     companion object {
         private fun decodeAsset(context: Context, path: String): ImageBitmap {
             val opts = BitmapFactory.Options().apply {
@@ -91,14 +95,9 @@ class KageAssetStore(
             fun s(name: String) = decodeAsset(context, "sprites/$name").also { drawings[name.removeSuffix(".png")] = it }
 
             val measures = context.assets.open("sprites/medidas.txt").use { it.reader().readText() }
-            fun k(name: String, count: Int) = (0 until count).map { s("kage_${name}_$it.png") }
-            val kage = KageLook(
-                id = "atual", title = "ATUAL",
-                idle = k("idle", 4), run = k("run", 8), jump = k("jump", 6),
-                atk1 = k("atk1", 4), atk2 = k("atk2", 4), atk3 = k("atk3", 4),
-                parry = k("parry", 3), dash = k("dash", 2), stance = s("kage_stance.png"),
-                shapes = BodyShapes.read(measures, drawings)
-            )
+            val list = { path: String -> context.assets.list(path).orEmpty().toList() }
+            fun look(id: String, base: KageLook?) = KageLook.read(id, base, list, { decodeAsset(context, it) }, { path -> context.assets.open(path).use { it.reader().readText() } })
+            val kage = look(KageLook.HERO, null)
 
             KageAssetStore(
                 l00Sky = p("f01_l00.jpg"),
@@ -116,7 +115,8 @@ class KageAssetStore(
                     z("f01_z04.jpg")
                 ),
                 kage = kage,
-                looks = listOf(kage) + KageLook.others(context.assets.list("kage").orEmpty().toList(), kage, { context.assets.list(it).orEmpty().toList() }, { path -> decodeAsset(context, path) }, { path -> context.assets.open(path).use { it.reader().readText() } }),
+                versions = listOf(kage.id) + (list("kage") - kage.id).sorted(),
+                readLook = { look(it, kage) },
                 e01Idle = s("e01_idle.png"),
                 e01Walk = listOf(s("e01_walk_0.png"), s("e01_walk_1.png")),
                 e01Windup = s("e01_windup.png"),

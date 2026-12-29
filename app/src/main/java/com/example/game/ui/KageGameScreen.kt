@@ -82,6 +82,8 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     DisposableEffect(sounds) { onDispose { sounds.release() } }
     var frameTick by remember { mutableLongStateOf(0L) }
     var look by remember(assets) { mutableStateOf(assets.kage) }
+    var wanted by remember(assets) { mutableStateOf(assets.kage.id) }
+    LaunchedEffect(assets, wanted) { if (look.id != wanted) look = assets.look(wanted) }
     var arenaPanel by remember { mutableStateOf(ArenaPanel.OPTIONS) }
     var arranging by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf(engine.buildHudSnapshot()) }
@@ -193,9 +195,9 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                     hud = hud,
                     arena = arena,
                     engine = engine,
-                    looks = assets.looks,
+                    versions = assets.versions,
                     look = look,
-                    onLook = { look = it },
+                    onLook = { wanted = it },
                     onPanel = {
                         arenaPanel = it
                         engine.screenMode = ScreenMode.PAUSED

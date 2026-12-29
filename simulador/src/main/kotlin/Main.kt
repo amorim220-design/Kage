@@ -44,7 +44,8 @@ fun main(args: Array<String>) {
     var tick by mutableLongStateOf(0L)
     val cena = if (desenha) {
         val arte = runBlocking { KageAssetStore.load(android.content.Context(File("../app/src/main/assets"))) }
-        ImageComposeScene(w, h, Density(2.6f)) { KageWorldCanvas(e, arte, tick, Modifier.fillMaxSize(), a["versao"]?.let { v -> arte.looks.first { it.id == v } } ?: arte.kage) }
+        val versao = runBlocking { arte.look(a["versao"] ?: arte.kage.id) }
+        ImageComposeScene(w, h, Density(2.6f)) { KageWorldCanvas(e, arte, tick, Modifier.fillMaxSize(), versao) }
     } else null
     val ff = a["video"]?.let {
         File(it).absoluteFile.parentFile.mkdirs()
