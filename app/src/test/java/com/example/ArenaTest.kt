@@ -83,6 +83,23 @@ class ArenaTest {
     }
 
     @Test
+    fun threeAttackersStayApartAndTakeTurns() {
+        val (engine, _) = arena(TrainingOptions(count = 3, strikes = true))
+        val struck = mutableSetOf<Int>()
+        var together = 0
+        engine.run(30f) {
+            // Moves back and forth, as anybody would
+            engine.input.moveRight = (engine.worldTime % 6f) < 0.6f
+            engine.input.moveLeft = (engine.worldTime % 6f) in 3f..3.6f
+            for (e in engine.enemies) if (e.behavior == EnemyBehavior.ATTACK) struck.add(e.id)
+            val x = engine.enemies.map { it.x }.sorted()
+            if (x[1] - x[0] < 0.4f || x[2] - x[1] < 0.4f) together++
+        }
+        assertTrue("only $struck struck", struck.size >= 2)
+        assertTrue("together in $together of 1800 frames", together < 360)
+    }
+
+    @Test
     fun thePlayersThumbTakesOverTheShow() {
         val (engine, arena) = arena()
         arena.show(engine, MoveGuide.THUNDER)

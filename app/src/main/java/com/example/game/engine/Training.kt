@@ -182,6 +182,7 @@ class Training(options: TrainingOptions = TrainingOptions()) {
         lastHp = p.hp
 
         val foes = engine.enemies
+        spread(foes, p.x, dt)
         for (i in foes.indices) {
             val e = foes[i]
             val boss = e.type == EnemyType.B01_ASH_GUARDIAN
@@ -194,6 +195,18 @@ class Training(options: TrainingOptions = TrainingOptions()) {
                 e.hp = e.maxHp
                 e.bossPhase = 1
             }
+        }
+    }
+
+    /** With several at once, whoever is behind keeps a step back, so that three never look like one. */
+    private fun spread(foes: List<EnemyEntity>, kageX: Float, dt: Float) {
+        for (a in foes) for (b in foes) {
+            if (a === b || a.behavior == EnemyBehavior.DEAD || b.behavior == EnemyBehavior.DEAD) continue
+            if (b.behavior == EnemyBehavior.HURT || b.behavior == EnemyBehavior.STAGGER || b.behavior == EnemyBehavior.ATTACK) continue
+            if (abs(a.x - b.x) >= SPREAD || (a.x >= kageX) != (b.x >= kageX)) continue
+            val behind = abs(b.x - kageX) - abs(a.x - kageX)
+            if (behind < 0f || (behind == 0f && b.id < a.id)) continue
+            b.x += (if (b.x >= kageX) 1f else -1f) * 4.5f * dt
         }
     }
 
@@ -217,6 +230,7 @@ class Training(options: TrainingOptions = TrainingOptions()) {
         const val CENTER = 85f
         /** Between an enemy at rest and Kage. */
         private const val ROOM = 1.5f
+        private const val SPREAD = 0.95f
         private const val TAP_EVERY = 0.10f
         private const val RUN_FOR = 0.75f
     }
