@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import com.example.game.assets.KageAssetStore
 import com.example.game.engine.KageGameEngine
+import com.example.game.engine.Training
+import com.example.game.engine.TrainingOptions
 import com.example.game.model.*
 import com.example.game.render.KageWorldCanvas
 import kotlinx.coroutines.runBlocking
@@ -19,11 +21,12 @@ import java.io.File
 
 /**
  * --fita=0.3:ATAQUE,0.5:+DIREITA,1.2:-DIREITA --zona=0 --x=24 --tempo=5 --tela=1600x720
- * --alvos=3 (põe lâminas paradas perto) --vida=200 --custo --chefe=390 (vida do Guardião) --modo=0..2 --video=saida/a.mp4 --fotos=0.5,1.2 --pasta=saida --diario
+ * --alvos=3 (põe lâminas paradas perto) --vida=200 --custo --arena=0..2 (tipo de inimigo) --quantos=1 --atacam --cai --lento --mostra=CUT_4,AIR_3 --versao=pasta --chefe=390 (vida do Guardião) --modo=0..2 --video=saida/a.mp4 --fotos=0.5,1.2 --pasta=saida --diario
  */
 fun main(args: Array<String>) {
     val a = args.associate { val p = it.removePrefix("--").split("=", limit = 2); p[0] to (p.getOrNull(1) ?: "1") }
     a["campanha"]?.let { campanha(it.toInt()); return }
+    if (a.containsKey("golpes")) { golpes(); return }
     a["sente"]?.let { sente(it.toInt()); return }
     val (w, h) = (a["tela"] ?: "1600x720").split("x").map { it.toInt() }
     val e = KageGameEngine()
@@ -31,6 +34,8 @@ fun main(args: Array<String>) {
     a["modo"]?.let { e.chooseDifficulty(Difficulty.entries[it.toInt()]) }
     e.resetStage(ZoneId.entries[a["zona"]?.toInt() ?: 0], keepTitle = false)
     a["x"]?.let { e.player.x = it.toFloat(); e.player.y = GameConstants.groundElevationAt(e.player.x); e.cameraX = e.player.x + 2f }
+    a["arena"]?.let { e.startTraining(Training(TrainingOptions(EnemyType.entries[it.toInt()], a["quantos"]?.toInt() ?: 1, a.containsKey("atacam"), !a.containsKey("cai"), a.containsKey("lento")))) }
+    val mostra = (a["mostra"] ?: "").split(",").filter { it.isNotBlank() }.map { MoveGuide.valueOf(it) }.toMutableList()
     a["chefe"]?.let { v -> e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }.hp = v.toInt() }
     a["alvos"]?.let { q -> prepara(e, q.toInt(), a["vida"]?.toInt()) }
     val fita = (a["fita"] ?: "").split(",").filter { it.isNotBlank() }.map { val p = it.split(":"); p[0].toFloat() to p[1] }.toMutableList()
@@ -39,7 +44,7 @@ fun main(args: Array<String>) {
     var tick by mutableLongStateOf(0L)
     val cena = if (desenha) {
         val arte = runBlocking { KageAssetStore.load(android.content.Context(File("../app/src/main/assets"))) }
-        ImageComposeScene(w, h, Density(2.6f)) { KageWorldCanvas(e, arte, tick, Modifier.fillMaxSize()) }
+        ImageComposeScene(w, h, Density(2.6f)) { KageWorldCanvas(e, arte, tick, Modifier.fillMaxSize(), a["versao"]?.let { v -> arte.looks.first { it.id == v } } ?: arte.kage) }
     } else null
     val ff = a["video"]?.let {
         File(it).absoluteFile.parentFile.mkdirs()
@@ -58,6 +63,7 @@ fun main(args: Array<String>) {
     while (t < limite) {
         while (fita.isNotEmpty() && t >= fita[0].first) comanda(e, fita.removeAt(0).second)
         if (a.containsKey("robo")) robo.joga(e, t)
+        if (mostra.isNotEmpty() && e.training?.showing == null) e.training!!.show(e, mostra.removeAt(0))
         e.stepFrame(dt)
         e.fx.drainCues { sons.appendLine("%.4f %s".format(java.util.Locale.ROOT, t, it)) }
         t += dt
@@ -86,6 +92,24 @@ fun main(args: Array<String>) {
     a["sons"]?.let { File(it).writeText(sons.toString()) }
     ff?.let { it.outputStream.close(); it.waitFor() }
     println("quadros=$q" + if (desenha) " desenho por software=%.1f ms".format(ns / 1e6 / q) else "")
+}
+
+/** Cada movimento da lista da arena, mostrado sozinho: chega a sair? */
+fun golpes() {
+    var falhas = 0
+    for (lento in listOf(false, true)) for (m in Difficulty.entries) for (g in MoveGuide.entries) {
+        val e = KageGameEngine(); e.chooseDifficulty(m); val arena = Training(TrainingOptions(slow = lento)); e.startTraining(arena)
+        arena.show(e, g)
+        var t = 0f; var saiu = false; val ordem = ArrayList<KageAction>()
+        while (arena.showing != null && t < 30f) {
+            e.stepFrame(1f / 60f); e.fx.drainCues { }; t += 1f / 60f
+            if (e.player.action == g.action) saiu = true
+            if (ordem.lastOrNull() != e.player.action) ordem.add(e.player.action)
+        }
+        if (!saiu || t >= 30f) falhas++
+        if (!lento && m == Difficulty.NORMAL || !saiu || t >= 30f) println("%-4s %-9s %-22s %.1fs  %s".format(java.util.Locale.ROOT, if (saiu) "ok" else "NAO", m, g.title, t, ordem.joinToString(" ")))
+    }
+    println("falhas: $falhas")
 }
 
 fun comanda(e: KageGameEngine, c: String) {

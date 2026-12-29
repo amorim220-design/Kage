@@ -4,7 +4,7 @@ name: APK de teste
 # Nada aqui assina para loja nem publica. O resultado vai para o ramo claude/saida-de-teste, só com os arquivos do teste.
 on:
   push:
-    branches: ["claude/app-melhorias"]
+    branches: ["claude/app-melhorias", "claude/arena-de-treino"]
 
 permissions:
   contents: read

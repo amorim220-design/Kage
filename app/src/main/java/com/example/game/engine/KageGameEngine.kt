@@ -39,6 +39,10 @@ class KageGameEngine {
     var difficulty: Difficulty = Difficulty.NORMAL
         private set
 
+    /** The arena, while it is open. Without it nothing here differs from the stage. */
+    var training: Training? = null
+        private set
+
     private var dialogueBanner: DialogueBanner? = null
     private var statusToast: String? = null
     private var statusToastTimer: Float = 0f
@@ -65,6 +69,7 @@ class KageGameEngine {
     }
 
     fun resetStage(startZone: ZoneId = ZoneId.Z01, keepTitle: Boolean = false) {
+        training = null
         enemies.clear()
         enemies.addAll(EnemyDirector.createF01Encounters(difficulty))
         projectiles.clear()
@@ -117,6 +122,32 @@ class KageGameEngine {
                 }
             }
         }
+    }
+
+    /** Opens the arena in the closed shrine, with nobody but the enemies to practise on. */
+    fun startTraining(arena: Training = Training()) {
+        resetStage(ZoneId.Z04, keepTitle = false)
+        dialogueBanner = null
+        statusToast = null
+        playedBossBeat = true
+        bossArenaLocked = true
+        training = arena
+        arena.fill(this)
+        standReady(Training.CENTER - 2.0f)
+        cameraX = Training.CENTER
+    }
+
+    /** Puts Kage on his feet at this spot, looking at the enemies and with nothing pending. */
+    internal fun standReady(x: Float) {
+        resetPlayerAt(x)
+        clearCombatFeel()
+        hitstopTimer = 0f
+    }
+
+    internal fun fallDown() {
+        player.action = KageAction.DEAD
+        player.actionTimer = GameConstants.FALL_DURATION
+        player.vx = 0f
     }
 
     /** Can change at any moment: whoever is standing keeps the same share of life. */
@@ -255,7 +286,8 @@ class KageGameEngine {
             return
         }
 
-        val realDt = rawDt.coerceIn(0.001f, 0.045f)
+        val arena = training
+        val realDt = rawDt.coerceIn(0.001f, 0.045f) * (arena?.pace ?: 1f)
         if (slowTimer > 0f) {
             slowTimer -= realDt
             if (slowTimer <= 0f) slowScale = 1f
@@ -263,6 +295,7 @@ class KageGameEngine {
         val dt = realDt * slowScale
         if (Storm.thunderBetween(worldTime, worldTime + dt)) fx.cue("trovoada")
         worldTime += dt
+        arena?.before(this, realDt)
         // Taps are read before anything can return early, so a hit freeze never swallows one
         bufferInputs(realDt)
         fx.update(realDt, frozen = hitstopTimer > 0f, slow = slowScale)
@@ -297,11 +330,11 @@ class KageGameEngine {
         val beforeY = player.y
         updatePlayer(dt)
         fx.carry(player.x - beforeX, player.y - beforeY)
-        EnemyDirector.bringReserves(this)
+        if (arena == null) EnemyDirector.bringReserves(this)
         EnemyDirector.updateEnemies(dt, this, viewportWorldWidth * 0.5f)
         updateProjectiles(dt)
         updateVfx(dt)
-        updateZonesAndStory(dt)
+        if (arena == null) updateZonesAndStory(dt) else arena.after(this, dt)
         updateCamera(dt)
 
         clearOneShotInputs()
@@ -385,7 +418,7 @@ class KageGameEngine {
         if (p.action == KageAction.DEAD) {
             p.actionTimer -= dt
             if (p.actionTimer <= 0f) {
-                screenMode = ScreenMode.DEFEAT
+                if (training == null) screenMode = ScreenMode.DEFEAT else p.action = KageAction.IDLE
             }
             return
         }
@@ -637,7 +670,7 @@ class KageGameEngine {
 
     fun damageEnemy(e: EnemyEntity, damage: Int, knockDir: Float, isHeavy: Boolean, breaks: Boolean = isHeavy) {
         if (e.behavior == EnemyBehavior.DEAD) return
-        e.hp = (e.hp - damage).coerceAtLeast(0)
+        e.hp = (e.hp - damage).coerceAtLeast(if (training?.options?.endless == true) 1 else 0)
         e.hitFlashTimer = 0.045f
         showDamage(e, damage, if (isHeavy) 0xFF5DE7FFL else 0xFFEDF2FAL)
 
@@ -647,17 +680,17 @@ class KageGameEngine {
             e.vx = 0f
             e.vy = 0f
             if (e.type == EnemyType.B01_ASH_GUARDIAN) {
-                bossArenaLocked = false
+                bossArenaLocked = training != null
                 hitstopTimer = 0.12f
                 for (q in projectiles) q.active = false   // its own list may be the one being gone through right now
-                player.invulnTimer = 9f
+                if (training == null) player.invulnTimer = 9f
                 fx.embers(e.x, e.y, 2.8f, 40)
                 fx.cue("final")
                 fx.zoom(0.06f)
                 slowMotion(0.30f, 0.7f)
                 addCameraShake(0.35f)
                 spawnVfx(VfxKind.SHOCK_RING, e.x, e.y + 1.2f, true, 0.65f, colorArgb = 0xFF5DE7FFL)
-                victoryTimer = 1.4f          // lets the last cut be seen before the screen comes in
+                if (training == null) victoryTimer = 1.4f          // lets the last cut be seen before the screen comes in
             }
             return
         }
@@ -738,7 +771,7 @@ class KageGameEngine {
         }
 
         // Unblocked hit
-        p.hp = (p.hp - damage).coerceAtLeast(0)
+        p.hp = (p.hp - damage).coerceAtLeast(if (training == null) 0 else 1)
         p.invulnTimer = GameConstants.KAGE_HURT_INVULN
         p.strikeQueue.clear()
         fx.cue("dano")
@@ -752,7 +785,7 @@ class KageGameEngine {
 
         if (p.hp <= 0) {
             p.action = KageAction.DEAD
-            p.actionTimer = 0.9f
+            p.actionTimer = GameConstants.FALL_DURATION
             p.vx = knockDir * 2.5f
         } else {
             p.action = KageAction.HURT
@@ -931,7 +964,7 @@ class KageGameEngine {
         val targetX = if (bossArenaLocked) {
             // Wide arena framing showing both Kage and Boss B01
             val boss = enemies.firstOrNull { it.type == EnemyType.B01_ASH_GUARDIAN }
-            val mid = if (boss != null) (player.x * 0.55f + boss.x * 0.45f) else 85.0f
+            val mid = if (boss != null) (player.x * 0.55f + boss.x * 0.45f) else if (training != null) (player.x * 0.55f + Training.CENTER * 0.45f) else 85.0f
             mid.coerceIn(GameConstants.BOSS_ARENA_MIN_X + halfW * 0.85f, GameConstants.BOSS_ARENA_MAX_X - halfW * 0.85f)
         } else {
             val lead = if (player.facingRight) 2.2f else -1.6f
@@ -1022,6 +1055,8 @@ class KageGameEngine {
             totalEnemies = enemies.size + EnemyDirector.waiting(difficulty, enemies),
             highBrightness = highBrightness,
             difficulty = difficulty,
+            movesSeen = training?.let { t -> MoveGuide.entries.count { it.action in t.seen } } ?: 0,
+            showing = training?.showing?.title,
             screenMode = screenMode
         )
     }

@@ -1,11 +1,12 @@
 """Mede cada desenho recortado: por onde passa o meio do corpo, dos pés à cabeça, e a largura em cada altura.
 O app usa isso para o corpo sair da forma do desenho anterior e chegar na do novo sem salto.
-Uso: python3 ferramentas/mede_poses.py [folha.png]   -> app/src/main/assets/sprites/medidas.txt"""
+Uso: python3 ferramentas/mede_poses.py [folha.png] [--pasta=app/src/main/assets/kage/<versão>]   -> medidas.txt na pasta (sem ela, em app/src/main/assets/sprites)"""
 import sys, glob, os
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_opening, label
-P = os.path.join(os.path.dirname(__file__), "../app/src/main/assets/sprites")
+pastas = [a[8:] for a in sys.argv if a.startswith("--pasta=")]; sys.argv = [a for a in sys.argv if not a.startswith("--pasta=")]
+P = pastas[0] if pastas else os.path.join(os.path.dirname(__file__), "../app/src/main/assets/sprites")
 N = 6                                   # faixas, dos pés (0) à cabeça (5)
 linhas, quadros = [], []
 for f in sorted(glob.glob(P + "/*.png")):

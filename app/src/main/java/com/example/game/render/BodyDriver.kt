@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.example.game.assets.KageAssetStore
+import com.example.game.assets.KageLook
 import com.example.game.engine.KageGameEngine
 import com.example.game.model.*
 import kotlin.math.abs
@@ -60,7 +61,7 @@ private fun BodyMotion.tick(now: Float): Float {
     return dt
 }
 
-internal fun BodyMotion.driveKage(p: PlayerState, pose: KagePose, assets: KageAssetStore, now: Float) {
+internal fun BodyMotion.driveKage(p: PlayerState, pose: KagePose, look: KageLook, now: Float) {
     val dt = tick(now)
     val was = tag as KageAction?
     val dir = if (p.facingRight) 1f else -1f
@@ -99,7 +100,7 @@ internal fun BodyMotion.driveKage(p: PlayerState, pose: KagePose, assets: KageAs
     // The run keeps its own drawings, one after the other, exactly as they are
     val running = p.action == KageAction.RUN && was == KageAction.RUN
     val spinning = p.action == KageAction.AIR_ATTACK_3 || (p.flipTimer > 0f && sword == null)
-    show(pose.sprite, assets.shapes.of(pose.sprite), p.facingRight != pose.mirror, unit, if (pose.mirror) -pose.lean else pose.lean,
+    show(pose.sprite, look.shapes.of(pose.sprite), p.facingRight != pose.mirror, unit, if (pose.mirror) -pose.lean else pose.lean,
         if (pose.mirror) -pose.shift else pose.shift, pose.lift, bridge = !running, spinning = spinning)
     pivot += ((if (pose.spin || !p.onGround) 0.92f else 0f) - pivot) * (dt * 26f).coerceAtMost(1f)
 

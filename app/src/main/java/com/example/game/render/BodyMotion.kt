@@ -22,18 +22,19 @@ class BodyShapes(private val byImage: IdentityHashMap<ImageBitmap, BodyShape>) {
     companion object {
         const val BANDS = 6
 
-        fun read(text: String, images: Map<String, ImageBitmap>): BodyShapes {
-            val map = IdentityHashMap<ImageBitmap, BodyShape>()
-            for (line in text.lineSequence()) {
-                val p = line.split(' ')
-                if (p.size != 5 + 2 * BANDS) continue
-                val image = images[p[0]] ?: continue
-                map[image] = BodyShape(
-                    p[1].toInt(), p[2].toInt(), p[3].toFloat(), p[4].toFloat(),
-                    FloatArray(BANDS) { p[5 + it].toFloat() }, FloatArray(BANDS) { p[5 + BANDS + it].toFloat() }
-                )
-            }
-            return BodyShapes(map)
+        fun read(text: String, images: Map<String, ImageBitmap>) = BodyShapes(IdentityHashMap()).apply { add(text, images) }
+    }
+
+    /** Takes in the measures of these drawings. */
+    fun add(text: String, images: Map<String, ImageBitmap>) {
+        for (line in text.lineSequence()) {
+            val p = line.split(' ')
+            if (p.size != 5 + 2 * BANDS) continue
+            val image = images[p[0]] ?: continue
+            byImage[image] = BodyShape(
+                p[1].toInt(), p[2].toInt(), p[3].toFloat(), p[4].toFloat(),
+                FloatArray(BANDS) { p[5 + it].toFloat() }, FloatArray(BANDS) { p[5 + BANDS + it].toFloat() }
+            )
         }
     }
 }

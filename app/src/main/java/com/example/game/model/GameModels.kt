@@ -260,7 +260,8 @@ data class EnemyEntity(
     var floatTimer: Float = 0f,
     var slammed: Boolean = false,
     var flinch: Float = 0f,
-    var flinchDir: Float = 1f
+    var flinchDir: Float = 1f,
+    val homeX: Float = 0f                // where it stands in the arena
 )
 
 enum class ProjectileKind {
@@ -343,5 +344,7 @@ data class HudSnapshot(
     val totalEnemies: Int = 0,
     val highBrightness: Boolean = false,
     val difficulty: Difficulty = Difficulty.NORMAL,
+    val movesSeen: Int = 0,              // in the arena
+    val showing: String? = null,
     val screenMode: ScreenMode = ScreenMode.TITLE
 )

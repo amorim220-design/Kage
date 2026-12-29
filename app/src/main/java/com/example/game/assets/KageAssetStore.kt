@@ -27,16 +27,10 @@ class KageAssetStore(
     val l04Terrain: ImageBitmap,
     val l05Foreground: ImageBitmap,
     val zoneArt: List<ImageBitmap>,
-    // Kage sprites
-    val kageIdle: List<ImageBitmap>,
-    val kageRun: List<ImageBitmap>,
-    val kageJump: List<ImageBitmap>,
-    val kageAtk1: List<ImageBitmap>,
-    val kageAtk2: List<ImageBitmap>,
-    val kageAtk3: List<ImageBitmap>,
-    val kageParry: List<ImageBitmap>,
-    val kageDash: List<ImageBitmap>,
-    val kageStance: ImageBitmap,
+    // Kage as drawn today, which is also what the stage uses
+    val kage: KageLook,
+    // Every Kage there is to choose from in the arena; today's comes first
+    val looks: List<KageLook>,
     // E01 Errante de Cinza
     val e01Idle: ImageBitmap,
     val e01Walk: List<ImageBitmap>,
@@ -96,6 +90,16 @@ class KageAssetStore(
             val drawings = HashMap<String, ImageBitmap>()
             fun s(name: String) = decodeAsset(context, "sprites/$name").also { drawings[name.removeSuffix(".png")] = it }
 
+            val measures = context.assets.open("sprites/medidas.txt").use { it.reader().readText() }
+            fun k(name: String, count: Int) = (0 until count).map { s("kage_${name}_$it.png") }
+            val kage = KageLook(
+                id = "atual", title = "ATUAL",
+                idle = k("idle", 4), run = k("run", 8), jump = k("jump", 6),
+                atk1 = k("atk1", 4), atk2 = k("atk2", 4), atk3 = k("atk3", 4),
+                parry = k("parry", 3), dash = k("dash", 2), stance = s("kage_stance.png"),
+                shapes = BodyShapes.read(measures, drawings)
+            )
+
             KageAssetStore(
                 l00Sky = p("f01_l00.jpg"),
                 l01Mountains = p("f01_l01.png"),
@@ -111,15 +115,8 @@ class KageAssetStore(
                     z("f01_z03.jpg"),
                     z("f01_z04.jpg")
                 ),
-                kageIdle = (0..3).map { s("kage_idle_$it.png") },
-                kageRun = (0..7).map { s("kage_run_$it.png") },
-                kageJump = (0..5).map { s("kage_jump_$it.png") },
-                kageAtk1 = (0..3).map { s("kage_atk1_$it.png") },
-                kageAtk2 = (0..3).map { s("kage_atk2_$it.png") },
-                kageAtk3 = (0..3).map { s("kage_atk3_$it.png") },
-                kageParry = (0..2).map { s("kage_parry_$it.png") },
-                kageDash = (0..1).map { s("kage_dash_$it.png") },
-                kageStance = s("kage_stance.png"),
+                kage = kage,
+                looks = listOf(kage) + KageLook.others(context.assets.list("kage").orEmpty().toList(), kage, { context.assets.list(it).orEmpty().toList() }, { path -> decodeAsset(context, path) }, { path -> context.assets.open(path).use { it.reader().readText() } }),
                 e01Idle = s("e01_idle.png"),
                 e01Walk = listOf(s("e01_walk_0.png"), s("e01_walk_1.png")),
                 e01Windup = s("e01_windup.png"),
@@ -174,7 +171,7 @@ class KageAssetStore(
                     post = c("poste"), lamp = c("lanterna"), clouds = c("clarao"), farBolt = c("raio_longe"),
                     shrine = c("lanterna_pedra"), scroll = c("registro"), grass = c("capim"), puddle = c("poca")
                 ),
-                shapes = BodyShapes.read(context.assets.open("sprites/medidas.txt").use { it.reader().readText() }, drawings)
+                shapes = BodyShapes.read(measures, drawings)
             )
         }
     }

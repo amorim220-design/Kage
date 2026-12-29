@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import com.example.game.assets.KageAssetStore
+import com.example.game.assets.KageLook
 import com.example.game.engine.CombatFx
 import com.example.game.engine.KageGameEngine
 import com.example.game.engine.SwordCombatController
@@ -31,7 +32,8 @@ fun KageWorldCanvas(
     engine: KageGameEngine,
     assets: KageAssetStore,
     frameTick: Long,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    look: KageLook = assets.kage
 ) {
     // Reading frameTick binds Compose Canvas redraws directly to our 60fps simulation loop
     val tick = frameTick
@@ -192,8 +194,8 @@ fun KageWorldCanvas(
             drawEnemy(e, engine, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
         }
 
-        drawGhosts(fx, assets, ::toScreenX, ::toScreenY, ppu)
-        drawKage(engine.player, engine, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
+        drawGhosts(fx, assets, look, ::toScreenX, ::toScreenY, ppu)
+        drawKage(engine.player, engine, assets, look, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
 
         SceneLife.grass(this, assets.scene, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
 
@@ -455,6 +457,7 @@ private fun DrawScope.drawKage(
     p: PlayerState,
     engine: KageGameEngine,
     assets: KageAssetStore,
+    look: KageLook,
     toScreenX: (Float) -> Float,
     toScreenY: (Float) -> Float,
     ppu: Float,
@@ -472,15 +475,15 @@ private fun DrawScope.drawKage(
     softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.13f + 0.03f * Bodies.fight, HALO_KAGE, BlendMode.SrcOver)
 
     val pose = kagePose
-    if (!pose.setAttack(p.action, p.moveTime, assets)) {
+    if (!pose.setAttack(p.action, p.moveTime, look)) {
         if (p.flipTimer > 0f) {
             // Turns over once in the air after bouncing off an enemy
             val t = 1f - p.flipTimer / SwordCombatController.FLIP_SEC
-            pose.set(if (t < 0.12f) assets.kageAtk3[1] else assets.kageJump[2], 48f + 312f * t * (2f - t), spin = true)
-        } else pose.set(selectKageSprite(p, assets))
+            pose.set(if (t < 0.12f) look.atk3[1] else look.jump[2], 48f + 312f * t * (2f - t), spin = true)
+        } else pose.set(selectKageSprite(p, look))
     }
     val body = Bodies.kage(engine)
-    body.driveKage(p, pose, assets, engine.fx.bodyTime)
+    body.driveKage(p, pose, look, engine.fx.bodyTime)
 
     val blinkAlpha = if (p.invulnTimer > 0f && p.action != KageAction.DASH && ((worldTime * 24f).toInt() % 2 == 0)) {
         0.55f
@@ -567,9 +570,9 @@ private fun DrawScope.drawKagePose(pose: KagePose, sx: Float, feetY: Float, ppu:
 }
 
 /** Fading electric copies left behind by the strongest cuts. */
-private fun DrawScope.drawGhosts(fx: CombatFx, assets: KageAssetStore, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float, ppu: Float) {
+private fun DrawScope.drawGhosts(fx: CombatFx, assets: KageAssetStore, look: KageLook, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float, ppu: Float) {
     for (g in fx.ghosts) {
-        if (!ghostPose.setAttack(g.action, g.moveTime, assets)) ghostPose.set(if (g.action == KageAction.DASH) assets.kageDash[if (g.moveTime > 0f) 1 else 0] else assets.kageStance)
+        if (!ghostPose.setAttack(g.action, g.moveTime, look)) ghostPose.set(if (g.action == KageAction.DASH) look.dash[if (g.moveTime > 0f) 1 else 0] else look.stance)
         val left = 1f - g.age / g.duration
         if (g.dash) {
             // The dash leaves Kage behind: the figure itself, armour and all, turned into blue light that thins out
@@ -602,34 +605,38 @@ private val HALO_AMBER = lightTint(KageAmber)
 private val HALO_WARN = lightTint(Color(0xFFFF6A2E))
 private const val HIT_TINT = 0x55FFFFFF
 
-private fun selectKageSprite(p: PlayerState, assets: KageAssetStore): ImageBitmap {
+/** Turns of the run in a second: today's eight drawings at 13 a second. */
+private const val RUN_CYCLE = 13f / 8f
+
+private fun selectKageSprite(p: PlayerState, look: KageLook): ImageBitmap {
+    look.frame(p)?.let { return it }
     return when (p.action) {
         KageAction.IDLE -> {
-            if (p.outOfCombatTimer < 2.5f) assets.kageStance
-            else assets.kageIdle[((p.animTimer * 3.5f).toInt()) % assets.kageIdle.size]
+            if (p.outOfCombatTimer < 2.5f) look.stance
+            else look.idle[((p.animTimer * 3.5f).toInt()) % look.idle.size]
         }
-        KageAction.RUN -> assets.kageRun[((p.animTimer * 13f).toInt()) % assets.kageRun.size]
-        KageAction.JUMP_RISE -> if (p.vy > 7.0f) assets.kageJump[1] else assets.kageJump[2]
-        KageAction.JUMP_APEX -> assets.kageJump[3]
-        KageAction.JUMP_FALL -> assets.kageJump[4]
-        KageAction.LAND -> assets.kageJump[5]
+        KageAction.RUN -> look.run[((p.animTimer * RUN_CYCLE * look.run.size).toInt()) % look.run.size]
+        KageAction.JUMP_RISE -> if (p.vy > 7.0f) look.jump[1] else look.jump[2]
+        KageAction.JUMP_APEX -> look.jump[3]
+        KageAction.JUMP_FALL -> look.jump[4]
+        KageAction.LAND -> look.jump[5]
         KageAction.DASH -> {
             val progress = 1f - (p.actionTimer / GameConstants.DASH_DURATION)
-            if (progress < 0.22f) assets.kageDash[0] else assets.kageDash[1]
+            if (progress < 0.22f) look.dash[0] else look.dash[1]
         }
         KageAction.POWER_SLASH -> {
             val idx = ((1f - p.actionTimer / GameConstants.P01_DURATION) * 4f).toInt().coerceIn(0, 3)
-            assets.kageAtk3[idx]
+            look.atk3[idx]
         }
         KageAction.PARRY_GUARD -> {
             val elapsed = GameConstants.PARRY_HOLD_MAX - p.actionTimer
-            if (elapsed < 0.05f) assets.kageParry[0] else assets.kageParry[1]
+            if (elapsed < 0.05f) look.parry[0] else look.parry[1]
         }
-        KageAction.PARRY_DEFLECT -> assets.kageParry[2]
-        KageAction.HEAL -> assets.kageJump[0]
-        KageAction.HURT -> assets.kageParry[0]
-        KageAction.DEAD -> assets.kageJump[5]
-        else -> assets.kageStance          // sword moves have their own poses
+        KageAction.PARRY_DEFLECT -> look.parry[2]
+        KageAction.HEAL -> look.jump[0]
+        KageAction.HURT -> look.parry[0]
+        KageAction.DEAD -> look.jump[5]
+        else -> look.stance          // sword moves have their own poses
     }
 }
 

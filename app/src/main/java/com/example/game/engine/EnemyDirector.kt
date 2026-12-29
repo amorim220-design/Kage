@@ -173,6 +173,11 @@ object EnemyDirector {
                 continue
             }
 
+            if (engine.training?.holds(e, dt, player.x) == true) {
+                e.y = GameConstants.groundElevationAt(e.x)
+                continue
+            }
+
             when (e.type) {
                 EnemyType.E01_ASH_WANDERER -> {
                     activeAttackers = updateE01(e, dt, dx, dist, onScreen, activeAttackers, engine)
@@ -188,7 +193,13 @@ object EnemyDirector {
         }
     }
 
-    private fun hadEnough(e: EnemyEntity, engine: KageGameEngine) = e.type != EnemyType.B01_ASH_GUARDIAN && e.cutsTaken >= engine.difficulty.patience
+    /** Strikes now, with the usual warning. */
+    fun provoke(e: EnemyEntity, engine: KageGameEngine) {
+        e.facingRight = engine.player.x >= e.x
+        warn(e, engine)
+    }
+
+    private fun hadEnough(e: EnemyEntity, engine: KageGameEngine) = e.type != EnemyType.B01_ASH_GUARDIAN && e.cutsTaken >= engine.difficulty.patience && engine.training?.quiet != true
 
     /** Out of patience, it plants its feet and strikes through the combo. The warning is the same as always. */
     private fun answer(e: EnemyEntity, dx: Float, engine: KageGameEngine) {

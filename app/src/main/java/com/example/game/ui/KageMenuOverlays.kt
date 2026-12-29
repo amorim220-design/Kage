@@ -44,6 +44,7 @@ fun KageTitleScreen(
     difficulty: Difficulty,
     onStartZone: (ZoneId, Difficulty) -> Unit,
     onArrange: () -> Unit,
+    onArena: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showControlsModal by remember { mutableStateOf(false) }
@@ -183,6 +184,7 @@ fun KageTitleScreen(
                         )
                     }
                 }
+                ArenaCard(assets.zoneArt[3], onClick = onArena)
             }
         }
 
@@ -471,7 +473,7 @@ private fun ControlsHelpModal(moveControl: MoveControlSetting, onArrange: () -> 
 
 /** Opens the screen where each button is dragged and resized. */
 @Composable
-private fun ArrangeButton(onClick: () -> Unit) {
+internal fun ArrangeButton(onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),

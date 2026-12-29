@@ -143,25 +143,7 @@ fun KageHudOverlay(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // Real Measured FPS Badge (mandatory per user request)
-                    val fpsColor = when {
-                        hud.fps >= 50 -> KageElectricCyan
-                        hud.fps >= 30 -> KageAmber
-                        else -> KageDangerRed
-                    }
-                    Surface(
-                        color = KageGraphiteDeep.copy(alpha = 0.90f),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier
-                            .testTag("hud_fps_badge")
-                            .border(1.dp, fpsColor.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.hud_fps_format, hud.fps),
-                            style = MaterialTheme.typography.labelSmall.copy(color = fpsColor, fontSize = 11.sp),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                        )
-                    }
+                    FpsBadge(hud.fps)
 
                     // Mobile Readability Brightness Boost Button (48.dp touch target)
                     IconButton(
@@ -201,45 +183,7 @@ fun KageHudOverlay(
 
             // Under it: the combo on the left, what is said and announced in the middle, one below the other
             Box(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                Column(modifier = Modifier.widthIn(max = 126.dp)) {
-                    AnimatedVisibility(
-                        visible = hud.comboCount >= 2 || hud.lastMoveName.isNotEmpty(),
-                        enter = fadeIn(),
-                        exit = fadeOut()
-                    ) {
-                        Surface(
-                            color = KageIndigo.copy(alpha = 0.88f),
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.border(
-                                1.dp,
-                                if (hud.canRiposte) KageAmber else KageElectricCyan,
-                                RoundedCornerShape(6.dp)
-                            )
-                        ) {
-                            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
-                                if (hud.comboCount >= 2) {
-                                    Text(
-                                        text = stringResource(R.string.hud_combo_format, hud.comboCount),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = KageElectricCyan,
-                                            fontSize = 12.sp
-                                        )
-                                    )
-                                }
-                                if (hud.lastMoveName.isNotEmpty()) {
-                                    Text(
-                                        text = hud.lastMoveName,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = KageAmber,
-                                            fontSize = 10.sp
-                                        ),
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                ComboTag(hud)
                 // Always says which mode is being played
                 Text(
                     text = hud.difficulty.title,
@@ -325,6 +269,73 @@ fun KageHudOverlay(
     }
 }
 
+/** Hits in a row and the name of the last move. */
+@Composable
+internal fun ComboTag(hud: HudSnapshot) {
+    Column(modifier = Modifier.widthIn(max = 126.dp)) {
+        AnimatedVisibility(
+            visible = hud.comboCount >= 2 || hud.lastMoveName.isNotEmpty(),
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            Surface(
+                color = KageIndigo.copy(alpha = 0.88f),
+                shape = RoundedCornerShape(6.dp),
+                modifier = Modifier.border(
+                    1.dp,
+                    if (hud.canRiposte) KageAmber else KageElectricCyan,
+                    RoundedCornerShape(6.dp)
+                )
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    if (hud.comboCount >= 2) {
+                        Text(
+                            text = stringResource(R.string.hud_combo_format, hud.comboCount),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = KageElectricCyan,
+                                fontSize = 12.sp
+                            )
+                        )
+                    }
+                    if (hud.lastMoveName.isNotEmpty()) {
+                        Text(
+                            text = hud.lastMoveName,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = KageAmber,
+                                fontSize = 10.sp
+                            ),
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Frames per second as measured, never assumed. */
+@Composable
+internal fun FpsBadge(fps: Int) {
+    val fpsColor = when {
+        fps >= 50 -> KageElectricCyan
+        fps >= 30 -> KageAmber
+        else -> KageDangerRed
+    }
+    Surface(
+        color = KageGraphiteDeep.copy(alpha = 0.90f),
+        shape = RoundedCornerShape(6.dp),
+        modifier = Modifier
+            .testTag("hud_fps_badge")
+            .border(1.dp, fpsColor.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
+    ) {
+        Text(
+            text = stringResource(R.string.hud_fps_format, fps),
+            style = MaterialTheme.typography.labelSmall.copy(color = fpsColor, fontSize = 11.sp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+        )
+    }
+}
+
 @Composable
 private fun AngledStatusBar(
     fraction: Float,
@@ -377,7 +388,7 @@ private fun AngledStatusBar(
 }
 
 @Composable
-private fun BossHealthPanel(hud: HudSnapshot, modifier: Modifier = Modifier) {
+internal fun BossHealthPanel(hud: HudSnapshot, modifier: Modifier = Modifier) {
     val hpFrac = (hud.bossHp.toFloat() / hud.bossMaxHp).coerceIn(0f, 1f)
     Surface(
         color = KageGraphiteDeep.copy(alpha = 0.90f),

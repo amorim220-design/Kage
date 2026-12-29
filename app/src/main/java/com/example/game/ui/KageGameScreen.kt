@@ -81,6 +81,8 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     val sounds = remember { CombatSounds(context.applicationContext) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
     var frameTick by remember { mutableLongStateOf(0L) }
+    var look by remember(assets) { mutableStateOf(assets.kage) }
+    var arenaPanel by remember { mutableStateOf(ArenaPanel.OPTIONS) }
     var arranging by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf(engine.buildHudSnapshot()) }
     val focusRequester = remember { FocusRequester() }
@@ -134,6 +136,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
             }
             ScreenMode.PAUSED -> {
                 engine.screenMode = ScreenMode.PLAYING
+                arenaPanel = ArenaPanel.OPTIONS
                 hud = engine.buildHudSnapshot()
             }
             ScreenMode.DEFEAT, ScreenMode.VICTORY -> {
@@ -168,19 +171,37 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         engine.resetStage(startZone = zone, keepTitle = false)
                         hud = engine.buildHudSnapshot()
                     },
-                    onArrange = { arranging = true }
+                    onArrange = { arranging = true },
+                    onArena = {
+                        engine.startTraining()
+                        hud = engine.buildHudSnapshot()
+                    }
                 )
             }
             else -> {
+                val arena = engine.training
                 // Live 6-layer parallax world + sprites + VFX
                 KageWorldCanvas(
                     engine = engine,
                     assets = assets,
-                    frameTick = frameTick
+                    frameTick = frameTick,
+                    look = if (arena != null) look else assets.kage
                 )
 
                 // UI01 HUD (bars, Boss bar, measured FPS, brightness toggle, dialogue)
-                KageHudOverlay(
+                if (arena != null) ArenaBar(
+                    hud = hud,
+                    arena = arena,
+                    engine = engine,
+                    looks = assets.looks,
+                    look = look,
+                    onLook = { look = it },
+                    onPanel = {
+                        arenaPanel = it
+                        engine.screenMode = ScreenMode.PAUSED
+                        hud = engine.buildHudSnapshot()
+                    }
+                ) else KageHudOverlay(
                     hud = hud,
                     onPauseClick = {
                         engine.screenMode = ScreenMode.PAUSED
@@ -207,7 +228,25 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                 }
 
                 // Pause / Defeat / Victory overlays
-                when (if (arranging) ScreenMode.PLAYING else hud.screenMode) {
+                if (arena != null) {
+                    if (hud.screenMode == ScreenMode.PAUSED && !arranging) ArenaPanels(
+                        panel = arenaPanel,
+                        arena = arena,
+                        engine = engine,
+                        moveControl = moveControl,
+                        onArrange = { arranging = true },
+                        onResume = {
+                            engine.screenMode = ScreenMode.PLAYING
+                            arenaPanel = ArenaPanel.OPTIONS
+                            hud = engine.buildHudSnapshot()
+                        },
+                        onLeave = {
+                            arenaPanel = ArenaPanel.OPTIONS
+                            engine.resetStage(keepTitle = true)
+                            hud = engine.buildHudSnapshot()
+                        }
+                    )
+                } else when (if (arranging) ScreenMode.PLAYING else hud.screenMode) {
                     ScreenMode.PAUSED -> {
                         KagePauseOverlay(
                             hud = hud,

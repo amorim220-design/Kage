@@ -93,6 +93,7 @@ object GameConstants {
     // Hitstop & feedback (sword hits carry their own value in SwordMoves.kt)
     const val HITSTOP_PARRY = 0.075f
     const val KAGE_HURT_INVULN = 0.55f
+    const val FALL_DURATION = 0.9f
 
     // Enemy stats (KAGE_03 Section 2)
     const val E01_MAX_HP = 90           // was 35: three cuts ended every fight before a combo could grow
