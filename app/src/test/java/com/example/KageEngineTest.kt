@@ -479,20 +479,20 @@ class KageEngineTest {
     fun harderModesOnlyChangeTheEnemies() {
         val bases = listOf(GameConstants.E01_TELEGRAPH, GameConstants.E02_TELEGRAPH, 0.78f, 0.60f)
         for (b in bases) {
-            assertEquals(b, Difficulty.NORMAL.warningOf(b), 0f)
+            assertEquals(b, Difficulty.EASY.warningOf(b), 0f)
             for (m in Difficulty.entries) assertTrue("$m warns only ${m.warningOf(b)} s", m.warningOf(b) >= 0.30f)
-            assertTrue(Difficulty.HARD.warningOf(b) < b && Difficulty.NIGHTMARE.warningOf(b) < Difficulty.HARD.warningOf(b))
+            assertTrue(Difficulty.MEDIUM.warningOf(b) < b && Difficulty.HARD.warningOf(b) <= Difficulty.MEDIUM.warningOf(b))
         }
-        assertEquals(17, Difficulty.NORMAL.damage(17))
-        assertEquals(35, Difficulty.HARD.damage(20))
-        assertEquals(40, Difficulty.NIGHTMARE.damage(20))
+        assertEquals(17, Difficulty.EASY.damage(17))
+        assertEquals(27, Difficulty.MEDIUM.damage(20))
+        assertEquals(28, Difficulty.HARD.damage(20))
         // Changing it in the middle keeps the wounds the enemies already have
         val engine = KageGameEngine()
         val e = engine.enemies.first()
         e.hp = e.maxHp / 2
-        engine.chooseDifficulty(Difficulty.NIGHTMARE)
+        engine.chooseDifficulty(Difficulty.HARD)
         assertEquals(0.5f, e.hp / e.maxHp.toFloat(), 0.03f)
-        engine.chooseDifficulty(Difficulty.NORMAL)
+        engine.chooseDifficulty(Difficulty.EASY)
         assertEquals(0.5f, e.hp / e.maxHp.toFloat(), 0.03f)
     }
 
@@ -518,7 +518,7 @@ class KageEngineTest {
 
     @Test
     fun theFirstFightTellsTheModesApart() {
-        // Only tapping ATACAR: in Normal the enemy never gets to strike; in the others it strikes back through the combo
+        // Only tapping ATACAR: in Fácil the enemy never gets to strike; in the others it strikes back through the combo
         val count = Difficulty.entries.map { mode ->
             val engine = KageGameEngine()
             engine.chooseDifficulty(mode)
@@ -540,7 +540,7 @@ class KageEngineTest {
             }
             seen.size to strikes
         }
-        assertEquals(listOf(1, 2, 3), count.map { it.first })
+        assertEquals(listOf(1, 3, 4), count.map { it.first })
         assertTrue("Strikes per mode: $count", count[1].second > count[0].second && count[2].second > count[1].second)
     }
 
@@ -549,7 +549,7 @@ class KageEngineTest {
         val engine = KageGameEngine()
         engine.resetStage(ZoneId.Z01, keepTitle = false)
         val before = engine.enemies.size
-        engine.chooseDifficulty(Difficulty.NIGHTMARE)
+        engine.chooseDifficulty(Difficulty.HARD)
         repeat(60) { engine.stepFrame(frame) }
         assertEquals("They came before the fight", before, engine.enemies.size)
         val lone = engine.enemies.first { it.zone == ZoneId.Z01 }
@@ -562,9 +562,9 @@ class KageEngineTest {
             engine.stepFrame(frame)
             engine.enemies.filter { it.reinforcement > 0 && it.zone == ZoneId.Z01 }.forEach { came.add(it.id) }
         }
-        assertEquals(2, came.size)
+        assertEquals(3, came.size)
         assertEquals(engine.enemies.size, engine.enemies.map { it.id }.toSet().size)
-        engine.chooseDifficulty(Difficulty.NORMAL)
+        engine.chooseDifficulty(Difficulty.EASY)
         assertTrue(engine.enemies.none { it.reinforcement > 0 })
     }
 
@@ -640,5 +640,54 @@ class KageEngineTest {
             }
         }
         assertTrue("It never attacked", false)
+    }
+
+    @Test
+    fun eachKageHitsHarderThanTheOneBefore() {
+        // The same five cuts on an enemy that never falls
+        val hurt = KageStyle.entries.map { style ->
+            val engine = KageGameEngine()
+            engine.startTraining(com.example.game.engine.Training())
+            engine.style = style
+            var sum = 0
+            var before = engine.enemies[0].hp
+            engine.input.attackPressed = true
+            repeat(20) { engine.stepFrame(frame); val now = engine.enemies[0].hp; if (now < before) sum += before - now; before = now }
+            sum
+        }
+        assertTrue("$hurt", hurt[0] in 1 until hurt[1] && hurt[1] < hurt[2])
+    }
+
+    @Test
+    fun onlyTheSwordOfTheFirstKageHasNoPower() {
+        for (style in KageStyle.entries) {
+            val engine = KageGameEngine()
+            engine.startTraining(com.example.game.engine.Training())
+            engine.style = style
+            repeat(5) { engine.stepFrame(frame) }
+            engine.input.powerPressed = true
+            repeat(5) { engine.stepFrame(frame) }
+            val expected = when (style.power) { KagePower.NONE -> KageAction.IDLE; KagePower.WAVE -> KageAction.POWER_SLASH; KagePower.AXE -> KageAction.AXE_SLAM }
+            assertEquals(expected, engine.player.action)
+            assertEquals(style.power != KagePower.NONE, engine.buildHudSnapshot().hasPower)
+        }
+    }
+
+    @Test
+    fun difficultyDecidesHowManyFightAtOnce() {
+        for (mode in Difficulty.entries) {
+            val engine = KageGameEngine()
+            engine.chooseDifficulty(mode)
+            engine.resetStage(ZoneId.Z02, keepTitle = false)
+            engine.player.x = 28.5f
+            var most = 0
+            repeat(60 * 25) { i ->
+                engine.player.hp = engine.player.maxHp
+                if (i == 30) engine.enemies.first { it.zone == ZoneId.Z02 }.hp -= 1
+                engine.stepFrame(frame)
+                most = maxOf(most, engine.enemies.count { it.behavior != EnemyBehavior.DEAD && kotlin.math.abs(it.x - engine.player.x) < 5f })
+            }
+            assertEquals("$mode", mode.crowd, most)
+        }
     }
 }

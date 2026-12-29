@@ -95,7 +95,7 @@ fun KageTouchControls(
             }
         }
         for (p in placed) {
-            if (p.piece == ControlPiece.STICK) continue
+            if (p.piece == ControlPiece.STICK || (p.piece == ControlPiece.POWER && !hud.hasPower)) continue
             val at = Modifier
                 .align(Alignment.BottomStart)
                 .offset((p.x - p.touch / 2f).dp, (p.touch / 2f - p.y).dp)

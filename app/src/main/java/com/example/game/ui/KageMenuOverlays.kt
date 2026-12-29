@@ -509,7 +509,7 @@ private fun ControlsSummaryBox() {
             Text("• Dash (DASH → ATACAR): Estocada · (DASH → PESADO): Corte Fantasma, atravessa e corta pelas costas", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Text("• Contra-Golpe (APARO PERFEITO → ATACAR). Dash, salto e aparo cortam qualquer golpe", style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText))
             Spacer(Modifier.height(2.dp))
-            Text("MOVIMENTO & PODERES: A/D correr · Espaço saltar · Shift/L dash · Ctrl/C aparar · K/X/1 Relâmpago · Q curar · E ler R01", style = MaterialTheme.typography.labelSmall.copy(color = KageAmber))
+            Text("MOVIMENTO & PODERES: A/D correr · Espaço saltar · Shift/L dash · Ctrl/C aparar · K/X/1 poder (armadura e trovão) · Q curar · E ler R01", style = MaterialTheme.typography.labelSmall.copy(color = KageAmber))
         }
     }
 }

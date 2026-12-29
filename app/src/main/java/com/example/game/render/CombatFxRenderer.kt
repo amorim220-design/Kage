@@ -37,11 +37,17 @@ class CombatSheets(
     val glint: ImageBitmap,
     val soft: ImageBitmap,
     val emberWave: ImageBitmap,
-    val ashColumn: ImageBitmap
+    val ashColumn: ImageBitmap,
+    // Plain steel, for the Kage without lightning
+    val steelRibbon: ImageBitmap,
+    val steelThrust: ImageBitmap,
+    val steelBurst: ImageBitmap,
+    val steelSlam: ImageBitmap
 )
 
 /** Lights are added to the picture, so they glow over dark art without covering it. */
 fun DrawScope.drawFxFlashes(fx: CombatFx, sheets: CombatSheets, behind: Boolean, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float, ppu: Float) {
+    val steel = fx.charge == 0
     for (i in fx.flashes.indices) {
         val f = fx.flashes[i]
         if (f.behind != behind) continue
@@ -51,19 +57,19 @@ fun DrawScope.drawFxFlashes(fx: CombatFx, sheets: CombatSheets, behind: Boolean,
         val t = (f.age / f.duration).coerceIn(0f, 0.999f)
         val sy = toScreenY(f.y)
         when (f.sheet) {
-            FxSheet.THRUST -> frame(sheets.thrust, 4, (t * 4f).toInt(), f, sx, sy, w, 1f)
-            FxSheet.BURST -> frame(sheets.burst, 5, (t * 5f).toInt(), f, sx, sy, w, 1f)
+            FxSheet.THRUST -> frame(if (steel) sheets.steelThrust else sheets.thrust, 4, (t * 4f).toInt(), f, sx, sy, w, 1f)
+            FxSheet.BURST -> frame(if (steel) sheets.steelBurst else sheets.burst, 5, (t * 5f).toInt(), f, sx, sy, w, 1f)
             FxSheet.EMBER_BURST -> frame(sheets.emberBurst, 5, (t * 5f).toInt(), f, sx, sy, w, 1f)
             // Lightning changes shape while it lasts, and flickers out
             FxSheet.BOLT -> frame(sheets.bolt, 4, (f.variant + (t * 3f).toInt()) % 4, f, sx, sy, w, 1f - t * t)
             // Its ground line sits 34 px above the bottom of a 288 px tall frame
-            FxSheet.SLAM -> frame(sheets.slam, 5, (t * 5f).toInt(), f, sx, sy - w * (110f / 448f), w, 1f)
+            FxSheet.SLAM -> frame(if (steel) sheets.steelSlam else sheets.slam, 5, (t * 5f).toInt(), f, sx, sy - w * (110f / 448f), w, 1f)
             FxSheet.GLOW -> frame(sheets.glow, 1, 0, f, sx, sy, w, (1f - t) * (1f - t))
             FxSheet.CRACK -> {
                 val fade = ((1f - t) / 0.35f).coerceAtMost(1f)
                 frame(sheets.crack, 1, 0, f, sx, sy, w, fade, BlendMode.SrcOver, 0.55f)
                 val glow = 1f - t * 1.5f
-                if (glow > 0f) frame(sheets.crackLight, 1, 0, f, sx, sy, w, glow, BlendMode.Plus, 0.55f)
+                if (glow > 0f && !steel) frame(sheets.crackLight, 1, 0, f, sx, sy, w, glow, BlendMode.Plus, 0.55f)
             }
             FxSheet.EMBER_SLAM -> frame(sheets.emberSlam, 5, (t * 5f).toInt(), f, sx, sy - w * (110f / 448f), w, 1f)
             FxSheet.EMBER_CRACK -> {
@@ -121,7 +127,7 @@ fun DrawScope.drawFxSwings(fx: CombatFx, sheets: CombatSheets, toScreenX: (Float
         val alpha = if (t < 0.45f) 1f else 1f - (t - 0.45f) / 0.55f
         val sx = toScreenX(s.x + if (s.right) s.ahead else -s.ahead)
         withTransform({ translate(sx, toScreenY(s.y)) }) {
-            ribbon(if (s.ash) sheets.ashRibbon else sheets.ribbon, tail, head, s.from, s.to, s.tip * (1f + 0.05f * t), s.width * (1f - 0.35f * t), s.squash, s.tilt, s.right, ppu, alpha, s.ash)
+            ribbon(if (s.ash) sheets.ashRibbon else if (fx.charge == 0) sheets.steelRibbon else sheets.ribbon, tail, head, s.from, s.to, s.tip * (1f + 0.05f * t), s.width * (if (!s.ash && fx.charge == 0) 0.62f else 1f) * (1f - 0.35f * t), s.squash, s.tilt, s.right, ppu, alpha, s.ash)
         }
     }
 }
@@ -167,7 +173,16 @@ fun DrawScope.drawFxSparks(fx: CombatFx, toScreenX: (Float) -> Float, toScreenY:
         val len = (s.size * ppu * (0.35f + speed * 0.07f)).coerceAtMost(ppu * 0.9f)
         val dx = s.vx / speed * len
         val dy = -s.vy / speed * len
-        val color = if (s.warm) WARM else COLD
+        if (s.heal) {
+            // A round light that swells and goes out on its way up, with a short tail under it
+            val k = (left * 1.6f).coerceAtMost(1f) * (s.age / 0.10f).coerceAtMost(1f)
+            val r = s.size * ppu
+            drawLine(HEAL.copy(alpha = 0.45f * k), Offset(sx, sy + r * 5f), Offset(sx, sy), r * 0.55f, StrokeCap.Round, blendMode = BlendMode.Plus)
+            drawCircle(HEAL.copy(alpha = 0.32f * k), r * 1.5f, Offset(sx, sy), blendMode = BlendMode.Plus)
+            drawCircle(HEAL_CORE.copy(alpha = 0.90f * k), r * 0.55f, Offset(sx, sy), blendMode = BlendMode.Plus)
+            continue
+        }
+        val color = if (s.warm) WARM else if (fx.charge == 0) STEEL else COLD
         drawLine(color.copy(alpha = left), Offset(sx - dx, sy - dy), Offset(sx, sy), ppu * 0.028f * (0.3f + left), StrokeCap.Round, blendMode = BlendMode.Plus)
         if (left > 0.45f) drawLine(Color.White.copy(alpha = left), Offset(sx - dx * 0.4f, sy - dy * 0.4f), Offset(sx, sy), ppu * 0.013f, StrokeCap.Round, blendMode = BlendMode.Plus)
     }
@@ -187,5 +202,8 @@ fun DrawScope.drawLightningWave(sheets: CombatSheets, sx: Float, sy: Float, dir:
     }
 }
 
+private val HEAL = Color(0xFF38E07C)
+private val HEAL_CORE = Color(0xFFC8FFDC)
+private val STEEL = Color(0xFFC9CDD2)
 private val COLD = Color(0xFF2FA8FF)
 private val WARM = Color(0xFFFF8A2A)

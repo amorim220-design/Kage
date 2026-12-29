@@ -14,7 +14,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ArenaTest {
-    private fun arena(options: TrainingOptions = TrainingOptions(), mode: Difficulty = Difficulty.NORMAL): Pair<KageGameEngine, Training> {
+    private fun arena(options: TrainingOptions = TrainingOptions(), mode: Difficulty = Difficulty.EASY): Pair<KageGameEngine, Training> {
         val engine = KageGameEngine()
         engine.chooseDifficulty(mode)
         val arena = Training(options)
@@ -28,6 +28,7 @@ class ArenaTest {
     fun everyMoveOfTheListComesOutWhenShown() {
         for (mode in Difficulty.entries) for (slow in listOf(false, true)) for (move in MoveGuide.entries) {
             val (engine, arena) = arena(TrainingOptions(slow = slow), mode)
+            engine.style = if (move == MoveGuide.AXE) KageStyle.THUNDER else KageStyle.ARMOUR
             arena.show(engine, move)
             var out = false
             engine.run(30f) { if (engine.player.action == move.action) out = true }
@@ -46,7 +47,7 @@ class ArenaTest {
     @Test
     fun kageNeverFallsAndEnemiesNeverEnd() {
         for (foe in EnemyType.entries) {
-            val (engine, _) = arena(TrainingOptions(foe = foe, count = if (foe == EnemyType.B01_ASH_GUARDIAN) 1 else 3, strikes = true), Difficulty.NIGHTMARE)
+            val (engine, _) = arena(TrainingOptions(foe = foe, count = if (foe == EnemyType.B01_ASH_GUARDIAN) 1 else 3, strikes = true), Difficulty.HARD)
             var hurt = false
             engine.run(40f) {
                 if (engine.player.hp < engine.player.maxHp) hurt = true
@@ -74,7 +75,7 @@ class ArenaTest {
 
     @Test
     fun enemiesToldToStandStillNeverStrike() {
-        val (engine, _) = arena(TrainingOptions(count = 3), Difficulty.NIGHTMARE)
+        val (engine, _) = arena(TrainingOptions(count = 3), Difficulty.HARD)
         engine.run(20f) {
             if (engine.player.strikeQueue.next == null) engine.input.attackPressed = true
             assertTrue(engine.enemies.none { it.behavior == EnemyBehavior.TELEGRAPH || it.behavior == EnemyBehavior.ATTACK })
@@ -198,7 +199,7 @@ class ArenaTest {
             val measured = text("kage/$id/medidas.txt").lines().map { it.substringBefore(' ') }.toSet()
             for (line in text("kage/$id/poses.txt").lines().filter { ':' in it && !it.startsWith("altura") }) {
                 for (name in line.substringAfter(':').trim().split(' ')) {
-                    assertTrue("$id: $line", name.removeSuffix("*") in files && name.removeSuffix("*") in measured)
+                    assertTrue("$id: $line", name.trimEnd('*', '~') in files && name.trimEnd('*', '~') in measured)
                 }
             }
             // On its own, with nothing to borrow

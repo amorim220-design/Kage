@@ -15,6 +15,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.game.assets.KageAssetStore
 import com.example.game.audio.CombatSounds
 import com.example.game.engine.KageGameEngine
@@ -80,10 +83,19 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     val moveControl = remember { MoveControlSetting(context.applicationContext) }
     val sounds = remember { CombatSounds(context.applicationContext) }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner, sounds) {
+        val watch = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) sounds.hush() else if (event == Lifecycle.Event.ON_RESUME) sounds.wake()
+        }
+        owner.lifecycle.addObserver(watch)
+        onDispose { owner.lifecycle.removeObserver(watch) }
+    }
     var frameTick by remember { mutableLongStateOf(0L) }
     var look by remember(assets) { mutableStateOf(assets.kage) }
     var wanted by remember(assets) { mutableStateOf(assets.kage.id) }
     LaunchedEffect(assets, wanted) { if (look.id != wanted) look = assets.look(wanted) }
+    SideEffect { engine.style = if (hud.training) look.style else assets.kage.style }
     var arenaPanel by remember { mutableStateOf(ArenaPanel.OPTIONS) }
     var arranging by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf(engine.buildHudSnapshot()) }
@@ -236,6 +248,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         arena = arena,
                         engine = engine,
                         moveControl = moveControl,
+                        onDifficulty = changeDifficulty,
                         onArrange = { arranging = true },
                         onResume = {
                             engine.screenMode = ScreenMode.PLAYING

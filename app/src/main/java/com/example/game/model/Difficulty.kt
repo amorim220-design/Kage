@@ -1,9 +1,9 @@
 package com.example.game.model
 
 /**
- * How hard the enemies hit, how much time they give and what they dare to do. Normal is the game as it was tuned.
- * Numbers alone are not felt, because a combo keeps an enemy from ever striking: from Difícil on they come in
- * bigger groups, go around, and after a few cuts strike back through the combo.
+ * How hard the enemies hit, how much time they give and what they dare to do. Fácil is the game as it was first tuned.
+ * Numbers alone are not felt, because a combo keeps an enemy from ever striking: from Médio on they are faster and more of
+ * them come, go around and strike back through the combo; in Difícil four at a time are on Kage, and none of them waits.
  * Kage never changes: same blows, same run, same parry window.
  */
 enum class Difficulty(
@@ -18,21 +18,23 @@ enum class Difficulty(
     val attackersAtOnce: Int,
     /** Cuts an enemy takes in a row before it strikes back through them. Only a heavy cut, a parry or a dash answers that. */
     val patience: Int,
-    /** More enemies for every group, rising from the ash at Kage's back; and they keep to both sides. */
+    /** Which of the enemies waiting in the ash take part, 0 for none. From 1 on they also keep to both sides. */
     val reinforcements: Int,
+    /** How many can be around Kage at the same time. The others wait for one to fall. */
+    val crowd: Int,
     /** How many blows the Guardian can link before it rests. */
     val bossChain: Int,
     /** Seconds before the Guardian can be brought to its knees again by the last cut of a combo. */
     val bossBreath: Float
 ) {
-    NORMAL("NORMAL", "O ritmo de sempre.", 1f, 1f, 1f, 1f, 1f, 1f, 2, Int.MAX_VALUE, 0, 1, 0f),
-    HARD("DIFÍCIL", "Mais inimigos, que cercam e revidam no meio do combo.", 1.75f, 1.40f, 1.60f, 0.86f, 1.20f, 0.55f, 2, 3, 1, 2, 5f),
-    NIGHTMARE("PESADELO", "Muitos de uma vez, sem pausa. Revidam rápido e batem em dobro.", 2.00f, 1.65f, 1.60f, 0.74f, 1.40f, 0.30f, 3, 2, 2, 2, 7f);
+    EASY("FÁCIL", "Poucos inimigos, com tempo para respirar.", 1f, 1f, 1f, 1f, 1f, 1f, 2, Int.MAX_VALUE, 0, 2, 1, 0f),
+    MEDIUM("MÉDIO", "Inimigos mais rápidos e em maior número, até 3 de uma vez.", 1.35f, 1.25f, 1.25f, 0.80f, 1.35f, 0.45f, 3, 3, 1, 3, 2, 5f),
+    HARD("DIFÍCIL", "4 de uma vez em cima de você, atacando sem parar.", 1.40f, 1.35f, 1.35f, 0.66f, 1.60f, 0.12f, 4, 2, 2, 4, 2, 7f);
 
     val surrounds: Boolean get() = reinforcements > 0
 
     /** The blow that answers a combo is always given a little more time than the others: the thumb is busy cutting. */
-    fun answerWarning(base: Float): Float = maxOf(warningOf(base), if (this == HARD) 0.44f else 0.38f)
+    fun answerWarning(base: Float): Float = maxOf(warningOf(base), if (this == MEDIUM) 0.44f else 0.38f)
 
     fun damage(base: Int): Int = Math.round(base * harm)
     fun bossDamage(base: Int): Int = Math.round(base * bossHarm)

@@ -6,7 +6,7 @@ import android.media.SoundPool
 import android.os.SystemClock
 import kotlin.random.Random
 
-/** Short sounds of the sword and its hits. One voice pool, everything loaded up front. */
+/** Short sounds of the sword and its hits, and the rain that never stops. One voice pool, everything loaded up front. */
 class CombatSounds(context: Context) {
 
     private class Cue(val files: List<String>, val volume: Float, val gapMs: Long, val spread: Float = 0.06f) {
@@ -14,12 +14,25 @@ class CombatSounds(context: Context) {
     }
 
     private val cues = mapOf(
-        "corte" to Cue(listOf("corte0", "corte1"), 0.50f, 45),
-        "corte2" to Cue(listOf("corte1", "corte2"), 0.50f, 45),
-        "corte3" to Cue(listOf("corte3"), 0.62f, 60),
-        "pesado" to Cue(listOf("pesado"), 0.70f, 80),
-        "acerto" to Cue(listOf("acerto0", "acerto1", "acerto2"), 0.62f, 38, 0.10f),
-        "forte" to Cue(listOf("forte0", "forte1"), 0.85f, 70),
+        // The sword: made from the player's own recordings, heavier and with more lightning for the armour and for thunder
+        "corte" to Cue(listOf("corte_n0", "corte_n1"), 0.62f, 45, 0.07f),
+        "corte2" to Cue(listOf("corte_n1", "corte_n2"), 0.62f, 45, 0.07f),
+        "corte3" to Cue(listOf("corte_n3"), 0.70f, 60, 0.06f),
+        "pesado" to Cue(listOf("pesado_n", "pesado_n1"), 0.78f, 80, 0.05f),
+        "acerto" to Cue(listOf("acerto0", "acerto1", "acerto2"), 0.60f, 38, 0.09f),
+        "forte" to Cue(listOf("forte0", "forte1"), 0.82f, 70, 0.06f),
+        "corte_a" to Cue(listOf("corte_a0", "corte_a1"), 0.67f, 45, 0.07f),
+        "corte2_a" to Cue(listOf("corte_a1", "corte_a2"), 0.67f, 45, 0.07f),
+        "corte3_a" to Cue(listOf("corte_a3"), 0.75f, 60, 0.06f),
+        "pesado_a" to Cue(listOf("pesado_a", "pesado_a1"), 0.83f, 80, 0.05f),
+        "acerto_a" to Cue(listOf("acerto_a0", "acerto_a1", "acerto_a2"), 0.65f, 38, 0.09f),
+        "forte_a" to Cue(listOf("forte_a0", "forte_a1"), 0.87f, 70, 0.06f),
+        "corte_t" to Cue(listOf("corte_t0", "corte_t1"), 0.72f, 45, 0.07f),
+        "corte2_t" to Cue(listOf("corte_t1", "corte_t2"), 0.72f, 45, 0.07f),
+        "corte3_t" to Cue(listOf("corte_t3"), 0.80f, 60, 0.06f),
+        "pesado_t" to Cue(listOf("pesado_t", "pesado_t1"), 0.88f, 80, 0.05f),
+        "acerto_t" to Cue(listOf("acerto_t0", "acerto_t1", "acerto_t2"), 0.70f, 38, 0.09f),
+        "forte_t" to Cue(listOf("forte_t0", "forte_t1"), 0.92f, 70, 0.06f),
         "pancada" to Cue(listOf("pancada"), 0.80f, 120),
         "raio" to Cue(listOf("raio"), 0.60f, 120),
         "trovao" to Cue(listOf("trovao"), 0.90f, 300, 0.03f),
@@ -53,6 +66,18 @@ class CombatSounds(context: Context) {
         runCatching { context.assets.openFd("sons/$file.wav").use { pool.load(it, 1) } }.getOrNull()?.let { file to it }
     }.toMap()
 
+    /** The rain goes round without a seam: its end was mixed into its beginning. It starts as soon as it is loaded. */
+    private val rain: Int = runCatching { context.assets.openFd("sons/chuva.wav").use { pool.load(it, 1) } }.getOrDefault(0)
+
+    init {
+        pool.setOnLoadCompleteListener { p, id, status -> if (id == rain && status == 0) p.play(rain, RAIN, RAIN, 2, -1, 1f) }
+    }
+
+    /** Silent while the game is out of sight. */
+    fun hush() = pool.autoPause()
+
+    fun wake() = pool.autoResume()
+
     fun play(name: String) {
         val cue = cues[name] ?: return
         val now = SystemClock.uptimeMillis()
@@ -64,4 +89,8 @@ class CombatSounds(context: Context) {
     }
 
     fun release() = pool.release()
+
+    private companion object {
+        const val RAIN = 0.30f
+    }
 }

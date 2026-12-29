@@ -3,7 +3,9 @@ package com.example.game.assets
 import androidx.compose.ui.graphics.ImageBitmap
 import com.example.game.model.GameConstants
 import com.example.game.model.KageAction
+import com.example.game.model.KageStyle
 import com.example.game.model.PlayerState
+import com.example.game.model.SwordMove
 import com.example.game.model.SwordMoves
 import com.example.game.render.BodyShapes
 
@@ -14,7 +16,7 @@ import com.example.game.render.BodyShapes
  * middle of the body in the middle of its width and the feet 8 parts above the bottom, where the standing figure is 174
  * parts tall. Files are .png or .webp.
  * poses.txt says which drawings each pose shows, one pose to a line: "attack_1: corte_00 corte_02 corte_05* corte_08".
- * The star is the drawing of the hit. The poses are idle, run, jump (6: down, up, slower, top, falling, landed), atk1,
+ * The star is the drawing of the hit, one for each hit of the move, and a ~ after the name shows it from the other side. The poses are idle, run, jump (6: down, up, slower, top, falling, landed), atk1,
  * atk2 and atk3 (4: ready, out, further, done), parry (3), dash (2) and stance; a move with drawings of its own is
  * named after its action, such as attack_4, launcher or hurt. "altura: 244" is how many pixels tall the standing figure is.
  * Without a line in poses.txt, a pose takes the files called after it, such as run_0 and run_1.
@@ -38,8 +40,11 @@ class KageLook(
     val tall: Float = 174f,
     private val own: Map<KageAction, Pose> = emptyMap()
 ) {
-    /** Drawings in order, and which one is the hit (-1 when nothing says). */
-    class Pose(val frames: List<ImageBitmap>, val hit: Int = -1)
+    /** Drawings in order, which ones land the hits (none when nothing says) and which ones are turned around. */
+    class Pose(val frames: List<ImageBitmap>, val hits: List<Int> = emptyList(), val turned: List<Boolean> = emptyList())
+
+    /** How this one fights. */
+    val style: KageStyle get() = KageStyle.of(id)
 
     /** The drawing of its own for a sword move [t] seconds in, or null when it uses the shared ones. The blade is out exactly on the hit. */
     fun frame(action: KageAction, t: Float): ImageBitmap? {
@@ -47,10 +52,29 @@ class KageLook(
         val frames = pose.frames
         val move = SwordMoves.of(action)
         if (move == null) return if (action == KageAction.PLUNGE_FALL || action == KageAction.PLUNGE_IMPACT) frames[(t * 14f).toInt().coerceIn(frames.indices)] else null
-        val strike = if (pose.hit >= 0) pose.hit else if (frames.size < 3) 0 else (frames.size + 1) / 3
-        val hit = move.hits[0] - 0.012f
-        val at = if (t < hit) t / hit * strike else strike + (t - hit) / (move.end - hit) * (frames.size - strike)
-        return frames[at.toInt().coerceIn(frames.indices)]
+        return frames[at(pose, move, t)]
+    }
+
+    /** Whether the drawing of [frame] is turned around. */
+    fun mirrored(action: KageAction, t: Float): Boolean {
+        val pose = own[action] ?: return false
+        val move = SwordMoves.of(action) ?: return false
+        return pose.turned.getOrElse(at(pose, move, t)) { false }
+    }
+
+    /** Each hit falls on its own drawing, and the ones between share the time evenly. */
+    private fun at(pose: Pose, move: SwordMove, t: Float): Int {
+        val size = pose.frames.size
+        val hits = pose.hits.ifEmpty { listOf(if (size < 3) 0 else (size + 1) / 3) }
+        var t0 = 0f
+        var i0 = 0
+        for (k in 0 until minOf(hits.size, move.hits.size)) {
+            val t1 = move.hits[k] - 0.012f
+            if (t < t1) return (i0 + (t - t0) / (t1 - t0) * (hits[k] - i0)).toInt().coerceIn(0, size - 1)
+            t0 = t1
+            i0 = hits[k]
+        }
+        return (i0 + (t - t0) / (move.end - t0) * (size - i0)).toInt().coerceIn(0, size - 1)
     }
 
     /** The same for everything that is not a sword move and lasts a known time. */
@@ -78,8 +102,8 @@ class KageLook(
             val poses = (if ("poses.txt" in files) text("kage/$id/poses.txt") else "").lines().filter { ':' in it }
                 .associate { it.substringBefore(':').trim() to it.substringAfter(':').trim().split(' ') }
             fun pose(name: String): Pose = poses[name]?.let { said ->
-                val shown = said.mapNotNull { one(it.removeSuffix("*"))?.to(it.endsWith("*")) }
-                Pose(shown.map { it.first }, shown.indexOfFirst { it.second })
+                val shown = said.mapNotNull { one(it.trimEnd('*', '~'))?.to(it) }
+                Pose(shown.map { it.first }, shown.indices.filter { '*' in shown[it].second }, shown.map { '~' in it.second })
             } ?: Pose(generateSequence(0) { it + 1 }.map { one("${name}_$it") }.takeWhile { it != null }.map { it!! }.toList())
             val tall = poses["altura"]?.first()?.toFloatOrNull() ?: 174f
             /** As many as the poses ask for, holding the last one when there are fewer. */

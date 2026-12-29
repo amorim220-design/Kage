@@ -42,6 +42,7 @@ fun main(args: Array<String>) {
     val fotos = (a["fotos"] ?: "").split(",").filter { it.isNotBlank() }.map { it.toFloat() }.toMutableList()
     val desenha = a.containsKey("video") || fotos.isNotEmpty()
     var tick by mutableLongStateOf(0L)
+    e.style = KageStyle.of(a["versao"] ?: "normal")
     val cena = if (desenha) {
         val arte = runBlocking { KageAssetStore.load(android.content.Context(File("../app/src/main/assets"))) }
         val versao = runBlocking { arte.look(a["versao"] ?: arte.kage.id) }
@@ -100,6 +101,7 @@ fun golpes() {
     var falhas = 0
     for (lento in listOf(false, true)) for (m in Difficulty.entries) for (g in MoveGuide.entries) {
         val e = KageGameEngine(); e.chooseDifficulty(m); val arena = Training(TrainingOptions(slow = lento)); e.startTraining(arena)
+        e.style = if (g == MoveGuide.AXE) KageStyle.THUNDER else KageStyle.ARMOUR
         arena.show(e, g)
         var t = 0f; var saiu = false; val ordem = ArrayList<KageAction>()
         while (arena.showing != null && t < 30f) {
@@ -108,7 +110,7 @@ fun golpes() {
             if (ordem.lastOrNull() != e.player.action) ordem.add(e.player.action)
         }
         if (!saiu || t >= 30f) falhas++
-        if (!lento && m == Difficulty.NORMAL || !saiu || t >= 30f) println("%-4s %-9s %-22s %.1fs  %s".format(java.util.Locale.ROOT, if (saiu) "ok" else "NAO", m, g.title, t, ordem.joinToString(" ")))
+        if (!lento && m == Difficulty.EASY || !saiu || t >= 30f) println("%-4s %-9s %-22s %.1fs  %s".format(java.util.Locale.ROOT, if (saiu) "ok" else "NAO", m, g.title, t, ordem.joinToString(" ")))
     }
     println("falhas: $falhas")
 }

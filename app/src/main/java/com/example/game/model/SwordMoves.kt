@@ -1,7 +1,7 @@
 package com.example.game.model
 
 /** Which prepared light effect a move leaves behind the blade. */
-enum class TrailKind { NONE, FALLING, LOW, CUT_DOWN, CUT_UP, CUT_FLAT, OVERHEAD, RISING, SPIN, THRUST }
+enum class TrailKind { NONE, FALLING, LOW, CUT_DOWN, CUT_UP, CUT_FLAT, OVERHEAD, RISING, SPIN, THRUST, AXE }
 
 /**
  * One sword move. All times are in seconds from its start.
@@ -46,8 +46,12 @@ class SwordMove(
     val trailSize: Float = 1f,
     val swing: String = "corte",
     val nextLight: KageAction? = null,
-    val nextHeavy: KageAction? = null
-)
+    val nextHeavy: KageAction? = null,
+    /** The name when there is no lightning in the blade. */
+    private val plain: String = name
+) {
+    fun nameFor(style: KageStyle): String = if (style.charge == 0) plain else name
+}
 
 /**
  * Kage's moves and how they flow into each other. Every entry names the move that follows
@@ -105,13 +109,13 @@ object SwordMoves {
             KageAction.THUNDER_THRUST, "ESTOCADA RELÂMPAGO", floatArrayOf(0.05f, 0.10f, 0.15f), intArrayOf(7, 7, 10), next = 0.20f, end = 0.36f,
             reach = 2.9f, step = 17f, seek = false, knock = 3.5f, hitstop = 0.036f, kick = 0.10f, energy = 4f, strong = true,
             trail = TrailKind.THRUST, trailSize = 1.2f, swing = "raio",
-            nextLight = KageAction.ATTACK_4, nextHeavy = KageAction.THUNDER_FINISH
+            nextLight = KageAction.ATTACK_4, nextHeavy = KageAction.THUNDER_FINISH, plain = "ESTOCADA"
         ),
         SwordMove(
             KageAction.THUNDER_FINISH, "FECHO DO TROVÃO", floatArrayOf(0.14f, 0.24f), intArrayOf(14, 34), next = 0.36f, end = 0.62f,
             reach = 3.9f, around = true, step = 2.0f, knock = 6.5f, launch = 9.4f, hitstop = 0.100f, kick = 0.34f, energy = 10f, strong = true, finisher = true,
             trail = TrailKind.SPIN, trailSize = 1.75f, swing = "raio",
-            nextLight = KageAction.ATTACK_1, nextHeavy = KageAction.LAUNCHER
+            nextLight = KageAction.ATTACK_1, nextHeavy = KageAction.LAUNCHER, plain = "FECHO DA LÂMINA"
         ),
         SwordMove(
             KageAction.LAUNCHER, "CORTE ASCENDENTE", floatArrayOf(0.05f), intArrayOf(12), next = 0.13f, end = 0.36f,
@@ -176,6 +180,13 @@ object SwordMoves {
             reach = 2.95f, step = 5.4f, knock = 3.0f, stagger = 1.1f, hitstop = 0.070f, kick = 0.24f, energy = 10f, strong = true,
             trail = TrailKind.CUT_FLAT, trailSize = 1.4f, swing = "pesado",
             nextLight = KageAction.ATTACK_3, nextHeavy = KageAction.THUNDER_FINISH
+        ),
+        // ---- Special of the thunder Kage: whirls the axe around twice and brings it down on the ground --------
+        SwordMove(
+            KageAction.AXE_SLAM, "MACHADO DO TROVÃO", floatArrayOf(0.28f, 0.72f, 1.28f), intArrayOf(9, 9, 44), next = 1.58f, end = 1.95f,
+            reach = 3.4f, around = true, step = 1.0f, knock = 5.0f, launch = 10.0f, stagger = 1.2f, hitstop = 0.110f, kick = 0.36f, energy = 0f, strong = true, finisher = true,
+            trail = TrailKind.AXE, trailSize = 1.35f, swing = "pesado",
+            nextLight = KageAction.ATTACK_1, nextHeavy = KageAction.LAUNCHER
         )
     )
 

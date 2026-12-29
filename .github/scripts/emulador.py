@@ -44,10 +44,16 @@ sh("; ".join(["input tap 2228 918"] * 5)); foto("a5-combo-do-dedo")
 # as outras versões do Kage: o botão troca entre as três e volta para a primeira
 for nome in ("armadura", "trovao"):
     toca("KAGE"); time.sleep(3); foto(f"b-{nome}-1"); toca("DE NOVO"); time.sleep(1.3); foto(f"b-{nome}-2"); time.sleep(2.5)
+    if nome == "trovao":
+        # o machado, no botão do relâmpago
+        sh("input tap 553 731")
+        for k in range(3): foto(f"b-machado-{k}")
+        time.sleep(2)
 toca("KAGE"); time.sleep(2); foto("b-normal-de-volta")
 toca("LENTO"); time.sleep(0.5); toca("DE NOVO"); time.sleep(4); foto("a6-lento"); time.sleep(5); toca("LENTO")
 toca("TREINO"); time.sleep(1); foto("a7-opcoes")
 toca("3"); toca("ATACA"); time.sleep(0.6); foto("a7b-opcoes-tres"); toca("VOLTAR"); time.sleep(3); foto("a8-tres-atacando")
+toca("TREINO"); time.sleep(0.8); toca("DIFÍCIL"); time.sleep(0.6); foto("a8b-opcoes-dificil"); toca("VOLTAR"); time.sleep(3); foto("a8c-dificil-1"); time.sleep(2); foto("a8c-dificil-2")
 toca("TREINO"); time.sleep(0.6); toca("GUARD"); time.sleep(0.6); foto("a9-opcoes-guardiao"); toca("VOLTAR"); time.sleep(2.5); foto("a10-guardiao")
 video.join(); subprocess.run(["adb", "pull", "/sdcard/arena.mp4", str(saida / "arena.mp4")])
 sh("input keyevent KEYCODE_BACK"); time.sleep(1); foto("a11-voltar-abre-opcoes")
@@ -61,7 +67,7 @@ time.sleep(1); foto("03-escolheu")
 sh("input keyevent KEYCODE_BACK"); time.sleep(1)
 if "JOGAR" not in (sh("uiautomator dump /sdcard/ui.xml"), sh("cat /sdcard/ui.xml"))[1]: sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
 sh("input tap 2300 60"); time.sleep(1)
-comeca("NORMAL", "04-dificuldade"); foto("04-comecou")
+comeca("FÁCIL", "04-dificuldade"); foto("04-comecou")
 time.sleep(3)
 foto("04-inicio")
 video = threading.Thread(target=lambda: sh("screenrecord --size 1200x540 --time-limit 40 /sdcard/luta.mp4"))
@@ -95,7 +101,7 @@ toca("PRONTO"); time.sleep(1); toca("CONTINUAR"); time.sleep(1); foto("11c-jogo-
 sh("input tap 1700 600"); foto("11c-salto-no-lugar-novo")
 # a escolha tem de continuar depois de fechar o app
 sh(f"am force-stop {pkg}"); time.sleep(1); sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
-comeca("NORMAL"); time.sleep(3); foto("12-botoes-lembrados")
+comeca("FÁCIL"); time.sleep(3); foto("12-botoes-lembrados")
 sh(f"am force-stop {pkg}"); time.sleep(1); sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
 toca("CONTROLES"); time.sleep(2); foto("12-lembrou")
 # os botões com as setas, na tela normal e numa tela pequena e menos comprida
@@ -103,7 +109,7 @@ def abre_com_setas(nome):
     toca("SETAS"); sh("input keyevent KEYCODE_BACK"); time.sleep(1)
     if "JOGAR" not in (sh("uiautomator dump /sdcard/ui.xml"), sh("cat /sdcard/ui.xml"))[1]:
         sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
-    comeca("NORMAL", nome + "-escolha"); time.sleep(4); foto(nome)
+    comeca("FÁCIL", nome + "-escolha"); time.sleep(4); foto(nome)
 abre_com_setas("13-setas")
 # o ícone na lista de apps e na tela inicial
 sh("input keyevent KEYCODE_HOME; settings put system user_rotation 0"); time.sleep(3)
@@ -123,7 +129,7 @@ sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(10)
 foto("a13-titulo-pequeno"); toca("ARENA DE TREINO"); time.sleep(3); foto("a14-arena-pequena")
 toca("GOLPES"); time.sleep(1); foto("a15-golpes-pequena"); toca("VOLTAR"); time.sleep(0.6); toca("TREINO"); time.sleep(1); foto("a16-opcoes-pequena")
 sh("input swipe 960 800 960 300 400"); time.sleep(0.8); toca("SAIR DA ARENA"); time.sleep(1.5)
-comeca("PESADELO", "14-tela-pequena-escolha"); time.sleep(4); foto("14-tela-pequena")
+comeca("DIFÍCIL", "14-tela-pequena-escolha"); time.sleep(4); foto("14-tela-pequena")
 sh("input tap 1734 906; input tap 1734 906; input tap 1734 906"); foto("15-tela-pequena-ataque")
 (saida / "gfxinfo.txt").write_text(sh(f"dumpsys gfxinfo {pkg}"))
 (saida / "pid.txt").write_text(sh(f"pidof {pkg}"))

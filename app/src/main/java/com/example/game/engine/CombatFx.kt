@@ -42,7 +42,7 @@ class FxSwing(
     var age = -delay
 }
 
-class FxSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val life: Float, val size: Float, val warm: Boolean, val gravity: Float) {
+class FxSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val life: Float, val size: Float, val warm: Boolean, val gravity: Float, val heal: Boolean = false) {
     var age = 0f
 }
 
@@ -65,6 +65,18 @@ class CombatFx {
         private set
     private var kickVx = 0f
     private var kickVy = 0f
+    /** The green light around Kage while he heals: where, and how much of it is left. */
+    var healX = 0f
+        private set
+    var healY = 0f
+        private set
+    var healAge = 0f
+        private set
+    var healFor = 0f
+        private set
+    private var healNext = 0f
+    /** How much lightning this Kage carries, as in KageStyle. At 0 the lights of the sword are plain steel. */
+    var charge = 0
     var bodyTime = 0f            // the clock the bodies bend to
         private set
     var punch = 0f               // short zoom on the big hits
@@ -76,10 +88,12 @@ class CombatFx {
         sparks.clear()
         ghosts.clear()
         cues.clear()
+        healFor = 0f
         kickX = 0f; kickY = 0f; kickVx = 0f; kickVy = 0f; punch = 0f
     }
 
     fun flash(f: FxFlash) {
+        if (charge == 0 && (f.sheet == FxSheet.BOLT || f.sheet == FxSheet.GLOW)) return
         if (flashes.size >= MAX_FLASHES) flashes.removeAt(0)
         flashes.add(f)
     }
@@ -100,7 +114,7 @@ class CombatFx {
     }
 
     fun cue(name: String) {
-        if (cues.size < 12) cues.add(name)
+        if (cues.size < 12) cues.add(if (name in SWORD) name + VOICE[charge] else name)
     }
 
     /** Hands over the sounds asked for since the last call. */
@@ -124,6 +138,35 @@ class CombatFx {
         val a = Random.nextFloat() * 2f * PI.toFloat()
         val v = speed * (0.35f + 0.65f * Random.nextFloat())
         add(FxSpark(x, y, cos(a) * v, sin(a) * v + 2f, 0.28f + 0.35f * Random.nextFloat(), 0.20f + 0.25f * Random.nextFloat(), false, 9f))
+    }
+
+    /** Starts the green light that rises around Kage. */
+    fun healing(x: Float, y: Float, seconds: Float) {
+        healX = x
+        healY = y
+        healAge = 0f
+        healFor = seconds
+        healNext = 0f
+    }
+
+    /** Small green lights leave the ground around Kage and climb over his head. */
+    private fun riseHeal(d: Float) {
+        if (healFor <= 0f) return
+        healAge += d
+        if (healAge >= healFor) {
+            healFor = 0f
+            return
+        }
+        while (healNext < healAge && healNext < healFor - 0.30f) {
+            healNext += 0.017f
+            add(
+                FxSpark(
+                    healX + (Random.nextFloat() - 0.5f) * 1.7f, healY + 0.05f + Random.nextFloat() * 0.7f,
+                    (Random.nextFloat() - 0.5f) * 0.5f, 2.6f + 2.2f * Random.nextFloat(),
+                    0.60f + 0.60f * Random.nextFloat(), 0.035f + 0.075f * Random.nextFloat() * Random.nextFloat(), false, -2.4f, heal = true
+                )
+            )
+        }
     }
 
     /** Embers thrown ahead of an enemy's blow. */
@@ -192,6 +235,7 @@ class CombatFx {
         bodyTime += (if (frozen) dt * 0.22f else dt) * slow
         flashes.removeAll { it.age += d; it.age >= it.duration }
         ghosts.removeAll { it.age += d; it.age >= it.duration }
+        riseHeal(d)
         sparks.removeAll { s ->
             s.age += d
             s.x += s.vx * d
@@ -203,7 +247,24 @@ class CombatFx {
         }
     }
 
+    /** Lightning crawling over the body of the thunder Kage, more of it while he fights. */
+    fun crawl(x: Float, y: Float, right: Boolean, busy: Boolean, d: Float) {
+        if (charge < 2) return
+        crawlNext -= d
+        if (crawlNext > 0f) return
+        crawlNext = if (busy) 0.12f else 0.22f + 0.2f * Random.nextFloat()
+        flash(FxFlash(
+            FxSheet.BOLT, x + (Random.nextFloat() - 0.5f) * 0.7f, y + 0.35f + Random.nextFloat() * 1.2f, 0.7f + 0.5f * Random.nextFloat(), 0.12f, right,
+            rotation = Random.nextFloat() * 360f, variant = Random.nextInt(4), followKage = true, behind = Random.nextInt(3) == 0, strength = 0.55f
+        ))
+    }
+
+    private var crawlNext = 0f
+
     private companion object {
+        /** Sounds that change with the weight of the sword. */
+        val SWORD = setOf("corte", "corte2", "corte3", "pesado", "acerto", "forte")
+        val VOICE = arrayOf("", "_a", "_t")
         const val MAX_FLASHES = 26
         const val MAX_SPARKS = 90
         const val KICK_FORCE = 26f

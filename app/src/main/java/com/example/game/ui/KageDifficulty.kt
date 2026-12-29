@@ -34,20 +34,20 @@ import com.example.ui.theme.*
 class DifficultySetting(context: Context) {
     private val prefs = context.getSharedPreferences("jogo", Context.MODE_PRIVATE)
 
-    var mode by mutableStateOf(Difficulty.entries.firstOrNull { it.name == prefs.getString("dificuldade", null) } ?: Difficulty.NORMAL)
+    var mode by mutableStateOf(Difficulty.entries.firstOrNull { it.name == prefs.getString("modo", null) } ?: Difficulty.EASY)
         private set
 
     fun choose(difficulty: Difficulty) {
         mode = difficulty
-        prefs.edit().putString("dificuldade", difficulty.name).apply()
+        prefs.edit().putString("modo", difficulty.name).apply()
     }
 }
 
 internal val Difficulty.color: Color
     get() = when (this) {
-        Difficulty.NORMAL -> KageElectricCyan
-        Difficulty.HARD -> KageAmber
-        Difficulty.NIGHTMARE -> KageDangerRed
+        Difficulty.EASY -> KageElectricCyan
+        Difficulty.MEDIUM -> KageAmber
+        Difficulty.HARD -> KageDangerRed
     }
 
 /** Shown before every start: one tap on a card picks the mode and begins. */

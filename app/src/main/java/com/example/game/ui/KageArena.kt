@@ -36,6 +36,7 @@ import com.example.game.engine.TrainingOptions
 import com.example.game.model.EnemyType
 import com.example.game.model.HudSnapshot
 import com.example.game.model.MoveGroup
+import com.example.game.model.Difficulty
 import com.example.game.model.MoveGuide
 import com.example.game.model.ScreenMode
 import com.example.ui.theme.*
@@ -101,7 +102,7 @@ fun ArenaBar(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Chip(stringResource(R.string.arena_options), "arena_options") { onPanel(ArenaPanel.OPTIONS) }
-            Chip(stringResource(R.string.arena_moves, hud.movesSeen, MoveGuide.entries.size), "arena_moves") { onPanel(ArenaPanel.MOVES) }
+            Chip(stringResource(R.string.arena_moves, hud.movesSeen, MoveGuide.of(engine.style).size), "arena_moves") { onPanel(ArenaPanel.MOVES) }
             Chip(stringResource(R.string.arena_kage, look.title), "arena_look", on = versions.size > 1) {
                 onLook(versions[(versions.indexOf(look.id) + 1) % versions.size])
             }
@@ -118,7 +119,7 @@ fun ArenaBar(
                 val move = last
                 if (hud.bossActive) BossHealthPanel(hud, Modifier.widthIn(max = 340.dp))
                 else if (hud.showing != null) Chip(stringResource(R.string.arena_showing, hud.showing), "arena_showing", on = true) {}
-                else if (move != null && hud.screenMode == ScreenMode.PLAYING) Chip(stringResource(R.string.arena_again, move.title), "arena_again") { arena.show(engine, move) }
+                else if (move != null && hud.screenMode == ScreenMode.PLAYING) Chip(stringResource(R.string.arena_again, move.titleFor(engine.style)), "arena_again") { arena.show(engine, move) }
             }
             Spacer(Modifier.width(126.dp))
         }
@@ -132,6 +133,7 @@ fun ArenaPanels(
     arena: Training,
     engine: KageGameEngine,
     moveControl: MoveControlSetting,
+    onDifficulty: (Difficulty) -> Unit,
     onArrange: () -> Unit,
     onResume: () -> Unit,
     onLeave: () -> Unit
@@ -154,14 +156,14 @@ fun ArenaPanels(
                 .border(1.8.dp, KageCopper, RoundedCornerShape(14.dp))
                 .clickable(remember { MutableInteractionSource() }, indication = null) {}
         ) {
-            if (panel == ArenaPanel.MOVES) MovesPanel(arena, engine, onResume) else OptionsPanel(arena, engine, moveControl, onArrange, onResume, onLeave)
+            if (panel == ArenaPanel.MOVES) MovesPanel(arena, engine, onResume) else OptionsPanel(arena, engine, moveControl, onDifficulty, onArrange, onResume, onLeave)
         }
     }
 }
 
 @Composable
 private fun OptionsPanel(
-    arena: Training, engine: KageGameEngine, moveControl: MoveControlSetting, onArrange: () -> Unit, onResume: () -> Unit, onLeave: () -> Unit
+    arena: Training, engine: KageGameEngine, moveControl: MoveControlSetting, onDifficulty: (Difficulty) -> Unit, onArrange: () -> Unit, onResume: () -> Unit, onLeave: () -> Unit
 ) {
     var chosen by remember(arena) { mutableStateOf(arena.options) }
     fun pick(next: TrainingOptions) {
@@ -175,10 +177,17 @@ private fun OptionsPanel(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(stringResource(R.string.arena_title), style = MaterialTheme.typography.headlineMedium.copy(color = KageAmber))
+        // Brings as many enemies as the stage puts around Kage in that mode, all of them striking
+        var mode by remember(arena) { mutableStateOf(engine.difficulty) }
+        Choice("DIFICULDADE", Difficulty.entries.map { it.title to it }, mode) {
+            mode = it
+            onDifficulty(it)
+            pick(chosen.copy(count = if (chosen.foe == EnemyType.B01_ASH_GUARDIAN) 1 else it.crowd, strikes = true, endless = false))
+        }
         Choice("INIMIGO", listOf("ERRANTE" to EnemyType.E01_ASH_WANDERER, "VIGIA" to EnemyType.E02_PAPER_WATCHER, "GUARDIÃO" to EnemyType.B01_ASH_GUARDIAN), chosen.foe) {
             pick(chosen.copy(foe = it, count = if (it == EnemyType.B01_ASH_GUARDIAN) 1 else chosen.count))
         }
-        if (chosen.foe != EnemyType.B01_ASH_GUARDIAN) Choice("QUANTOS", listOf("1" to 1, "2" to 2, "3" to 3), chosen.count) { pick(chosen.copy(count = it)) }
+        if (chosen.foe != EnemyType.B01_ASH_GUARDIAN) Choice("QUANTOS", listOf("1" to 1, "2" to 2, "3" to 3, "4" to 4), chosen.count) { pick(chosen.copy(count = it)) }
         Choice("ELE", listOf("FICA PARADO" to false, "ATACA" to true), chosen.strikes) { pick(chosen.copy(strikes = it)) }
         Choice("VIDA DELE", listOf("SEM FIM" to true, "NORMAL" to false), chosen.endless) { pick(chosen.copy(endless = it)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -201,7 +210,7 @@ private fun OptionsPanel(
 @Composable
 private fun <T> Choice(label: String, options: List<Pair<String, T>>, current: T, onPick: (T) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan), modifier = Modifier.width(82.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan), modifier = Modifier.width(96.dp))
         for ((name, value) in options) {
             val on = value == current
             OutlinedButton(
@@ -233,9 +242,9 @@ private fun MovesPanel(arena: Training, engine: KageGameEngine, onResume: () -> 
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (group in MoveGroup.entries) {
                 Text(group.title, style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan))
-                for (line in MoveGuide.entries.filter { it.group == group }.chunked(3)) {
+                for (line in MoveGuide.of(engine.style).filter { it.group == group }.chunked(3)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (move in line) MoveTile(move, move.action in arena.seen, Modifier.weight(1f)) {
+                        for (move in line) MoveTile(move, move.titleFor(engine.style), move.action in arena.seen, Modifier.weight(1f)) {
                             arena.show(engine, move)
                             onResume()
                         }
@@ -248,7 +257,7 @@ private fun MovesPanel(arena: Training, engine: KageGameEngine, onResume: () -> 
 }
 
 @Composable
-private fun MoveTile(move: MoveGuide, seen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun MoveTile(move: MoveGuide, title: String, seen: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         color = if (seen) KageIndigo else KageGraphiteDeep.copy(alpha = 0.7f),
@@ -258,7 +267,7 @@ private fun MoveTile(move: MoveGuide, seen: Boolean, modifier: Modifier, onClick
     ) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(move.title, style = MaterialTheme.typography.labelSmall.copy(color = KageAshText), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.labelSmall.copy(color = KageAshText), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(move.how, style = MaterialTheme.typography.bodyMedium.copy(color = KageMutedText, fontSize = 11.sp, lineHeight = 13.sp), maxLines = 2)
             }
             Icon(

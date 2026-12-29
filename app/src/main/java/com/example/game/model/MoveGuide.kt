@@ -1,6 +1,6 @@
 package com.example.game.model
 
-enum class MoveGroup(val title: String) { MOVE("MOVIMENTO"), LIGHT("LEVES"), HEAVY("PESADOS E TROVÃO"), AIR("NO AR"), DASH("DASH E APARO") }
+enum class MoveGroup(val title: String) { MOVE("MOVIMENTO"), LIGHT("LEVES"), HEAVY("PESADOS"), AIR("NO AR"), DASH("DASH E APARO") }
 
 /**
  * One line of the arena's list: how to do a move with the buttons, and the taps with which Kage shows it.
@@ -30,6 +30,7 @@ enum class MoveGuide(val action: KageAction, val group: MoveGroup, val how: Stri
     THRUST(KageAction.THUNDER_THRUST, MoveGroup.HEAVY, "ATACAR 3 vezes, PESADO", "LLLH"),
     THUNDER(KageAction.THUNDER_FINISH, MoveGroup.HEAVY, "ATACAR 4 vezes, PESADO", "LLLLH"),
     LIGHTNING(KageAction.POWER_SLASH, MoveGroup.HEAVY, "RELÂMPAGO", "T", "CORTE RELÂMPAGO"),
+    AXE(KageAction.AXE_SLAM, MoveGroup.HEAVY, "RELÂMPAGO", "T"),
 
     LAUNCH(KageAction.LAUNCHER, MoveGroup.AIR, "ATACAR, PESADO", "LH"),
     AIR_1(KageAction.AIR_ATTACK_1, MoveGroup.AIR, "ATACAR, PESADO, ATACAR", "LHL"),
@@ -46,4 +47,15 @@ enum class MoveGuide(val action: KageAction, val group: MoveGroup, val how: Stri
     COUNTER(KageAction.COUNTER_RIPOSTE, MoveGroup.DASH, "Aparo perfeito, ATACAR", "!PL");
 
     val title: String = name ?: SwordMoves.of(action)!!.name
+
+    fun titleFor(style: KageStyle): String = if (this == PLUNGE) title else SwordMoves.of(action)?.nameFor(style) ?: title
+
+    companion object {
+        private val lists = KageStyle.entries.associateWith { s ->
+            entries.filter { (it != LIGHTNING || s.power == KagePower.WAVE) && (it != AXE || s.power == KagePower.AXE) }
+        }
+
+        /** What each Kage can do: the lightning button brings the wave for one, the axe for another and nothing for the first. */
+        fun of(style: KageStyle): List<MoveGuide> = lists.getValue(style)
+    }
 }

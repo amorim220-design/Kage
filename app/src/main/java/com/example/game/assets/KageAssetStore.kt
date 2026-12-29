@@ -148,6 +148,10 @@ class KageAssetStore(
                 b01Dead = s("b01_dead.png"),
                 vfx = CombatSheets(
                     ribbon = v("fita"),
+                    steelRibbon = v("fita_aco"),
+                    steelThrust = v("estocada_aco"),
+                    steelBurst = v("estouro_aco"),
+                    steelSlam = v("pancada_aco"),
                     thrust = v("estocada"),
                     burst = v("estouro"),
                     emberBurst = v("brasa"),

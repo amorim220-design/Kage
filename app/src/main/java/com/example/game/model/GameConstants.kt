@@ -86,6 +86,10 @@ object GameConstants {
     const val KAGE_MAX_ENERGY = 100f
     const val ENERGY_PASSIVE_CAP = 25f
     const val ENERGY_PASSIVE_RATE = 4.5f
+    // The axe of the thunder Kage answers the lightning button in place of the wave
+    const val AXE_ENERGY_COST = 30f
+    const val AXE_COOLDOWN = 1.0f
+
     const val HEAL_AMOUNT = 35
     const val HEAL_MAX_CHARGES = 3
     const val HEAL_DURATION = 0.75f

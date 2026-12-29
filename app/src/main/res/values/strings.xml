@@ -60,7 +60,7 @@
     <string name="defeat_title">KAGE CAIU</string>
     <string name="defeat_subtitle">A tempestade ainda pulsa em sua lâmina.</string>
     <string name="victory_title">GUARDIÃO DE CINZAS DERROTADO</string>
-    <string name="victory_subtitle">Mei: “Sua lâmina está inteira. Você, nem tanto.”\nCorte Relâmpago (P01) e Núcleo de Forja conquistados.</string>
+    <string name="victory_subtitle">Mei: “Sua lâmina está inteira. Você, nem tanto.”\nNúcleo de Forja conquistado.</string>
     <string name="brightness_boost">BRILHO +</string>
     <string name="cd_move_left">Mover para esquerda</string>
     <string name="cd_move_right">Mover para direita</string>

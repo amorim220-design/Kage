@@ -4,17 +4,17 @@ stance: lg06
 run: lr15 lr16 lr17 lr18 lr19 lr20 lr21 lr22 lr23 lr24 lr25 lr26 lr27 lr28 lr29 lr30 lr31 lr32 lr33 lr34 lr35 lr36 lr37 lr38
 jump: ul01 lj03 lj05 lj06 lc25 lb12
 dash: ul01 ld07
-atk1: lf07 le21 lb12 lg06
-atk2: lf10 le16 ua07 lg06
-atk3: lf10 lb12 lb12 lg06
+atk1: lf10 lf12 le16 lg06
+atk2: uc08 le18 lf12 lg06
+atk3: lf10 lf12 lb12 lg06
 parry: ua01 ua02 ul04
-attack_1: lf10 lf12 le18* le21 le21
-attack_2: lg00 lg02 le21* le16 lc25
-attack_3: lf07 le16* le21 ua07 lg04
-heavy_slash: ua02 lf10 lf10 lb12* lb12 lb12 le21 lg00
+attack_1: lf10 lf12* le16 uc08
+attack_2: uc08 le18* lg02 lf12
+attack_3: lf10 lf12* uc08 lf10 lf12* le21 uc08
+heavy_slash: ua02 lf10 lf10 lf12 lb12* lb12 ul01 uc08 lg02
 launcher: ul01 ul02* ul04 ul05 lc25
 air_attack_1: um02 lc22* lc23 lc25
-air_attack_2: lc25 lc27 lc22* lc27 lc29
+air_attack_2: lc25 lc22* ul02 um01
 air_attack_4: um01 um02 um04* um04 ul05
 air_cut_up: ul05 ul02* ul04 ul05
 air_cut_down: um02 um03* um04 um04 um04
@@ -24,4 +24,14 @@ hurt: uh01 uh02 uh05 uh08
 heal: uc01 uc02 uc02 uc02 uc02 uc08 uc10
 dead: ud00 ud01 ud02 ud03 ud04 ud05 ud06 ud07 ud08 ud09 ud10 ud11
 parry_deflect: ua09 ua06 ua05
-counter_riposte: ua09 ua07* ua06 lg04
+counter_riposte: ua02 lb12* lb12 le21 lg04
+attack_4: lf12 le18* uc08* ua07* lb12* lf12* le16* uc08 lg02
+attack_5: lf07 le18~ le16* uc08~ le18~ lb12* lb12 le21 lg04
+low_sweep: ul01 lb12* ul01~ ul01 lg00
+heavy_2: uc08 ul01 ul02* lf12 lf10 lb12* lb12 le21 lg02
+heavy_3: lf10 um01 um01 um05* um05 ul01 ul01 uc08
+thunder_thrust: ld07 lb12* le18* lb12* le21 lg00
+thunder_finish: ua02 lf07 le18~ le18* le16~ lf10 um05* um05 ul01 ul01 uc08 lg02
+air_attack_3: ul05 lc22* lc22* lc22* lc22* ul05
+dash_strike: ld07 lb12* lb12 le21 lg00
+phantom_cut: ld07 ld07 ld07 uc08 le18* ua07* lb12* lb12 lg02

@@ -34,7 +34,8 @@ class KagePose {
 fun KagePose.setAttack(action: KageAction, t: Float, a: KageLook): Boolean {
     val move = SwordMoves.of(action)
     a.frame(action, t)?.let {
-        set(it)             // this Kage has drawings of its own for the move, already leaning as they should
+        // This Kage has drawings of its own for the move, already leaning as they should
+        set(it, if (action == KageAction.AIR_ATTACK_3) (t / 0.28f).coerceAtMost(1f) * 720f else 0f, mirror = a.mirrored(action, t), spin = action == KageAction.AIR_ATTACK_3)
         return true
     }
     val first = move?.hits?.get(0) ?: 0f

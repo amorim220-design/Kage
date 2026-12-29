@@ -474,6 +474,17 @@ private fun DrawScope.drawKage(
     // A breath of light behind Kage keeps the figure readable on a small screen
     softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.13f + 0.03f * Bodies.fight, HALO_KAGE, BlendMode.SrcOver)
 
+    // The heal: a green light that starts at the ground and climbs past the head as it goes out
+    val heal = engine.fx
+    if (heal.healFor > 0f) {
+        val t = heal.healAge / heal.healFor
+        val k = (t / 0.15f).coerceAtMost(1f) * ((1f - t) / 0.45f).coerceAtMost(1f)
+        val hx = toScreenX(heal.healX)
+        val hy = toScreenY(heal.healY)
+        softLight(assets.vfx.soft, hx, hy - ppu * 0.05f, ppu * 3.2f, ppu * 1.0f, 0.80f * k, HALO_HEAL)
+        softLight(assets.vfx.soft, hx, hy - ppu * (0.45f + 1.15f * t), ppu * 2.6f, ppu * (2.2f + 1.9f * t), 0.62f * k, HALO_HEAL)
+    }
+
     val pose = kagePose
     if (!pose.setAttack(p.action, p.moveTime, look)) {
         if (p.flipTimer > 0f) {
@@ -485,16 +496,19 @@ private fun DrawScope.drawKage(
     val body = Bodies.kage(engine)
     body.driveKage(p, pose, look, engine.fx.bodyTime)
 
-    val blinkAlpha = if (p.invulnTimer > 0f && p.action != KageAction.DASH && ((worldTime * 24f).toInt() % 2 == 0)) {
+    val blinkAlpha = if (p.invulnTimer > 0f && p.action != KageAction.DASH && p.action != KageAction.AXE_SLAM && ((worldTime * 24f).toInt() % 2 == 0)) {
         0.55f
     } else 1f
 
+    // The blue of the lightning is only for who carries it; plain steel gets a touch of warm light
+    val charged = engine.style.charge > 0
+    val glow = if (charged) KageElectricCyan else STEEL_LIGHT
     val tint = when {
         p.action == KageAction.PARRY_GUARD || p.action == KageAction.PARRY_DEFLECT ||
-            p.action == KageAction.COUNTER_RIPOSTE || p.action == KageAction.DASH_STRIKE -> KageElectricCyan.copy(alpha = 0.28f)
-        p.action == KageAction.PHANTOM_CUT && p.moveTime < GameConstants.PHANTOM_TRAVEL -> KageElectricCyan.copy(alpha = 0.80f)
-        p.action == KageAction.THUNDER_THRUST || p.action == KageAction.THUNDER_FINISH -> KageElectricCyan.copy(alpha = 0.22f)
-        p.action == KageAction.HEAVY_SLASH -> KageAmber.copy(alpha = 0.28f)
+            p.action == KageAction.COUNTER_RIPOSTE || p.action == KageAction.DASH_STRIKE -> glow.copy(alpha = if (charged) 0.28f else 0.14f)
+        p.action == KageAction.PHANTOM_CUT && p.moveTime < GameConstants.PHANTOM_TRAVEL -> glow.copy(alpha = if (charged) 0.80f else 0.45f)
+        charged && (p.action == KageAction.THUNDER_THRUST || p.action == KageAction.THUNDER_FINISH) -> KageElectricCyan.copy(alpha = 0.22f)
+        !charged && p.action == KageAction.HEAVY_SLASH -> KageAmber.copy(alpha = 0.12f)
         p.action == KageAction.HURT -> KageDangerRed.copy(alpha = 0.42f)
         else -> Color.Transparent
     }
@@ -506,7 +520,7 @@ private fun DrawScope.drawKage(
             val chargeR = ppu * (0.45f + progress * 1.8f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(KageAmber.copy(alpha = 0.55f), KageElectricCyan.copy(alpha = 0.25f), Color.Transparent),
+                    colors = if (charged) listOf(KageElectricCyan.copy(alpha = 0.40f), KageElectricCyan.copy(alpha = 0.18f), Color.Transparent) else listOf(KageAmber.copy(alpha = 0.22f), KageAmber.copy(alpha = 0.08f), Color.Transparent),
                     center = Offset(sx, feetY - ppu * 1.15f),
                     radius = chargeR
                 ),
@@ -578,9 +592,10 @@ private fun DrawScope.drawGhosts(fx: CombatFx, assets: KageAssetStore, look: Kag
             // The dash leaves Kage behind: the figure itself, armour and all, turned into blue light that thins out
             val sx = toScreenX(g.x)
             val sy = toScreenY(g.y)
-            softLight(assets.vfx.soft, sx, sy - 0.85f * ppu, 1.9f * ppu, 2.2f * ppu, 0.26f * left, HALO_KAGE)
-            drawKagePose(ghostPose, look.tall, sx, sy, ppu, g.right, 0.78f * left, GHOST_LIGHT)
-        } else drawKagePose(ghostPose, look.tall, toScreenX(g.x), toScreenY(g.y), ppu, g.right, 0.45f * left, GHOST_TINT)
+            if (fx.charge > 0) softLight(assets.vfx.soft, sx, sy - 0.85f * ppu, 1.9f * ppu, 2.2f * ppu, 0.26f * left, HALO_KAGE)
+            // Without lightning only a grey blur stays behind
+            drawKagePose(ghostPose, look.tall, sx, sy, ppu, g.right, (if (fx.charge > 0) 0.78f else 0.42f) * left, if (fx.charge > 0) GHOST_LIGHT else GHOST_STEEL)
+        } else drawKagePose(ghostPose, look.tall, toScreenX(g.x), toScreenY(g.y), ppu, g.right, (if (fx.charge > 0) 0.45f else 0.30f) * left, if (fx.charge > 0) GHOST_TINT else GHOST_STEEL)
     }
 }
 
@@ -589,6 +604,12 @@ private val GHOST_LIGHT = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
     0.16f, 0.30f, 0.06f, 0f, 14f,
     0.40f, 0.78f, 0.16f, 0f, 74f,
     0.44f, 0.86f, 0.18f, 0f, 138f,
+    0f, 0f, 0f, 1f, 0f
+)))
+private val GHOST_STEEL = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+    0.35f, 0.50f, 0.10f, 0f, 22f,
+    0.35f, 0.50f, 0.10f, 0f, 24f,
+    0.35f, 0.52f, 0.12f, 0f, 30f,
     0f, 0f, 0f, 1f, 0f
 )))
 private val GHOST_TINT = ColorFilter.tint(KageElectricCyan, BlendMode.SrcAtop)
@@ -600,6 +621,8 @@ private val HARD_RIM = 0xFFE0A050.toInt()
 private val NIGHTMARE_RIM = 0xFFE0523A.toInt()
 private val WARN_RIM = 0xFFFF5A24.toInt()
 private val HALO_KAGE = lightTint(KageElectricCyan)
+private val STEEL_LIGHT = Color(0xFFE8E4DA)
+private val HALO_HEAL = lightTint(Color(0xFF3CF08A))
 private val HALO_VIOLET = lightTint(KageVoidViolet)
 private val HALO_AMBER = lightTint(KageAmber)
 private val HALO_WARN = lightTint(Color(0xFFFF6A2E))
@@ -684,9 +707,9 @@ private fun DrawScope.drawEnemy(
     // Getting ready to strike, the whole edge of the body turns red hot
     // Otherwise the light on its edge tells how dangerous it is in this mode
     val rim = if (warning) WARN_RIM else when (engine.difficulty) {
-        Difficulty.NORMAL -> ENEMY_RIM
-        Difficulty.HARD -> HARD_RIM
-        Difficulty.NIGHTMARE -> NIGHTMARE_RIM
+        Difficulty.EASY -> ENEMY_RIM
+        Difficulty.MEDIUM -> HARD_RIM
+        Difficulty.HARD -> NIGHTMARE_RIM
     }
     drawBody(body, engine, e.x, if (isBoss) 2.9f else GameConstants.KAGE_HEIGHT, sx + shake, feetY, groundY - feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight)
     warnings.note(e, sx + shake, feetY)

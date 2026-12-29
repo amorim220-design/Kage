@@ -47,6 +47,7 @@ enum class KageAction {
     PHANTOM_CUT,
     COUNTER_RIPOSTE,
     POWER_SLASH,
+    AXE_SLAM,
     PARRY_GUARD,
     PARRY_DEFLECT,
     HEAL,
@@ -329,6 +330,7 @@ data class HudSnapshot(
     val canRiposte: Boolean = false,
     val dashReady: Boolean = true,
     val powerReady: Boolean = true,
+    val hasPower: Boolean = false,
     val parryReady: Boolean = true,
     val bossActive: Boolean = false,
     val bossHp: Int = 0,
@@ -343,8 +345,9 @@ data class HudSnapshot(
     val defeatedCount: Int = 0,
     val totalEnemies: Int = 0,
     val highBrightness: Boolean = false,
-    val difficulty: Difficulty = Difficulty.NORMAL,
+    val difficulty: Difficulty = Difficulty.EASY,
     val movesSeen: Int = 0,              // in the arena
     val showing: String? = null,
+    val training: Boolean = false,
     val screenMode: ScreenMode = ScreenMode.TITLE
 )

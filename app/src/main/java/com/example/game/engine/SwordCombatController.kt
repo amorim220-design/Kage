@@ -26,7 +26,10 @@ object SwordCombatController {
     fun ignoresGravity(p: PlayerState): Boolean =
         p.action == KageAction.DASH_STRIKE || (p.action == KageAction.PHANTOM_CUT && p.moveTime < GameConstants.PHANTOM_TRAVEL + 0.10f)
 
-    private fun rhythmSpeed(p: PlayerState) = GameConstants.RHYTHM_SPEED[GameConstants.rhythmLevel(p.comboCount)]
+    /** The axe keeps its own weight: a long combo does not hurry it. */
+    private fun rhythmSpeed(engine: KageGameEngine) = engine.player.let { p ->
+        if (p.action == KageAction.AXE_SLAM) 1f else GameConstants.RHYTHM_SPEED[GameConstants.rhythmLevel(p.comboCount)] * engine.style.pace
+    }
 
     /** The running move is past the point where something else may take over. */
     fun canLeaveMove(p: PlayerState): Boolean = when (p.action) {
@@ -81,6 +84,16 @@ object SwordCombatController {
         return start(engine, if (next == KageAction.PLUNGE_FALL) KageAction.HEAVY_SLASH else next, moveAxis)
     }
 
+    /** The special of the thunder Kage. Nothing knocks it out of his hands before it comes down. */
+    fun startAxe(engine: KageGameEngine, moveAxis: Float) {
+        engine.player.strikeQueue.clear()
+        start(engine, KageAction.AXE_SLAM, moveAxis)
+        val p = engine.player
+        p.invulnTimer = maxOf(p.invulnTimer, SwordMoves.of(KageAction.AXE_SLAM)!!.hits.last() + 0.25f)
+        gather(engine)
+        engine.fx.cue("raio")
+    }
+
     private fun isFree(a: KageAction): Boolean =
         a == KageAction.IDLE || a == KageAction.RUN || a == KageAction.JUMP_RISE || a == KageAction.JUMP_APEX ||
             a == KageAction.JUMP_FALL || a == KageAction.LAND
@@ -101,7 +114,7 @@ object SwordCombatController {
         p.attackHitIds.clear()
         p.phantomMarks.clear()
         p.outOfCombatTimer = 0f
-        p.lastMoveName = move.name
+        p.lastMoveName = move.nameFor(engine.style)
         p.lastMoveTimer = 1.35f
 
         p.lastMove = action
@@ -132,9 +145,9 @@ object SwordCombatController {
             }
             move.air -> p.vy = p.vy.coerceIn(-1.6f, 3.4f)
         }
-        engine.fx.cue(move.swing)
+        engine.fx.cue(if (engine.style.charge == 0 && move.swing == "raio") "pesado" else move.swing)
         engine.fx.dropPending()
-        for (i in move.hits.indices) if (action != KageAction.THUNDER_FINISH || i == 1) trail(engine, move, i, move.hits[i] / rhythmSpeed(p))
+        for (i in move.hits.indices) if (action != KageAction.THUNDER_FINISH || i == 1) trail(engine, move, i, move.hits[i] / rhythmSpeed(engine))
         if (action == KageAction.THUNDER_FINISH) gather(engine)
         if (action == KageAction.THUNDER_THRUST || action == KageAction.DASH_STRIKE) thrustLight(engine, move)
         return true
@@ -235,7 +248,7 @@ object SwordCombatController {
         }
 
         val move = SwordMoves.of(p.action) ?: return
-        val step = dt * rhythmSpeed(p)
+        val step = dt * rhythmSpeed(engine)
         p.moveTime += step
         p.actionTimer = move.end - p.moveTime
         steer(engine, move, dt)
@@ -340,15 +353,31 @@ object SwordCombatController {
                 }
             KageAction.HEAVY_3 -> groundBreak(engine, p.x + dir * 1.1f, 1.0f)
             KageAction.THUNDER_FINISH -> if (index == 1) thunderBurst(engine)
+            KageAction.AXE_SLAM -> if (index == move.hits.lastIndex) axeBurst(engine) else fx.cue("pesado")
             KageAction.PHANTOM_CUT -> if (index == 0) {
                 // Out the other side: turn back to the enemies just crossed
                 if (p.phantomMarks.isNotEmpty()) p.facingRight = !p.facingRight
                 fx.flash(FxFlash(FxSheet.BOLT, p.x - dir * 2.0f, p.y + 1.0f, 4.6f, 0.22f, p.facingRight, variant = 1))
-                fx.cue("raio")
+                if (engine.style.charge > 0) fx.cue("raio") else fx.cue("corte3")
             }
             else -> Unit
         }
+        spark(engine, move, index)
         strikeWith(engine, move, index)
+    }
+
+    /** What leaves the blade as it cuts: nothing from plain steel, a thread of lightning from the armour, a tangle from thunder. */
+    private fun spark(engine: KageGameEngine, move: SwordMove, index: Int) {
+        val charge = engine.style.charge
+        if (charge == 0 || (charge == 1 && index < move.hits.lastIndex)) return
+        val p = engine.player
+        val dir = if (p.facingRight) 1f else -1f
+        val last = index == move.hits.lastIndex
+        // Out at the point of the blade, so the body and the sword stay in sight
+        for (i in 0 until if (last) charge else 1) engine.fx.flash(FxFlash(
+            FxSheet.BOLT, p.x + dir * 1.75f, p.y + if (move.trail == TrailKind.LOW) 0.4f else 1.2f, if (charge == 1) 1.5f else if (last) 2.3f else 1.7f, if (charge == 1) 0.12f else 0.14f,
+            p.facingRight, rotation = (index * 47 + i * 65) % 90 - 45f, variant = index + i, followKage = true, behind = i > 0, strength = if (last) 0.9f else 0.6f
+        ))
     }
 
     private fun strikeWith(engine: KageGameEngine, move: SwordMove, index: Int) {
@@ -361,7 +390,7 @@ object SwordCombatController {
             }
             return
         }
-        strike(engine, move, index, move.reach, move.around) {}
+        strike(engine, move, index, move.reach * engine.style.reach, move.around) {}
     }
 
     private inline fun strike(engine: KageGameEngine, move: SwordMove, index: Int, reach: Float, around: Boolean, extra: (EnemyEntity) -> Unit) {
@@ -390,7 +419,8 @@ object SwordCombatController {
         val lastHit = index == move.hits.size - 1
         val strong = move.strong && lastHit
         val rhythm = GameConstants.rhythmLevel(p.comboCount)
-        var damage = move.damage[index] * GameConstants.RHYTHM_DAMAGE[rhythm]
+        val style = engine.style
+        var damage = style.damage(move.damage[index].toFloat()) * GameConstants.RHYTHM_DAMAGE[rhythm]
         if (boss && e.behavior == EnemyBehavior.STAGGER) damage *= 1.4f
         val airborne = !boss && e.y > GameConstants.groundElevationAt(e.x) + 0.10f
 
@@ -406,8 +436,8 @@ object SwordCombatController {
             dead -> move.hitstop + 0.018f
             else -> move.hitstop
         }
-        engine.freeze(freeze)
-        if (lastHit || index % 2 == 0) fx.kick(push * (0.5f + move.kick * 4f), if (move.launch > 0f && lastHit) move.kick * 2.4f else 0f)
+        engine.freeze(freeze * style.weight)
+        if (lastHit || index % 2 == 0) fx.kick(push * (0.5f + move.kick * 4f) * style.weight, if (move.launch > 0f && lastHit) move.kick * 2.4f else 0f)
         if (move.finisher && lastHit) {
             fx.zoom(if (move.action == KageAction.THUNDER_FINISH) 0.050f else 0.026f)
             engine.addCameraShake(move.kick * 0.45f)
@@ -435,12 +465,14 @@ object SwordCombatController {
                 fx.cue("final")
             }
         } else if (firm) Unit
-        else if (!boss) react(p, move, e, push, lastHit, airborne)
+        else if (!boss) react(p, move, e, push, lastHit, airborne).also { if (lastHit) e.vx *= style.push }
         else if (move.stagger >= 1.0f && lastHit && e.bossBreath <= 0f) {
             e.bossBreath = engine.difficulty.bossBreath
             e.behavior = EnemyBehavior.STAGGER
             e.stateTimer = 1.15f
         }
+
+        if (style.charge == 2 && lastHit) jump(engine, e, push)
 
         if (!p.moveConnected) {
             p.moveConnected = true
@@ -451,6 +483,24 @@ object SwordCombatController {
         p.energy = (p.energy + if (p.attackHitIds.size == 1) move.energy else 1f).coerceAtMost(GameConstants.KAGE_MAX_ENERGY)
         p.comboCount++
         p.comboDisplayTimer = GameConstants.COMBO_KEEP_SEC
+    }
+
+    /** From whoever thunder cuts, the lightning jumps to the next enemy close by. */
+    private fun jump(engine: KageGameEngine, from: EnemyEntity, push: Float) {
+        val next = engine.enemies.filter { it !== from && it.behavior != EnemyBehavior.DEAD && it.id !in engine.player.attackHitIds && engine.canBeHit(it) && abs(it.x - from.x) < JUMP_REACH }
+            .minByOrNull { abs(it.x - from.x) } ?: return
+        val gap = next.x - from.x
+        engine.fx.flash(FxFlash(FxSheet.BOLT, from.x, from.y + 1.1f, (abs(gap) * 1.7f).coerceAtLeast(2f), 0.18f, gap >= 0f, variant = next.id % 4))
+        engine.fx.flash(FxFlash(FxSheet.BURST, next.x, next.y + 1.0f, 1.4f, 0.16f))
+        engine.damageEnemy(next, JUMP_DAMAGE, if (gap >= 0f) 1f else -1f, isHeavy = false, breaks = false)
+        next.flinch = 0.14f
+        next.flinchDir = if (gap >= 0f) 1f else -1f
+        if (next.behavior == EnemyBehavior.DEAD) {
+            next.vx = push * 4f
+            next.vy = 3f
+            engine.fx.embers(next.x, next.y, 1.7f, 16)
+            engine.fx.cue("cinza")
+        }
     }
 
     /** The way of the cut picks how the body takes it; two in a row never look alike. */
@@ -548,7 +598,7 @@ object SwordCombatController {
         groundBreak(engine, p.x, 1.1f)
         engine.addCameraShake(0.16f)
         // Hits both sides and throws everyone up, ready for the next cut
-        strike(engine, PLUNGE_BLAST, 0, GameConstants.PLUNGE_AOE_RADIUS, around = true) {}
+        strike(engine, PLUNGE_BLAST, 0, GameConstants.PLUNGE_AOE_RADIUS * engine.style.reach, around = true) {}
     }
 
     /** The thrown lightning and returned arrows hit with the same weight as the blade. */
@@ -587,11 +637,10 @@ object SwordCombatController {
      */
     private fun trail(engine: KageGameEngine, move: SwordMove, index: Int, hitAt: Float) {
         val p = engine.player
-        val k = move.trailSize * (1f + 0.05f * GameConstants.rhythmLevel(p.comboCount))
+        val k = move.trailSize * (0.5f + 0.5f * engine.style.reach) * (1f + 0.05f * GameConstants.rhythmLevel(p.comboCount))
         val t = 0.19f + 0.05f * move.trailSize
-        fun swing(from: Float, to: Float, tip: Float, squash: Float, tilt: Float = 0f, x: Float = 0.10f, y: Float = 1.28f, time: Float = t, width: Float = 0.52f) {
-            val sweep = if (abs(to - from) > 300f) 0.10f else 0.055f
-            engine.fx.swing(FxSwing(p.x, p.y + y, x, p.facingRight, from, to, tip * k, width * k, squash, tilt, time, sweep, (hitAt - sweep + 0.006f).coerceAtLeast(0f)))
+        fun swing(from: Float, to: Float, tip: Float, squash: Float, tilt: Float = 0f, x: Float = 0.10f, y: Float = 1.28f, time: Float = t, width: Float = 0.52f, sweep: Float = if (abs(to - from) > 300f) 0.10f else 0.055f, late: Float = 0f) {
+            engine.fx.swing(FxSwing(p.x, p.y + y, x, p.facingRight, from, to, tip * k, width * k, squash, tilt, time, sweep, (hitAt + late - sweep + 0.006f).coerceAtLeast(0f)))
         }
         when (move.trail) {
             TrailKind.CUT_DOWN -> swing(128f, -36f, 1.70f, 0.84f)
@@ -605,6 +654,9 @@ object SwordCombatController {
                 if (move.air) swing(if (back) 20f else 200f, if (back) -330f else -150f, 1.95f, 0.88f, x = 0f, y = 0.95f, time = 0.17f)
                 else swing(if (back) -190f else 200f, if (back) 175f else -170f, 2.35f, 0.34f, tilt = 5f, x = 0f, y = 1.05f, time = t + 0.05f)
             }
+            // Two rounds at the height of the shoulders, then over the head and down
+            TrailKind.AXE -> if (index < move.hits.lastIndex) swing(200f, -520f, 1.12f, 0.30f, tilt = 6f, x = 0f, y = 1.42f, time = 0.46f, width = 0.40f, sweep = 0.40f, late = 0.36f)
+                else swing(150f, -48f, 1.75f, 1.0f, width = 0.85f)
             TrailKind.FALLING -> swing(62f, -148f, 1.75f, 0.95f, x = 0f, y = 0.95f)
             TrailKind.LOW -> swing(200f, -170f, 2.35f, 0.20f, x = 0f, y = 0.35f)
             TrailKind.THRUST, TrailKind.NONE -> Unit
@@ -632,19 +684,34 @@ object SwordCombatController {
         val fx = engine.fx
         val move = SwordMoves.of(KageAction.THUNDER_FINISH)!!
         fx.flash(FxFlash(FxSheet.GLOW, p.x, p.y + 1.0f, 9.0f, 0.26f, behind = true, strength = 0.9f))
-        fx.flash(FxFlash(FxSheet.BURST, p.x, p.y + 1.1f, 5.6f, 0.34f, behind = true))
+        // Steel alone breaks the ground, and nothing bursts out of the body
+        val steel = engine.style.charge == 0
+        if (!steel) fx.flash(FxFlash(FxSheet.BURST, p.x, p.y + 1.1f, 5.6f, 0.34f, behind = true))
         for (i in 0..4) fx.flash(FxFlash(FxSheet.BOLT, p.x, p.y + 1.1f, 6.8f, 0.24f, true, rotation = -14f - i * 38f, variant = i, behind = true))
-        groundBreak(engine, p.x, 1.35f)
-        fx.radialSparks(p.x, p.y + 1.0f, 26, 15f)
+        groundBreak(engine, p.x, if (engine.style.charge == 0) 1.1f else 1.35f)
+        fx.radialSparks(p.x, p.y + if (steel) 0.2f else 1.0f, if (steel) 10 else 26, if (steel) 9f else 15f)
         fx.kick(0f, 1.6f)
+        fx.cue(if (engine.style.charge == 0) "forte" else "trovao")
+    }
+
+    /** The axe bites the ground ahead of Kage and the lightning comes down on it. */
+    private fun axeBurst(engine: KageGameEngine) {
+        val p = engine.player
+        val fx = engine.fx
+        val x = p.x + (if (p.facingRight) 1f else -1f) * AXE_LANDS
+        fx.flash(FxFlash(FxSheet.GLOW, x, p.y + 0.8f, 6.0f, 0.26f, behind = true, strength = 0.35f))
+        for (i in 0..3) fx.flash(FxFlash(FxSheet.BOLT, x, p.y + 1.6f, 5.0f, 0.24f, i % 2 == 0, rotation = -90f + (i - 1.5f) * 24f, variant = i, behind = true))
+        groundBreak(engine, x, 1.45f, light = 0.45f)
+        fx.radialSparks(x, p.y + 0.4f, 24, 14f)
+        engine.addCameraShake(0.20f)
         fx.cue("trovao")
     }
 
-    private fun groundBreak(engine: KageGameEngine, x: Float, k: Float, behind: Boolean = true) {
+    private fun groundBreak(engine: KageGameEngine, x: Float, k: Float, behind: Boolean = true, light: Float = 1f) {
         val g = GameConstants.groundElevationAt(x)
         val fx = engine.fx
         fx.flash(FxFlash(FxSheet.CRACK, x, g + 0.02f, 4.6f * k, 1.5f, behind = true))
-        fx.flash(FxFlash(FxSheet.SLAM, x, g, 4.8f * k, 0.34f, behind = behind))
+        fx.flash(FxFlash(FxSheet.SLAM, x, g, 4.8f * k, 0.34f, behind = behind, strength = light))
         fx.radialSparks(x, g + 0.3f, 10, 11f)
         fx.kick(0f, -1.7f * k)
         fx.cue("pancada")
@@ -658,9 +725,10 @@ object SwordCombatController {
         val y = e.y + (if (boss) 1.45f else 1.05f)
         val flurry = move.hits.size > 2 && !lastHit
         val big = move.finisher && lastHit
+        val axe = move.action == KageAction.AXE_SLAM      // the axe has to be seen biting the ground
         // The flash opens behind the bodies, so the pose and the blow stay in sight; in front there is only a small spark on the blade
         if (strong) {
-            fx.flash(FxFlash(FxSheet.BURST, x + push * 0.3f, y, if (big) 3.6f else 2.7f, if (big) 0.28f else 0.20f, push > 0f, rotation = p.moveHitIndex * 40f, behind = true))
+            fx.flash(FxFlash(FxSheet.BURST, x + push * 0.3f, y, if (big) 3.6f else 2.7f, if (big) 0.28f else 0.20f, push > 0f, rotation = p.moveHitIndex * 40f, behind = true, strength = if (axe) 0.35f else 1f))
             fx.flash(FxFlash(FxSheet.EMBER_BURST, x + push * 0.5f, y, if (big) 3.0f else 2.3f, 0.26f, push > 0f, rotation = 25f, behind = true))
         } else if (!flurry) fx.flash(FxFlash(FxSheet.EMBER_BURST, x + push * 0.35f, y, 1.7f, 0.16f, push > 0f, rotation = p.moveHitIndex * 40f, behind = true))
         val dy = floatArrayOf(0.25f, -0.10f, 0.45f, 0.05f)[e.reactSerial % 4]
@@ -672,6 +740,10 @@ object SwordCombatController {
     }
 
     const val FLIP_SEC = 0.34f
+    /** Where the drawing of the blow has the head of the axe, ahead of Kage. */
+    private const val AXE_LANDS = 1.0f
+    private const val JUMP_REACH = 3.2f
+    private const val JUMP_DAMAGE = 9
     private const val CUT_DOWN_SPEED = -12f
     /** What tapping the light cut alone gives: not enough against an enemy that already decided to strike back. */
     private val LIGHT_CHAIN = setOf(KageAction.ATTACK_1, KageAction.ATTACK_2, KageAction.ATTACK_3, KageAction.ATTACK_4, KageAction.ATTACK_5, KageAction.LOW_SWEEP)

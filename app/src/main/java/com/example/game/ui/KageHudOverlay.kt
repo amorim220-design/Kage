@@ -83,8 +83,8 @@ fun KageHudOverlay(
                         heightDp = 18f,
                         label = "${hud.hp}/${hud.maxHp}"
                     )
-                    // Angled Energy Bar (Electric Cyan fill)
-                    AngledStatusBar(
+                    // Only a Kage with a power has energy to show
+                    if (hud.hasPower) AngledStatusBar(
                         fraction = (hud.energy / hud.maxEnergy).coerceIn(0f, 1f),
                         fillBrush = Brush.horizontalGradient(listOf(KageIndigoLight, KageElectricCyan)),
                         widthDp = 154f,
@@ -94,7 +94,7 @@ fun KageHudOverlay(
                 }
 
                 // UI01 Circular Electric Medallion
-                Box(
+                if (hud.hasPower) Box(
                     modifier = Modifier.size(46.dp),
                     contentAlignment = Alignment.Center
                 ) {

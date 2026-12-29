@@ -10,7 +10,7 @@ import kotlin.math.sign
  */
 object EnemyDirector {
 
-    fun createF01Encounters(mode: Difficulty = Difficulty.NORMAL): MutableList<EnemyEntity> {
+    fun createF01Encounters(mode: Difficulty = Difficulty.EASY): MutableList<EnemyEntity> {
         var nextId = 100
         fun spawn(type: EnemyType, zone: ZoneId, x: Float): EnemyEntity {
             val hp = mode.lifeOf(baseLife(type))
@@ -46,43 +46,46 @@ object EnemyDirector {
         )
     }
 
-    /** The enemy whose fight brings each reinforcement in, and whether it takes one more moment to come. */
+    /** The enemy whose fight brings each reserve in, and the least of Difficulty.reinforcements that calls it. */
     private class Reserve(val id: Int, val leader: Int, val level: Int)
 
-    // Leaders by the order they are created in above, from 100 on
+    // Leaders by the order they are created in above, from 100 on. Médio doubles the enemies of the street, Difícil trebles them
     private val RESERVES = listOf(
-        Reserve(120, 100, 1), Reserve(121, 101, 1), Reserve(122, 103, 1), Reserve(123, 106, 1),
-        Reserve(130, 100, 2), Reserve(131, 102, 2), Reserve(132, 104, 2), Reserve(133, 105, 2)
-    )
+        100 to 1, 100 to 1, 100 to 2, 101 to 1, 101 to 2, 102 to 2, 103 to 1, 103 to 2,
+        104 to 2, 105 to 1, 105 to 1, 105 to 2, 106 to 1, 106 to 2, 107 to 1, 107 to 2
+    ).mapIndexed { k, (leader, level) -> Reserve(120 + k, leader, level) }
 
-    /** Those still to come in this mode: one for every group in Difícil, two in Pesadelo. */
+    /** Those still to come in this mode. */
     fun waiting(mode: Difficulty, enemies: List<EnemyEntity>): Int = RESERVES.count { r -> r.level <= mode.reinforcements && isDue(r, enemies) }
 
     private fun isDue(r: Reserve, enemies: List<EnemyEntity>) =
-        enemies.none { it.id == r.id } && enemies.any { it.id == r.leader && it.deathTimer < 1.5f }
+        enemies.none { it.id == r.id } && enemies.any { it.id == r.leader && it.deathTimer < 6f }
 
     /**
-     * Difícil and Pesadelo close in: once the fight with a group begins, more of them rise from the ash at Kage's back,
-     * the second a little after the first. They get up slowly, so there is time to turn.
+     * Médio and Difícil close in: once the fight with a group begins, more of them rise from the ash on both sides of Kage,
+     * one after the other, until there are as many around him as the mode allows. They get up slowly, so there is time to turn.
      */
     fun bringReserves(engine: KageGameEngine) {
         val mode = engine.difficulty
         if (mode.reinforcements == 0) return
         val kage = engine.player
         if (kage.action == KageAction.DEAD) return
+        val foes = engine.enemies
+        if (foes.count { it.behavior != EnemyBehavior.DEAD && it.type != EnemyType.B01_ASH_GUARDIAN && abs(it.x - kage.x) < 8f } >= mode.crowd) return
+        if (foes.any { it.reinforcement > 0 && it.animTimer < 0.6f }) return
         for (r in RESERVES) {
-            if (r.level > mode.reinforcements || !isDue(r, engine.enemies)) continue
-            val leader = engine.enemies.first { it.id == r.leader }
-            if (abs(leader.x - kage.x) > 5f) continue
+            if (r.level > mode.reinforcements || !isDue(r, foes)) continue
+            val leader = foes.first { it.id == r.leader }
+            if (abs(leader.x - kage.x) > 7f) continue
             if (leader.behavior == EnemyBehavior.IDLE && leader.hp == leader.maxHp) continue
-            // The second waits until the first has got up
-            val first = engine.enemies.lastOrNull { it.reinforcement == 1 && it.zone == leader.zone }
-            if (r.level == 2 && first != null && first.animTimer < 1.1f) continue
-            val back = if (leader.x >= kage.x) -1f else 1f
-            val x = (kage.x + back * (if (r.level == 1) 2.9f else 3.6f)).coerceIn(GameConstants.WORLD_MIN_X + 0.8f, GameConstants.WORLD_MAX_X - 1f)
+            // On the side where there are fewer
+            val right = foes.count { it.behavior != EnemyBehavior.DEAD && abs(it.x - kage.x) < 8f && it.x >= kage.x }
+            val left = foes.count { it.behavior != EnemyBehavior.DEAD && abs(it.x - kage.x) < 8f && it.x < kage.x }
+            val side = if (right > left) -1f else if (left > right) 1f else if (leader.x >= kage.x) -1f else 1f
+            val x = (kage.x + side * (2.9f + 0.35f * (r.id % 3))).coerceIn(GameConstants.WORLD_MIN_X + 0.8f, GameConstants.WORLD_MAX_X - 1f)
             val y = GameConstants.groundElevationAt(x)
             val hp = mode.lifeOf(baseLife(EnemyType.E01_ASH_WANDERER))
-            engine.enemies.add(EnemyEntity(
+            foes.add(EnemyEntity(
                 id = r.id, type = EnemyType.E01_ASH_WANDERER, zone = leader.zone, x = x, y = y, facingRight = kage.x > x, hp = hp, maxHp = hp,
                 behavior = EnemyBehavior.HURT, stateTimer = 0.62f, downTimer = 0.40f, attackCooldown = 0.15f, reinforcement = r.level
             ))

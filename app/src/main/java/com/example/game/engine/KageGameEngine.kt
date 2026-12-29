@@ -36,12 +36,19 @@ class KageGameEngine {
         private set
     var r01Collected: Boolean = false
     var highBrightness: Boolean = false
-    var difficulty: Difficulty = Difficulty.NORMAL
+    var difficulty: Difficulty = Difficulty.EASY
         private set
 
     /** The arena, while it is open. Without it nothing here differs from the stage. */
     var training: Training? = null
         private set
+
+    /** Which Kage is fighting: his strength, his pace and what the lightning button does. */
+    var style: KageStyle = KageStyle.NORMAL
+        set(value) {
+            field = value
+            fx.charge = value.charge
+        }
 
     private var dialogueBanner: DialogueBanner? = null
     private var statusToast: String? = null
@@ -103,7 +110,7 @@ class KageGameEngine {
 
         screenMode = if (keepTitle) ScreenMode.TITLE else ScreenMode.PLAYING
         if (!keepTitle) {
-            if (difficulty != Difficulty.NORMAL) showToast("MODO ${difficulty.title}", 3f)
+            if (difficulty != Difficulty.EASY) showToast("MODO ${difficulty.title}", 3f)
             when (startZone) {
                 ZoneId.Z01 -> {
                     playedZ01Beat = true
@@ -330,6 +337,7 @@ class KageGameEngine {
         val beforeY = player.y
         updatePlayer(dt)
         fx.carry(player.x - beforeX, player.y - beforeY)
+        if (player.action != KageAction.DEAD) fx.crawl(player.x, player.y, player.facingRight, SwordCombatController.isAnySwordAttack(player.action) || player.action == KageAction.DASH, dt)
         if (arena == null) EnemyDirector.bringReserves(this)
         EnemyDirector.updateEnemies(dt, this, viewportWorldWidth * 0.5f)
         updateProjectiles(dt)
@@ -471,13 +479,24 @@ class KageGameEngine {
             p.vx = 0f
             p.healCharges--
             p.hp = (p.hp + GameConstants.HEAL_AMOUNT).coerceAtMost(p.maxHp)
-            spawnVfx(VfxKind.HEAL_PULSE, p.x, p.y + 0.9f, p.facingRight, 0.55f, colorArgb = 0xFF5DE7FFL)
+            fx.healing(p.x, p.y, GameConstants.HEAL_DURATION + 0.35f)
             spawnVfx(VfxKind.FLOAT_TEXT, p.x, p.y + 2.0f, true, 0.75f, text = "+${GameConstants.HEAL_AMOUNT} HP", colorArgb = 0xFF5AE0A8L)
             return
         }
 
+        // The thunder Kage takes the axe out instead, with both feet on the ground
+        if (style.power == KagePower.AXE && p.onGround && p.powerBufferTimer > 0f && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.action != KageAction.AXE_SLAM &&
+            p.powerCooldown <= 0f && p.energy >= GameConstants.AXE_ENERGY_COST
+        ) {
+            p.powerBufferTimer = 0f
+            p.energy -= GameConstants.AXE_ENERGY_COST
+            p.powerCooldown = GameConstants.AXE_COOLDOWN + SwordMoves.of(KageAction.AXE_SLAM)!!.end
+            SwordCombatController.startAxe(this, sign(moveAxis))
+            return
+        }
+
         // Power P01: Corte Relâmpago
-        if (p.powerBufferTimer > 0f && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.powerCooldown <= 0f && p.energy >= GameConstants.P01_ENERGY_COST) {
+        if (style.power != KagePower.NONE && p.powerBufferTimer > 0f && p.action != KageAction.AXE_SLAM && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.powerCooldown <= 0f && p.energy >= GameConstants.P01_ENERGY_COST) {
             if (moveAxis != 0f) p.facingRight = moveAxis > 0f
             p.powerBufferTimer = 0f
             p.energy -= GameConstants.P01_ENERGY_COST
@@ -497,7 +516,7 @@ class KageGameEngine {
                 x = p.x + dir * 1.05f,
                 y = p.y + 0.95f,
                 vx = dir * GameConstants.P01_PROJECTILE_SPEED,
-                damage = GameConstants.P01_DAMAGE,
+                damage = style.damage(GameConstants.P01_DAMAGE.toFloat()).toInt(),
                 fromPlayer = true,
                 life = 0.52f,
                 radius = 0.85f
@@ -731,6 +750,7 @@ class KageGameEngine {
     ): Boolean {
         val p = player
         if (p.action == KageAction.DEAD || p.invulnTimer > 0f) return false
+        @Suppress("NAME_SHADOWING") val damage = Math.round(damage * style.harm)
 
         // Check Perfect Parry (within first 140ms of PARRY_GUARD!)
         if (p.action == KageAction.PARRY_GUARD) {
@@ -1039,7 +1059,8 @@ class KageGameEngine {
             canLauncher = canLauncher,
             canRiposte = player.riposteWindowTimer > 0f,
             dashReady = player.dashCooldown <= 0f,
-            powerReady = player.powerCooldown <= 0f && player.energy >= GameConstants.P01_ENERGY_COST,
+            powerReady = player.powerCooldown <= 0f && player.energy >= style.powerCost,
+            hasPower = style.power != KagePower.NONE,
             parryReady = player.parryCooldown <= 0f,
             bossActive = bossArenaLocked && boss != null && boss.behavior != EnemyBehavior.DEAD,
             bossHp = boss?.hp ?: 0,
@@ -1055,8 +1076,9 @@ class KageGameEngine {
             totalEnemies = enemies.size + EnemyDirector.waiting(difficulty, enemies),
             highBrightness = highBrightness,
             difficulty = difficulty,
-            movesSeen = training?.let { t -> MoveGuide.entries.count { it.action in t.seen } } ?: 0,
-            showing = training?.showing?.title,
+            movesSeen = training?.let { t -> MoveGuide.of(style).count { it.action in t.seen } } ?: 0,
+            showing = training?.showing?.titleFor(style),
+            training = training != null,
             screenMode = screenMode
         )
     }
