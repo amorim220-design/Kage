@@ -95,10 +95,10 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     var look by remember(assets) { mutableStateOf(assets.kage) }
     var wanted by remember(assets) { mutableStateOf(assets.kage.id) }
     LaunchedEffect(assets, wanted) { if (look.id != wanted) look = assets.look(wanted) }
-    SideEffect { engine.style = if (hud.training) look.style else assets.kage.style }
     var arenaPanel by remember { mutableStateOf(ArenaPanel.OPTIONS) }
     var arranging by remember { mutableStateOf(false) }
     var hud by remember { mutableStateOf(engine.buildHudSnapshot()) }
+    SideEffect { engine.style = if (hud.training) look.style else assets.kage.style }
     val focusRequester = remember { FocusRequester() }
 
     // Real-time game loop synchronized to display VSync via withFrameNanos

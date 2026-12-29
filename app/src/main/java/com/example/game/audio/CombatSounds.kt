@@ -15,24 +15,24 @@ class CombatSounds(context: Context) {
 
     private val cues = mapOf(
         // The sword: made from the player's own recordings, heavier and with more lightning for the armour and for thunder
-        "corte" to Cue(listOf("corte_n0", "corte_n1"), 0.62f, 45, 0.07f),
-        "corte2" to Cue(listOf("corte_n1", "corte_n2"), 0.62f, 45, 0.07f),
-        "corte3" to Cue(listOf("corte_n3"), 0.70f, 60, 0.06f),
-        "pesado" to Cue(listOf("pesado_n", "pesado_n1"), 0.78f, 80, 0.05f),
-        "acerto" to Cue(listOf("acerto0", "acerto1", "acerto2"), 0.60f, 38, 0.09f),
-        "forte" to Cue(listOf("forte0", "forte1"), 0.82f, 70, 0.06f),
-        "corte_a" to Cue(listOf("corte_a0", "corte_a1"), 0.67f, 45, 0.07f),
-        "corte2_a" to Cue(listOf("corte_a1", "corte_a2"), 0.67f, 45, 0.07f),
-        "corte3_a" to Cue(listOf("corte_a3"), 0.75f, 60, 0.06f),
-        "pesado_a" to Cue(listOf("pesado_a", "pesado_a1"), 0.83f, 80, 0.05f),
-        "acerto_a" to Cue(listOf("acerto_a0", "acerto_a1", "acerto_a2"), 0.65f, 38, 0.09f),
-        "forte_a" to Cue(listOf("forte_a0", "forte_a1"), 0.87f, 70, 0.06f),
-        "corte_t" to Cue(listOf("corte_t0", "corte_t1"), 0.72f, 45, 0.07f),
-        "corte2_t" to Cue(listOf("corte_t1", "corte_t2"), 0.72f, 45, 0.07f),
-        "corte3_t" to Cue(listOf("corte_t3"), 0.80f, 60, 0.06f),
-        "pesado_t" to Cue(listOf("pesado_t", "pesado_t1"), 0.88f, 80, 0.05f),
-        "acerto_t" to Cue(listOf("acerto_t0", "acerto_t1", "acerto_t2"), 0.70f, 38, 0.09f),
-        "forte_t" to Cue(listOf("forte_t0", "forte_t1"), 0.92f, 70, 0.06f),
+        "corte" to Cue(listOf("corte_n0", "corte_n1"), 0.52f, 45, 0.07f),
+        "corte2" to Cue(listOf("corte_n1", "corte_n2"), 0.52f, 45, 0.07f),
+        "corte3" to Cue(listOf("corte_n3"), 0.59f, 60, 0.06f),
+        "pesado" to Cue(listOf("pesado_n", "pesado_n1"), 0.66f, 80, 0.05f),
+        "acerto" to Cue(listOf("acerto0", "acerto1", "acerto2"), 0.50f, 38, 0.09f),
+        "forte" to Cue(listOf("forte0", "forte1"), 0.69f, 70, 0.06f),
+        "corte_a" to Cue(listOf("corte_a0", "corte_a1"), 0.56f, 45, 0.07f),
+        "corte2_a" to Cue(listOf("corte_a1", "corte_a2"), 0.56f, 45, 0.07f),
+        "corte3_a" to Cue(listOf("corte_a3"), 0.63f, 60, 0.06f),
+        "pesado_a" to Cue(listOf("pesado_a", "pesado_a1"), 0.70f, 80, 0.05f),
+        "acerto_a" to Cue(listOf("acerto_a0", "acerto_a1", "acerto_a2"), 0.55f, 38, 0.09f),
+        "forte_a" to Cue(listOf("forte_a0", "forte_a1"), 0.73f, 70, 0.06f),
+        "corte_t" to Cue(listOf("corte_t0", "corte_t1"), 0.60f, 45, 0.07f),
+        "corte2_t" to Cue(listOf("corte_t1", "corte_t2"), 0.60f, 45, 0.07f),
+        "corte3_t" to Cue(listOf("corte_t3"), 0.67f, 60, 0.06f),
+        "pesado_t" to Cue(listOf("pesado_t", "pesado_t1"), 0.74f, 80, 0.05f),
+        "acerto_t" to Cue(listOf("acerto_t0", "acerto_t1", "acerto_t2"), 0.59f, 38, 0.09f),
+        "forte_t" to Cue(listOf("forte_t0", "forte_t1"), 0.77f, 70, 0.06f),
         "pancada" to Cue(listOf("pancada"), 0.80f, 120),
         "raio" to Cue(listOf("raio"), 0.60f, 120),
         "trovao" to Cue(listOf("trovao"), 0.90f, 300, 0.03f),
@@ -91,6 +91,6 @@ class CombatSounds(context: Context) {
     fun release() = pool.release()
 
     private companion object {
-        const val RAIN = 0.30f
+        const val RAIN = 0.42f
     }
 }
