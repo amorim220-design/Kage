@@ -100,6 +100,7 @@ class KageGameEngine {
         playedZ02Beat = startZone.index > 1
         playedZ03Beat = startZone.index > 2
         playedBossBeat = false
+        bossSeenAt = -100f
 
         // If starting directly at a later zone, mark earlier zone enemies defeated for clean flow
         for (e in enemies) {
@@ -373,6 +374,14 @@ class KageGameEngine {
     /** Freezes the fight for an instant; several hits in the same frame count once. */
     fun freeze(seconds: Float) {
         hitstopTimer = maxOf(hitstopTimer, seconds)
+    }
+
+    private var bossSeenAt = -100f
+
+    /** The great moments of the Guardian: it wakes up, its bell bursts, it falls. The picture closes in on them. */
+    fun bossScene(): Boolean {
+        val boss = enemies.firstOrNull { it.type == EnemyType.B01_ASH_GUARDIAN } ?: return false
+        return worldTime - bossSeenAt in 0f..BOSS_SEEN || boss.turning > 0f || (boss.behavior == EnemyBehavior.DEAD && boss.deathTimer < GameConstants.B01_FALL)
     }
 
     fun slowMotion(scale: Float, seconds: Float) {
@@ -1018,6 +1027,7 @@ class KageGameEngine {
         val boss = enemies.firstOrNull { it.type == EnemyType.B01_ASH_GUARDIAN }
         if (boss != null && boss.behavior != EnemyBehavior.DEAD && !bossArenaLocked && px >= GameConstants.BOSS_ARENA_TRIGGER_X) {
             bossArenaLocked = true
+            bossSeenAt = worldTime
             if (!playedBossBeat) {
                 playedBossBeat = true
                 showDialogue("Santuário do Sino", "O Guardião de Cinzas desperta! Salte a onda rasteira, apare o anel do sino e bata com o núcleo exposto.", 5.2f)
@@ -1140,4 +1150,5 @@ class KageGameEngine {
 }
 
 /** World units between one ghost of the dash and the next. */
+private const val BOSS_SEEN = 1.8f
 private const val GHOST_EVERY = 0.95f

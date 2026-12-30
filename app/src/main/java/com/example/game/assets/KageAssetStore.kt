@@ -27,7 +27,9 @@ class KageAssetStore(
     val l03NearBg: ImageBitmap,
     val l03End: ImageBitmap,
     val l04Terrain: ImageBitmap,
+    val l04Reverse: ImageBitmap,
     val l05Foreground: ImageBitmap,
+    val shrineArt: ImageBitmap,
     val zoneArt: List<ImageBitmap>,
     // The hero of the stage
     val kage: KageLook,
@@ -98,12 +100,14 @@ class KageAssetStore(
             KageAssetStore(
                 l00Sky = p("f01_l00.jpg"),
                 l01Mountains = p("f01_l01.png"),
-                l02Midground = p("f01_l02.png"),
-                yard = p("f01_patio.png"),
-                l03NearBg = p("f01_l03.png"),
-                l03End = p("f01_l03_fim.png"),
-                l04Terrain = p("f01_l04.png"),
-                l05Foreground = p("f01_l05.png"),
+                l02Midground = p("f01_l02.webp"),
+                yard = p("f01_patio.webp"),
+                l03NearBg = p("f01_l03.webp"),
+                l03End = p("f01_l03_fim.webp"),
+                l04Terrain = p("f01_l04.webp"),
+                l04Reverse = p("f01_l04b.webp"),
+                l05Foreground = p("f01_l05.webp"),
+                shrineArt = p("f01_santuario.jpg"),
                 zoneArt = listOf(
                     z("f01_z01.jpg"),
                     z("f01_z02.jpg"),
@@ -156,7 +160,8 @@ class KageAssetStore(
                 scene = SceneSheets(
                     fire = c("fogo"), firewood = c("lenha"), warmth = c("luz_quente"), smoke = c("fumaca"), mist = c("nevoa"),
                     post = c("poste"), lamp = c("lanterna"), clouds = c("clarao"), farBolt = c("raio_longe"),
-                    shrine = c("lanterna_pedra"), scroll = c("registro"), grass = c("capim"), puddle = c("poca")
+                    shrine = c("lanterna_pedra"), scroll = c("registro"), grass = c("capim"), puddle = c("poca"),
+                    moonlight = c("luar"), lens = c("lente")
                 ),
                 shapes = BodyShapes.read(measures, drawings)
             )

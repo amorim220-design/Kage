@@ -12,15 +12,17 @@ borda = .80 + .07 * np.sin(3 * ang + .6) + .05 * np.sin(5 * ang + 2.1) + .035 * 
 g = gaussian_filter(rs.randn(H, W), (1.6, 6)); g /= g.std()
 m = np.clip((borda - r + g * .035) * 9, 0, 1); ilha = np.exp(-(((u - .34) / .10) ** 2 + ((v + .22) / .20) ** 2)) * 1.6; m *= np.clip(1.25 - ilha, 0, 1)
 beira = np.clip(gaussian_filter(m, (2.2, 4)) - .25, 0, 1) * (1 - np.clip(gaussian_filter(m, (3, 7)) * 1.35 - .28, 0, 1))
-ondas = [(rs.uniform(1.0, 5.5) * rs.choice([-1, 1]), rs.uniform(5, 15), rs.choice([1, 1, 2, 2, 3]) * rs.choice([-1, 1]), rs.uniform(0, 6.28)) for _ in range(26)]
-textura = gaussian_filter(rs.randn(H, W), (.7, 3)); textura /= textura.std()
+def nota(sy, sx):
+    z = gaussian_filter(rs.randn(H, W), (sy, sx)); return z / z.std()
+calmo = [(nota(3.2, 26), nota(3.2, 26), 1), (nota(1.5, 13), nota(1.5, 13), 2), (nota(.9, 7), nota(.9, 7), 3)]
+textura = nota(.7, 3)
 folha = Image.new("RGBA", (W * 4, H * 4))
 for q in range(N):
-    t = q / N * 2 * np.pi; h = np.zeros((H, W)); prof = 1 + .7 * (1 - (v + 1) / 2)           # mais apertadas ao fundo
-    for kx, ky, w, f in ondas: h += np.sin(u * kx * prof * 3.0 + v * ky * prof * 1.25 + w * t + f)
-    h /= 5.1; fio = np.exp(-((h - .95) / .26) ** 2); largo = np.clip(h * .5 + .35, 0, 1)
+    # água quase parada: riscos compridos de luz que nascem e somem, sem desenho que se repita
+    t = q / N * 2 * np.pi; h = sum((a * np.cos(w * t) + b * np.sin(w * t)) * k for (a, b, w), k in zip(calmo, (.60, .55, .38)))
+    fio = np.clip((h - .95) / .9, 0, 1) ** 1.5; largo = np.clip(h * .28 + .42, 0, 1)
     fundo = (v + 1)[..., None] / 2; ceu = np.array([.60, .69, .90]) * (1 - fundo) ** 1.3 + np.array([.12, .17, .30]) * (1 - (1 - fundo) ** 1.3)
-    cor = ceu * (.72 + .55 * largo[..., None] + .05 * textura[..., None]) + (fio * (.55 + .45 * np.clip(-v + .4, 0, 1)))[..., None] * np.array([.42, .48, .56])
+    cor = ceu * (.52 + .60 * largo[..., None] + .03 * textura[..., None]) + (.72 * fio * (.55 + .45 * np.clip(-v + .4, 0, 1)))[..., None] * np.array([.42, .48, .56])
     cor = cor * (1 - .60 * beira[..., None]) + np.array([.55, .64, .80]) * (.34 * beira * (v < -.1))[..., None]
     alfa = m * (.86 + .14 * fio)
     im = Image.fromarray((np.clip(np.dstack([np.clip(cor, 0, 1), alfa]), 0, 1) * 255).astype(np.uint8), "RGBA")

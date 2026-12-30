@@ -35,7 +35,9 @@ class SceneSheets(
     val shrine: ImageBitmap,
     val scroll: ImageBitmap,
     val grass: ImageBitmap,
-    val puddle: ImageBitmap
+    val puddle: ImageBitmap,
+    val moonlight: ImageBitmap,
+    val lens: ImageBitmap
 )
 
 /** What moves in the village besides the fighters. Everything follows the clock of the world. */
@@ -191,6 +193,41 @@ internal object SceneLife {
     }
 
     /** Leaves in the wind and drops breaking on the path. Drawn with the fighters' ground. */
+    /** Shafts of moonlight over the ruins, behind the fighters. They come and go slowly, and the lightning fills them. */
+    fun moonlight(scope: DrawScope, art: SceneSheets, camX: Float, time: Float, storm: Float) = with(scope) {
+        val w = size.width * 0.78f
+        val gap = size.width * 1.15f
+        val slide = camX * 0.055f * size.width
+        var i = floor((slide - w) / gap).toInt()
+        while (i * gap - slide < size.width) {
+            val breath = 0.78f + 0.22f * sin(time * 0.35f + i * 2.4f)
+            drawImage(
+                art.moonlight, IntOffset.Zero, IntSize(art.moonlight.width, art.moonlight.height), IntOffset((i * gap - slide).toInt(), 0),
+                IntSize(w.toInt(), (size.height * 0.80f).toInt()), alpha = (breath + storm * 0.5f).coerceAtMost(1f), blendMode = BlendMode.Plus
+            )
+            i++
+        }
+    }
+
+    /** The dark edge of a lens. The middle of the picture, where the fight is, stays as it is. */
+    fun lens(scope: DrawScope, art: SceneSheets) = with(scope) {
+        drawImage(art.lens, IntOffset.Zero, IntSize(art.lens.width, art.lens.height), IntOffset.Zero, IntSize(size.width.toInt() + 1, size.height.toInt() + 1))
+    }
+
+    private var bars = 0f
+    private var barsAt = 0f
+
+    /** Two black bars close in while the boss makes its entrance, bursts out of the bell or falls, and open again for the fight. */
+    fun bars(scope: DrawScope, engine: KageGameEngine) = with(scope) {
+        val dt = (engine.worldTime - barsAt).coerceIn(0f, 0.1f)
+        barsAt = engine.worldTime
+        bars += ((if (engine.bossScene()) 1f else 0f) - bars) * (dt * 5f).coerceAtMost(1f)
+        if (bars < 0.01f) return@with
+        val h = size.height * 0.085f * bars
+        drawRect(Color.Black, Offset.Zero, Size(size.width, h))
+        drawRect(Color.Black, Offset(0f, size.height - h), Size(size.width, h))
+    }
+
     fun air(scope: DrawScope, camX: Float, ppu: Float, time: Float, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float) = with(scope) {
         val span = size.width / ppu + 3f
         for (s in 0 until 9) {

@@ -165,12 +165,15 @@ fun KageWorldCanvas(
         houses(1f, BlendMode.SrcOver)
         if (flare > 0.03f) houses(flare, BlendMode.Plus)
 
+        SceneLife.moonlight(this, assets.scene, camX, engine.worldTime, storm)
+
         // Fires, lamps and low mist between the houses and the path
         SceneLife.yard(this, assets.scene, camX, ppu, kickX, engine.worldTime)
 
         // 5. L04 PLAYABLE GROUND TERRAIN (parallax 1.00) + deep sub-earth fill
         drawPlayableTerrainL04(
             terrain = assets.l04Terrain,
+            reverse = assets.l04Reverse,
             camX = camX,
             ppu = ppu,
             groundBaseY = groundBaseY + kickY,
@@ -229,9 +232,12 @@ fun KageWorldCanvas(
             drawHeight = size.height * 1.03f,
             alpha = fgAlpha,
             colorFilter = brightnessFilter,
-            parts = FOREGROUND_PARTS
+            parts = FOREGROUND_PARTS,
+            mirrored = false
         )
         canvas.restore()
+        if (!bright) SceneLife.lens(this, assets.scene)
+        SceneLife.bars(this, engine)
     }
 }
 
@@ -342,13 +348,13 @@ private fun DrawScope.drawZoneAtmosphere(
     // The shrine stands far behind the end of the village and moves a little with the camera.
     val arenaBlend = shrineBlend(engine.cameraX)
     if (arenaBlend > 0.01f) {
-        val bellArt = assets.zoneArt[3]
+        val bellArt = assets.shrineArt
         val w = size.width * 1.30f
         val drift = ((SHRINE_X - engine.cameraX) * 0.12f * ppu).coerceIn(-size.width * 0.15f, size.width * 0.15f)
         drawImage(
             image = bellArt,
             srcOffset = IntOffset.Zero,
-            srcSize = IntSize(bellArt.width, (bellArt.height * 0.66f).toInt()), // the yard covers the rest
+            srcSize = IntSize(bellArt.width, bellArt.height), // without what the yard covers
             dstOffset = IntOffset((drift - size.width * 0.15f).toInt(), (-size.height * 0.06f).toInt()),
             dstSize = IntSize(w.toInt(), (size.height * 1.2f * 0.66f).toInt()),
             alpha = arenaBlend,
@@ -365,6 +371,7 @@ private fun shrineBlend(camX: Float) = ((camX - 65f) / 8f).coerceIn(0f, 1f)
 
 private fun DrawScope.drawPlayableTerrainL04(
     terrain: ImageBitmap,
+    reverse: ImageBitmap,
     camX: Float,
     ppu: Float,
     groundBaseY: Float,
@@ -374,7 +381,7 @@ private fun DrawScope.drawPlayableTerrainL04(
 ) {
     // Deep muddy slate sub-layer below terrain so bottom of screen is solid even on tall screens
     drawRect(
-        color = Color(0xFF1A1F2B),
+        color = Color(0xFF070A0E),
         topLeft = Offset(0f, groundBaseY + ppu * 0.35f),
         size = Size(size.width, (size.height - groundBaseY).coerceAtLeast(0f))
     )
@@ -382,45 +389,29 @@ private fun DrawScope.drawPlayableTerrainL04(
     val tileW = GameConstants.L04_TILE_WIDTH * ppu
     val tileH = 9.0f * ppu // Matches GameConstants.groundElevationAt scale factor!
     // Surface reference is normY = 0.465f -> aligns exactly with groundBaseY
-    // Only the rows with earth in them: painting the empty ones would cost the phone the same
-    val srcY = terrain.height * 3 / 8
-    val srcH = terrain.height / 3
-    val dstY = (groundBaseY - 0.465f * tileH + tileH * srcY / terrain.height).toInt()
+    // The pictures have only the rows with earth in them: painting the empty ones would cost the phone the same
+    val dstY = (groundBaseY - 0.465f * tileH + tileH * 3 / 8).toInt()
     val dstW = ceil(tileW).toInt() + 2
-    val dstH = ceil(tileH * srcH / terrain.height).toInt()
+    val dstH = ceil(tileH / 3).toInt()
 
     val minWorldX = camX - (size.width / ppu) * 0.7f
     val maxWorldX = camX + (size.width / ppu) * 0.7f
     val startTile = floor(minWorldX / GameConstants.L04_TILE_WIDTH).toInt().coerceAtLeast(0)
     val endTile = ceil(maxWorldX / GameConstants.L04_TILE_WIDTH).toInt()
 
+    // Every second one is the same path seen the other way round, over other rocks
     for (tileIdx in startTile..endTile) {
-        val worldLeft = tileIdx * GameConstants.L04_TILE_WIDTH
-        val screenLeft = size.width * 0.5f + (worldLeft - camX) * ppu + shakeX
-        val mirrored = (tileIdx and 1) != 0
-        if (!mirrored) {
-            drawImage(
-                image = terrain,
-                srcOffset = IntOffset(0, srcY),
-                srcSize = IntSize(terrain.width, srcH),
-                dstOffset = IntOffset(screenLeft.toInt(), dstY),
-                dstSize = IntSize(dstW, dstH),
-                colorFilter = colorFilter
-            )
-        } else {
-            withTransform({
-                scale(scaleX = -1f, scaleY = 1f, pivot = Offset(screenLeft + dstW * 0.5f, dstY + dstH * 0.5f))
-            }) {
-                drawImage(
-                    image = terrain,
-                    srcOffset = IntOffset(0, srcY),
-                    srcSize = IntSize(terrain.width, srcH),
-                    dstOffset = IntOffset(screenLeft.toInt(), dstY),
-                    dstSize = IntSize(dstW, dstH),
-                    colorFilter = colorFilter
-                )
-            }
-        }
+        val picture = if ((tileIdx and 1) == 0) terrain else reverse
+        val screenLeft = size.width * 0.5f + (tileIdx * GameConstants.L04_TILE_WIDTH - camX) * ppu + shakeX
+        if (screenLeft > size.width || screenLeft + dstW < 0f) continue
+        drawImage(
+            image = picture,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(picture.width, picture.height),
+            dstOffset = IntOffset(screenLeft.toInt(), dstY),
+            dstSize = IntSize(dstW, dstH),
+            colorFilter = colorFilter
+        )
     }
 
     // Subtle moonlit wet-road sheen line along the walkable path for crisp contrast under characters
@@ -627,7 +618,7 @@ private val HALO_HEAL = lightTint(Color(0xFF3CF08A))
 private val HALO_VIOLET = lightTint(KageVoidViolet)
 private val HALO_AMBER = lightTint(KageAmber)
 private val HALO_WARN = lightTint(Color(0xFFFF6A2E))
-private const val HIT_TINT = 0x55FFFFFF
+private const val HIT_TINT = 0x30FFF2E6
 
 /** Turns of the run in a second: today's eight drawings at 13 a second. */
 private const val RUN_CYCLE = 13f / 8f
