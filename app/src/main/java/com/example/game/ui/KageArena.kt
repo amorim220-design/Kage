@@ -153,7 +153,7 @@ private fun OptionsPanel(
                 onDifficulty(it)
                 pick(chosen.copy(count = if (chosen.foe == EnemyType.B01_ASH_GUARDIAN) 1 else it.crowd, strikes = true, endless = false))
             }
-            Choice("INIMIGO", listOf("ERRANTE" to EnemyType.E01_ASH_WANDERER, "VIGIA" to EnemyType.E02_PAPER_WATCHER, "GUARDIÃO" to EnemyType.B01_ASH_GUARDIAN), chosen.foe) {
+            Choice("INIMIGO", listOf("ERRANTE" to EnemyType.E01_ASH_WANDERER, "VIGIA" to EnemyType.E02_PAPER_WATCHER, "BARRIGUDO" to EnemyType.E03_COAL_BELLY, "GUARDIÃO" to EnemyType.B01_ASH_GUARDIAN), chosen.foe) {
                 pick(chosen.copy(foe = it, count = if (it == EnemyType.B01_ASH_GUARDIAN) 1 else chosen.count))
             }
             if (chosen.foe == EnemyType.B01_ASH_GUARDIAN) Choice("ETAPA", listOf("1" to 1, "2 EM BRASAS" to 2), chosen.stage) { pick(chosen.copy(stage = it)) }
