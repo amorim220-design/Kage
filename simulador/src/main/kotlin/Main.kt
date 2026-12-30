@@ -39,7 +39,7 @@ fun main(args: Array<String>) {
     a["arena"]?.let { e.startTraining(Training(TrainingOptions(EnemyType.entries[it.toInt()], a["quantos"]?.toInt() ?: 1, a.containsKey("atacam"), !a.containsKey("cai"), a.containsKey("lento"), a["etapa"]?.toInt() ?: 1))) }
     val mostra = (a["mostra"] ?: "").split(",").filter { it.isNotBlank() }.map { MoveGuide.valueOf(it) }.toMutableList()
     a["chefe"]?.let { v -> e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }.hp = v.toInt() }
-    a["golpe"]?.let { v -> val g = e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }; g.bossAttackKind = BossAttackKind.valueOf(v); g.x = e.player.x + (a["longe"]?.toFloat() ?: 2.8f); EnemyDirector.provoke(g, e) }
+    a["golpe"]?.let { v -> val g = e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }; g.bossAttackKind = BossAttackKind.valueOf(v); g.bossComboCounter = 1; g.x = e.player.x + (a["longe"]?.toFloat() ?: 2.8f); EnemyDirector.provoke(g, e) }
     a["alvos"]?.let { q -> prepara(e, q.toInt(), a["vida"]?.toInt()) }
     val fita = (a["fita"] ?: "").split(",").filter { it.isNotBlank() }.map { val p = it.split(":"); p[0].toFloat() to p[1] }.toMutableList()
     val fotos = (a["fotos"] ?: "").split(",").filter { it.isNotBlank() }.map { it.toFloat() }.toMutableList()

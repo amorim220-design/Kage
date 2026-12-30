@@ -1080,7 +1080,8 @@ class KageGameEngine {
     }
 
     fun isInCombat(): Boolean {
-        return enemies.any {
+        // The trees in front stay thin until the Guardian has come apart
+        return won || enemies.any {
             it.behavior != EnemyBehavior.DEAD && abs(it.x - player.x) < 7.5f
         }
     }
