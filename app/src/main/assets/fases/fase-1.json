@@ -540,7 +540,7 @@
     {"t": "poste", "x": 26, "fundo": 0.92},
     {"t": "entulho", "x": 38, "alto": 1.2, "fundo": 0.95, "luz": 0.7}
   ],
-  "inimigos": [{"t": "vigia", "x": 19, "y": 4.3}, {"t": "vigia", "x": 28.6, "y": 16.6}],
+  "inimigos": [{"t": "errante", "x": 19, "y": 4.3}, {"t": "vigia", "x": 28.6, "y": 16.6}],
   "lutas": [
     {"id": "torre.l1", "x": [6, 32], "quando": 9, "y": 0.4, "ondas": [[{"t": "errante", "x": 26}, {"t": "errante", "x": 7}], [{"t": "errante", "x": 27}, {"t": "vigia", "x": 30}, {"t": "errante", "x": 8}]]},
     {"id": "torre.l2", "x": [6.4, 20.2], "quando": 16, "y": 8.3, "ondas": [[{"t": "errante", "x": 7.4, "y": 8.3}, {"t": "errante", "x": 19.4, "y": 8.3}], [{"t": "vigia", "x": 7.2, "y": 8.3}, {"t": "errante", "x": 19.4, "y": 8.3}]]},
