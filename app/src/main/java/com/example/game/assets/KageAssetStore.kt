@@ -77,6 +77,9 @@ class KageAssetStore(
             }
         }
 
+        /** The painting of the title. It isn't kept: ten megabytes that the fight has no use for. */
+        suspend fun cover(context: Context): ImageBitmap = withContext(Dispatchers.IO) { decodeAsset(context, "menu/capa.webp") }
+
         suspend fun load(context: Context): KageAssetStore = withContext(Dispatchers.IO) {
             fun p(name: String) = decodeAsset(context, "parallax/$name")
             fun z(name: String) = decodeAsset(context, "zones/$name")

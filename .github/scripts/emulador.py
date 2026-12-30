@@ -35,6 +35,9 @@ def comeca(modo, nome=None):
     if nome: foto(nome)
     toca(modo); time.sleep(1.2)
 
+# as zonas abrem por cima da capa e a volta fecha
+toca("SELECIONAR ZONA"); time.sleep(1.5); foto("01b-zonas"); sh("input keyevent KEYCODE_BACK"); time.sleep(1)
+
 # a arena de treino: a lista mostra um golpe, o polegar assume, as opções trocam o inimigo, e dá para voltar ao título
 toca("ARENA DE TREINO"); time.sleep(2.5); foto("a1-arena")
 video = threading.Thread(target=lambda: sh("screenrecord --size 1200x540 --time-limit 90 /sdcard/arena.mp4")); video.start(); time.sleep(1)

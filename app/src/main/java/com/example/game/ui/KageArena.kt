@@ -1,7 +1,6 @@
 package com.example.game.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,10 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -42,40 +38,6 @@ import com.example.game.model.ScreenMode
 import com.example.ui.theme.*
 
 enum class ArenaPanel { OPTIONS, MOVES }
-
-/** The way into the arena, under the zones of the title screen. */
-@Composable
-fun ArenaCard(artwork: ImageBitmap, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .clickable { onClick() }
-            .testTag("title_arena_button")
-            .border(1.5.dp, KageElectricCyan.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
-            .padding(1.5.dp)
-    ) {
-        Image(artwork, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.horizontalGradient(listOf(KageGraphiteDeep.copy(alpha = 0.92f), KageGraphiteDeep.copy(alpha = 0.45f))))
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(KatanaIcon, contentDescription = null, tint = KageElectricCyan, modifier = Modifier.size(24.dp))
-            Column {
-                Text(stringResource(R.string.arena_title), style = MaterialTheme.typography.labelLarge.copy(color = KageAshText), maxLines = 1)
-                Text(
-                    stringResource(R.string.arena_summary),
-                    style = MaterialTheme.typography.bodyMedium.copy(color = KageMutedText, fontSize = 12.sp),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
 
 /** The one row over the arena. Everything else opens on its own and stops the fight. */
 @Composable
