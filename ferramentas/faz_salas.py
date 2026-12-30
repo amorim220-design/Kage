@@ -56,8 +56,13 @@ def predios():
         al = np.clip((cv2.GaussianBlur(cv2.resize(a.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC), (0, 0), 1.3) - .28) / .5, 0, 1)
         y = np.linspace(0, 1, H)[:, None]; al *= np.clip((1 - y) / .05, 0, 1); x = np.linspace(0, 1, W)[None]
         if n == 'templo': al *= np.clip((1 - x) / .06, 0, 1)
-        if n in ('portao_vila', 'torii'):      # o caminho atrás do arco se desfaz na névoa
-            q = .20 if n == 'torii' else .10; al *= np.where(y < .30, 1, np.clip(x / q, 0, 1) * np.clip((1 - x) / q, 0, 1)) * np.clip((1 - y) / .22, 0, 1); al *= np.clip(x / .03, 0, 1) * np.clip((1 - x) / .05, 0, 1)
+        if n == 'portao_vila':      # o caminho atrás do arco se desfaz na névoa
+            al *= np.where(y < .30, 1, np.clip(x / .10, 0, 1) * np.clip((1 - x) / .10, 0, 1)) * np.clip((1 - y) / .22, 0, 1); al *= np.clip(x / .03, 0, 1) * np.clip((1 - x) / .05, 0, 1)
+        if n == 'torii':            # a pintura só mostra o lado esquerdo do arco: recorta a madeira e a corda e espelha
+            q = lambda *p: [np.array([(a / 1.15, b / 1.15) for a, b in p], np.float32)]; m = np.zeros((H * 4, W * 4), np.uint8)
+            for pol in (q((34, 84), (60, 86), (226, 94), (226, 138), (66, 134), (46, 116)), q((68, 170), (108, 166), (226, 162), (226, 188), (70, 192)), q((108, 130), (138, 130), (138, 452), (99, 452), (106, 190)), q((200, 128), (226, 128), (226, 170), (204, 170)),
+                        q((118, 163), (150, 192), (185, 208), (226, 216), (226, 262), (215, 262), (213, 234), (180, 226), (145, 210), (116, 182))): cv2.fillPoly(m, [(pol[0] * 4).astype(np.int32)], 255)
+            m = cv2.GaussianBlur(cv2.resize(m, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255, (0, 0), .7); e = 196; al = np.minimum(al, m)[:, :e]; big = big[:, :e] * 1.15; al = np.hstack([al, al[:, ::-1]])[:398]; big = np.hstack([big, big[:, ::-1]])[:398]
         if n == 'cais': al *= np.clip(x / .04, 0, 1)
         grava('p_' + n, np.dstack([big * 1.12, al * 255]))
 
@@ -256,6 +261,21 @@ def miudos():
 
 
 
+def quebra(H, W, semente):
+    """Beiradas de tábuas quebradas, de tamanhos diferentes, em vez do corte reto da pintura. Devolve a transparência (0 a 1)."""
+    r = np.random.default_rng(semente); al = np.ones((H, W)); xs = np.arange(W)[None]
+    for lado in (0, 1):
+        corte = np.zeros(H); k = 0
+        while k < H:
+            t = int(r.uniform(16, 62)); ini, inc = r.uniform(.01, .095) * W, r.uniform(-.5, .5); corte[k:k + t] = ini + inc * np.arange(len(corte[k:k + t])); k += t
+            f = int(r.uniform(1, 5)); corte[k:k + f] = .11 * W; k += f
+        d = (xs if lado == 0 else W - 1 - xs) - corte[:, None]; al *= np.clip(cv2.GaussianBlur(np.clip(d / 2 + .5, 0, 1).astype(np.float32), (0, 0), .8), 0, 1)
+    topo = np.zeros(W); k = 0
+    while k < W:
+        t = int(r.uniform(10, 34)); topo[k:k + t] = r.uniform(0, .11) * H + r.uniform(-.8, .8) * np.arange(len(topo[k:k + t])); k += t
+    return al * cv2.GaussianBlur(np.clip((np.arange(H)[:, None] - topo[None]) / 2 + .5, 0, 1).astype(np.float32), (0, 0), .8)
+
+
 def mata():
     """Casas e árvores do meio, tiradas da camada das ruínas: cada uma sozinha, para nenhum lugar repetir a mesma fileira."""
     im = cv2.imread(A + 'parallax/f01_l03.webp', -1).astype(np.float32); H, W = im.shape[:2]
@@ -265,8 +285,9 @@ def mata():
         if dir_: a = a * np.clip((w - x) / dir_, 0, 1)
         if cima: a = a * np.clip(y / cima, 0, 1)
         if baixo: a = a * np.clip((h - y) / baixo, 0, 1)
+        if 'casa' in n: a = a * quebra(h, w, ord(n[-1]))
         p[..., 3] *= a; grava(n, cv2.resize(p, (int(w * e), int(h * e)), interpolation=cv2.INTER_AREA))
-    corta('p_casa_c', 960, 1560, 620, 1235, 50, 60, 26, 26); corta('p_casa_d', 1640, 2235, 560, 1235, 60, 30, 0, 26); corta('p_casa_e', 40, 640, 560, 1235, 60, 60, 60, 26)
+    corta('p_casa_c', 960, 1560, 620, 1235, 0, 0, 0, 26); corta('p_casa_d', 1640, 2235, 560, 1235, 0, 0, 0, 26); corta('p_casa_e', 40, 640, 560, 1235, 0, 0, 0, 26)
     corta('p_arvore_a', 130, 620, 0, 560, 0, 60, 170, 150); corta('p_arvore_b', 640, 1190, 0, 560, 50, 0, 170, 150); corta('p_arvore_c', 1790, 2480, 0, 560, 0, 60, 170, 150)
 
 

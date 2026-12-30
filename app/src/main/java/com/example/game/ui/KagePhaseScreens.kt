@@ -153,6 +153,7 @@ fun ContinuePanel(saved: SavedGame, level: Level, onContinue: () -> Unit, onNew:
 /** The rooms of the phase, to start from any of them. It doesn't touch the saved game. */
 @Composable
 fun RoomPicker(level: Level, assets: KageAssetStore, onPick: (Room) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     Box(
         Modifier
             .fillMaxSize()
@@ -176,7 +177,9 @@ fun RoomPicker(level: Level, assets: KageAssetStore, onPick: (Room) -> Unit, onD
                         modifier = Modifier.width(164.dp).height(146.dp).testTag("room_${room.id}")
                     ) {
                         Column {
-                            Image(assets.zoneArt[room.zone.index], null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(82.dp))
+                            // A small picture of the room itself, taken from the game
+                            val picture by produceState<ImageBitmap?>(null, room.id) { value = KageAssetStore.picture(context, "salas/mini/${room.id}") }
+                            Image(picture ?: assets.zoneArt[room.zone.index], null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(82.dp))
                             Column(Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
                                 Text("${k + 1}", style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan))
                                 Text(room.name, style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText, fontSize = 12.sp, lineHeight = 15.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)

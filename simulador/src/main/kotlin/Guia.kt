@@ -39,7 +39,7 @@ class Guia(val luta: Pessoa) {
         val resta = if (f.fight != null) e.enemies.filter { it.behavior != EnemyBehavior.DEAD }.minByOrNull { abs(it.x - p.x) + 3 * abs(it.y - p.y) } else null
         if (preso > 6f && resta == null) {
             val falta = f.room.things.firstOrNull { it.kind == "alavanca" && it.gives !in f.flags && f.state.has(it.needs) }
-            if (falta != null) { val y = f.footOf(falta); rota.indices.minByOrNull { abs(rota[it].x - falta.x) + 2 * abs(rota[it].y - y) }?.let { if (it < passo) passo = it } }
+            if (falta != null) { val y = f.footOf(falta); rota.indices.minByOrNull { abs(rota[it].x - falta.x) + 2 * abs(rota[it].y - y) }?.let { if (it < passo) { passo = (it - 4).coerceAtLeast(0); preso = 0f } } }
         }
         val alvo = resta?.let { Spot(it.x, it.y) } ?: rota.getOrNull(passo) ?: Spot(f.room.maxX + 5f, p.y)
         val dx = alvo.x - p.x
@@ -63,7 +63,7 @@ class Guia(val luta: Pessoa) {
             anda(i, esc.x - p.x); pula(e, esc.x - p.x); return
         }
         // Caiu de andar: sobe pela escada mais perto e retoma dali
-        if (dy > 2.6f && rota.isNotEmpty() && resta == null && (passo == 0 || rota[passo - 1].y > p.y + 2f)) {
+        if (dy > 2.6f && rota.isNotEmpty() && resta == null && (passo == 0 || rota[passo - 1].y > p.y + 1.5f)) {
             // Caiu longe de qualquer escada: refaz o caminho deste andar
             if (preso > 3f && p.onGround && f.room.ladders.none { it.y1 > p.y + 2f && it.y0 < p.y + 1f }) { val aqui = rota.indices.filter { it < passo && abs(rota[it].y - p.y) < 1.2f }.minByOrNull { abs(rota[it].x - p.x) }; if (aqui != null) { passo = aqui; return } }
             val volta = f.room.ladders.filter { it.y1 > p.y + 2f && it.y0 < p.y + 1f }.minByOrNull { abs(it.x - p.x) }
