@@ -614,7 +614,7 @@ private val GHOST_STEEL = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
     0f, 0f, 0f, 1f, 0f
 )))
 private val GHOST_TINT = ColorFilter.tint(KageElectricCyan, BlendMode.SrcAtop)
-private const val BOSS_HIT_TINT = 0x3DFFFFFF
+private const val BOSS_HIT_TINT = 0x18FFFFFF       // so large a body only needs a hint of it
 private val KAGE_RIM = 0xFFA6CBEA.toInt()
 private val ENEMY_RIM = 0xFFC9B49A.toInt()
 private val CONTACT = lightTint(Color.Black)
