@@ -60,7 +60,8 @@ fun KageWorldCanvas(
         val groundBaseY = size.height * 0.77f
 
         fun toScreenX(wx: Float): Float = size.width * 0.5f + (wx - camX) * ppu + kickX
-        fun toScreenY(wy: Float): Float = groundBaseY - wy * ppu + kickY
+        val camY = engine.cameraY
+        fun toScreenY(wy: Float): Float = groundBaseY - (wy - camY) * ppu + kickY
 
         val brightnessFilter = if (engine.highBrightness) {
             ColorFilter.colorMatrix(
@@ -83,13 +84,22 @@ fun KageWorldCanvas(
         }
 
         // The storm lights the clouds, which leaves the far village dark against them, then the houses and the wet path
+        val room = engine.phase?.room?.takeIf { !it.street }
+        val inside = room != null && room.theme in RoomPicture.INSIDE
+        val rise = if (room == null) 0f else camY
+        SceneLife.settle(engine)
+        roomPicture.look(engine, ppu, kickX, groundBaseY + kickY)
         val storm = SceneLife.skyLight(engine)
         val bright = engine.highBrightness
         // A picture added on top of itself is the same picture under more light: that is how the sky and the houses flare
         val flare = SceneLife.flare(storm)
-        val shrine = shrineBlend(camX)
+        val shrine = if (room == null) shrineBlend(camX) else 0f
+        // In a room the far layers are a little taller than the screen, so they can move down when Kage climbs
+        val far = if (room == null) 1f else 1.14f
+        val sink = (rise * 0.055f * size.height / 7.6f).coerceIn(-0.02f * size.height, 0.13f * size.height)
         // The shrine of the last zone covers the whole sky, so there is no point in painting what is behind it
-        if (shrine < 1f) {
+        if (room != null) drawRect(Color.Black)
+        if (shrine < 1f && !inside) {
             // 1. L00 SKY (parallax 0.05), down to where the far village covers it
             fun sky(alpha: Float, blend: BlendMode) = drawTiledParallaxLayer(
                 image = assets.l00Sky,
@@ -101,7 +111,7 @@ fun KageWorldCanvas(
                 drawHeight = size.height,
                 alpha = alpha,
                 colorFilter = brightnessFilter,
-                keep = 0.56f,
+                keep = if (room == null) 0.56f else 0.75f,
                 blend = blend
             )
             sky(1f, BlendMode.SrcOver)
@@ -115,7 +125,7 @@ fun KageWorldCanvas(
                 parallax = GameConstants.PARALLAX_L01,
                 ppu = ppu,
                 tileWorldW = 22f,
-                topY = size.height * 0.4311f,
+                topY = size.height * 0.4311f + sink * 0.7f,
                 drawHeight = size.height * 0.3544f,
                 alpha = 0.96f,
                 colorFilter = brightnessFilter,
@@ -129,22 +139,25 @@ fun KageWorldCanvas(
                 parallax = GameConstants.PARALLAX_L02,
                 ppu = ppu,
                 tileWorldW = 19.5f,
-                topY = -1f,
-                drawHeight = size.height * 0.727f,
+                topY = -1f - size.height * 0.727f * (far - 1f) + sink,
+                drawHeight = size.height * 0.727f * far,
                 alpha = 1f,
                 colorFilter = brightnessFilter,
                 mirrored = false
             )
         }
 
+        if (room != null && !inside) roomPicture.valley(this, -1f - size.height * 0.727f * (far - 1f) + sink + size.height * 0.727f * far * 0.93f)
+
         // Zone-specific ambient lighting accents (Z02 warm forge glow, Z04 Cracked Bell Shrine backdrop)
-        drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, brightnessFilter)
+        if (room == null) drawZoneAtmosphere(engine, assets, ::toScreenX, ppu, brightnessFilter)
         if (shrine >= 1f) SceneLife.sky(this, assets.scene, engine, storm, shrine)
 
         // The wet yard that joins the walkable ground to the doorsteps of the houses
-        YardFloor.draw(this, assets.yard, camX, ppu, kickX, bright)
+        if (!inside) YardFloor.draw(this, assets.yard, camX, ppu, kickX, bright, rise)
 
-        SceneLife.smoke(this, assets.scene, camX, ppu, kickX, engine.worldTime)
+        if (room == null) SceneLife.smoke(this, assets.scene, camX, ppu, kickX, engine.worldTime)
+        else roomPicture.back(this, engine, assets)
 
         // 4. L03 NEAR BACKGROUND RUINED HOUSES (parallax 0.65): the village ends where the bell shrine opens
         fun houses(alpha: Float, blend: BlendMode) = drawTiledParallaxLayer(
@@ -153,25 +166,27 @@ fun KageWorldCanvas(
             parallax = GameConstants.PARALLAX_L03,
             ppu = ppu,
             tileWorldW = 17.5f,
-            topY = -1f,
-            drawHeight = size.height * 0.7525f,
+            topY = -1f - size.height * 0.7525f * (far - 1f) + rise * 0.65f * ppu,
+            drawHeight = size.height * 0.7525f * far,
             alpha = alpha,
             colorFilter = brightnessFilter,
             mirrored = false,
-            endTile = VILLAGE_LAST_TILE,
+            endTile = if (room == null) VILLAGE_LAST_TILE else Int.MAX_VALUE,
             endImage = assets.l03End,
             blend = blend
         )
-        houses(1f, BlendMode.SrcOver)
-        if (flare > 0.03f) houses(flare, BlendMode.Plus)
+        if (room == null || room.theme == "rua") {
+            houses(1f, BlendMode.SrcOver)
+            if (flare > 0.03f) houses(flare, BlendMode.Plus)
+        }
 
         SceneLife.moonlight(this, assets.scene, camX, engine.worldTime, storm)
 
         // Fires, lamps and low mist between the houses and the path
-        SceneLife.yard(this, assets.scene, camX, ppu, kickX, engine.worldTime)
+        SceneLife.yard(this, assets.scene, camX, ppu, kickX, engine.worldTime, rise, mist = !inside)
 
         // 5. L04 PLAYABLE GROUND TERRAIN (parallax 1.00) + deep sub-earth fill
-        drawPlayableTerrainL04(
+        if (room != null) roomPicture.ground(this, engine, assets, storm) else drawPlayableTerrainL04(
             terrain = assets.l04Terrain,
             reverse = assets.l04Reverse,
             camX = camX,
@@ -182,11 +197,14 @@ fun KageWorldCanvas(
             storm = storm
         )
 
-        SceneLife.puddles(this, assets.scene, engine, ppu, storm, ::toScreenX, ::toScreenY)
+        if (room == null) SceneLife.puddles(this, assets.scene, engine, ppu, storm, ::toScreenX, ::toScreenY)
 
         // World Props: R01 Registro Scroll, Z04 Checkpoint Shrine, Boss Arena Barriers
-        drawWorldProps(engine, assets, ::toScreenX, ::toScreenY, ppu)
-        SceneLife.air(this, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
+        if (room != null) roomPicture.things(this, engine, assets, front = false) else {
+            drawWorldProps(engine, assets, ::toScreenX, ::toScreenY, ppu)
+            if (engine.phase != null) roomPicture.things(this, engine, assets, front = false)
+        }
+        if (!inside) SceneLife.air(this, engine, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
 
         drawFxFlashes(fx, assets.vfx, behind = true, ::toScreenX, ::toScreenY, ppu)
 
@@ -201,7 +219,8 @@ fun KageWorldCanvas(
         drawGhosts(fx, assets, look, ::toScreenX, ::toScreenY, ppu)
         drawKage(engine.player, engine, assets, look, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
 
-        SceneLife.grass(this, assets.scene, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
+        if (room != null) roomPicture.things(this, engine, assets, front = true)
+        else SceneLife.grass(this, assets.scene, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
 
         // 7. PROJECTILES & COMBAT VFX
         warnings.draw(this, assets.vfx, ppu, engine.worldTime)
@@ -211,10 +230,10 @@ fun KageWorldCanvas(
         drawFxSparks(fx, ::toScreenX, ::toScreenY, ppu)
         drawVfxEvents(engine.vfxList, ::toScreenX, ::toScreenY, ppu)
 
-        SceneLife.sparks(this, assets.vfx, camX, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
+        SceneLife.sparks(this, assets.vfx, camX, rise, ppu, engine.worldTime, ::toScreenX, ::toScreenY)
 
         // 8. RAIN STREAKS (light atmospheric rain from F01 Aldeia sem Amanhecer)
-        drawRainStreaks(engine.worldTime, camX)
+        if (!inside) drawRainStreaks(engine.worldTime, camX)
 
         // 9. L05 FOREGROUND (parallax 1.12) with dynamic combat transparency (KAGE_01 Section 8)
         // The big trees stand where one picture meets the next: when Kage walks behind one, it thins out enough to show the figure
@@ -222,7 +241,7 @@ fun KageWorldCanvas(
         val toTree = abs(along - kotlin.math.round(along)) * FOREGROUND_TILE
         val clear = ((toTree - 2.2f) / 2.4f).coerceIn(0f, 1f)
         val fgAlpha = if (engine.isInCombat() || engine.bossArenaLocked) 0.24f else 0.24f + 0.38f * clear * clear * (3f - 2f * clear)
-        drawTiledParallaxLayer(
+        if (!inside) drawTiledParallaxLayer(
             image = assets.l05Foreground,
             camX = camX,
             parallax = GameConstants.PARALLAX_L05,
@@ -238,6 +257,7 @@ fun KageWorldCanvas(
         canvas.restore()
         if (!bright) SceneLife.lens(this, assets.scene)
         SceneLife.bars(this, engine)
+        engine.phase?.let { roomPicture.fade(this, it) }
     }
 }
 
@@ -366,6 +386,7 @@ private fun DrawScope.drawZoneAtmosphere(
 private const val SHRINE_X = 85f
 private const val VILLAGE_LAST_TILE = 2
 private val warnings = EnemyWarnings()
+private val roomPicture = RoomPicture()
 
 private fun shrineBlend(camX: Float) = ((camX - 65f) / 8f).coerceIn(0f, 1f)
 
@@ -435,10 +456,10 @@ private fun DrawScope.drawWorldProps(
 ) {
     fun ground(x: Float) = toScreenY(GameConstants.groundElevationAt(x))
     val time = engine.worldTime
-    if (!engine.r01Collected) {
+    if (!engine.r01Collected && engine.phase == null) {
         SceneLife.scroll(this, assets.scene, assets.vfx, toScreenX(GameConstants.R01_WORLD_X), ground(GameConstants.R01_WORLD_X), ppu, time)
     }
-    SceneLife.shrine(this, assets.scene, assets.vfx, toScreenX(GameConstants.CHECKPOINT_X), ground(GameConstants.CHECKPOINT_X), ppu, time, engine.checkpointReached, engine.checkpointLitAt)
+    if (engine.phase == null) SceneLife.shrine(this, assets.scene, assets.vfx, toScreenX(GameConstants.CHECKPOINT_X), ground(GameConstants.CHECKPOINT_X), ppu, time, engine.checkpointReached, engine.checkpointLitAt)
     if (engine.bossArenaLocked) {
         SceneLife.barrier(this, assets.scene, assets.vfx, toScreenX(GameConstants.BOSS_ARENA_MIN_X), ground(GameConstants.BOSS_ARENA_MIN_X), ppu, time)
         SceneLife.barrier(this, assets.scene, assets.vfx, toScreenX(GameConstants.BOSS_ARENA_MAX_X), ground(GameConstants.BOSS_ARENA_MAX_X), ppu, time)
@@ -457,11 +478,11 @@ private fun DrawScope.drawKage(
 ) {
     val sx = toScreenX(p.x)
     val feetY = toScreenY(p.y)
-    val groundY = toScreenY(GameConstants.groundElevationAt(p.x))
+    val groundY = toScreenY(p.floorY)
 
     // Where the feet touch: small and soft, along the slope. The body lays its own shadow besides
-    val altitude = (p.y - GameConstants.groundElevationAt(p.x)).coerceAtLeast(0f)
-    contactShadow(assets.vfx.soft, sx, groundY, p.x, ppu, 1.15f * (1f - altitude * 0.22f).coerceIn(0.35f, 1f), 0.62f * (1f - altitude * 0.30f).coerceIn(0.25f, 1f))
+    val altitude = (p.y - p.floorY).coerceAtLeast(0f)
+    contactShadow(assets.vfx.soft, sx, groundY, slopeAt(engine, p.x, p.floorY), ppu, 1.15f * (1f - altitude * 0.22f).coerceIn(0.35f, 1f), 0.62f * (1f - altitude * 0.30f).coerceIn(0.25f, 1f))
 
     // A breath of light behind Kage keeps the figure readable on a small screen
     softLight(assets.vfx.soft, sx, feetY - ppu * 0.95f, ppu * 2.9f, ppu * 2.9f, 0.13f + 0.03f * Bodies.fight, HALO_KAGE, BlendMode.SrcOver)
@@ -522,7 +543,7 @@ private fun DrawScope.drawKage(
         }
     }
 
-    drawBody(body, engine, p.x, GameConstants.KAGE_HEIGHT, sx, feetY, groundY - feetY, ppu, blinkAlpha, if (tint.alpha == 0f) 0 else tint.toArgb(), KAGE_RIM, 0.26f + 0.74f * Bodies.fight, 0.60f + 0.40f * Bodies.fight) // the hero is never lost in the dark, fight or no fight
+    drawBody(body, engine, p.x, GameConstants.KAGE_HEIGHT, sx, feetY, groundY - feetY, ppu, blinkAlpha, if (tint.alpha == 0f) 0 else tint.toArgb(), KAGE_RIM, 0.26f + 0.74f * Bodies.fight, 0.60f + 0.40f * Bodies.fight, p.floorY) // the hero is never lost in the dark, fight or no fight
 
     // Parry active window bright cyan guard arc
     if (p.action == KageAction.PARRY_GUARD) {
@@ -542,8 +563,7 @@ private fun DrawScope.drawKage(
     }
 }
 
-private fun DrawScope.contactShadow(soft: ImageBitmap, sx: Float, groundY: Float, x: Float, ppu: Float, width: Float, alpha: Float) {
-    val slope = (GameConstants.groundElevationAt(x - 0.45f) - GameConstants.groundElevationAt(x + 0.45f)) / 0.9f
+private fun DrawScope.contactShadow(soft: ImageBitmap, sx: Float, groundY: Float, slope: Float, ppu: Float, width: Float, alpha: Float) {
     withTransform({ rotate(atan(slope) * 57.2958f, Offset(sx, groundY)) }) {
         softLight(soft, sx, groundY + 0.02f * ppu, width * ppu, 0.26f * ppu, alpha, CONTACT, BlendMode.SrcOver)
     }
@@ -619,6 +639,8 @@ private val HALO_VIOLET = lightTint(KageVoidViolet)
 private val HALO_AMBER = lightTint(KageAmber)
 private val HALO_WARN = lightTint(Color(0xFFFF6A2E))
 private const val HIT_TINT = 0x30FFF2E6
+/** Its drawings: 462 pixels to the feet, 359 of them standing. */
+private const val E03_UNIT = GameConstants.E03_HEIGHT / 359f
 
 /** Turns of the run in a second: today's eight drawings at 13 a second. */
 private const val RUN_CYCLE = 13f / 8f
@@ -670,11 +692,11 @@ private fun DrawScope.drawEnemy(
     val feetY = toScreenY(e.y)
 
     val isBoss = e.type == EnemyType.B01_ASH_GUARDIAN
-    val shadowW = if (isBoss) 2.9f else 1.15f
+    val shadowW = if (isBoss) 2.9f else if (e.type.heavy) 1.75f else 1.15f
     val deadAlpha = if (e.behavior == EnemyBehavior.DEAD && !isBoss) (1f - e.deathTimer / 3.5f).coerceIn(0f, 1f) else 1f
 
-    val groundY = toScreenY(GameConstants.groundElevationAt(e.x))
-    contactShadow(assets.vfx.soft, sx, groundY, e.x, ppu, shadowW, 0.62f * deadAlpha * (1f - (groundY - feetY) / ppu * 0.30f).coerceIn(0.25f, 1f))
+    val groundY = toScreenY(e.floorY)
+    contactShadow(assets.vfx.soft, sx, groundY, slopeAt(engine, e.x, e.floorY), ppu, shadowW, 0.62f * deadAlpha * (1f - (groundY - feetY) / ppu * 0.30f).coerceIn(0.25f, 1f))
 
     // Subtle enemy silhouette backlight so dark enemies stand out cleanly from the village ruins
     val warning = e.behavior == EnemyBehavior.TELEGRAPH
@@ -698,7 +720,7 @@ private fun DrawScope.drawEnemy(
         body.driveEnemy(e, drawing, assets.guardian.shapes, engine.fx.bodyTime, GuardianLook.UNIT, assets.guardian.flows)
     } else {
         val drawing = selectEnemySprite(e, assets)
-        body.driveEnemy(e, drawing, assets.shapes, engine.fx.bodyTime, 2.15f / drawing.height)
+        body.driveEnemy(e, drawing, assets.shapes, engine.fx.bodyTime, if (e.type.heavy) E03_UNIT else 2.15f / drawing.height)
     }
     val tint = if (e.hitFlashTimer <= 0f) 0 else if (isBoss) BOSS_HIT_TINT else HIT_TINT
     val shake = if (e.flinch > 0f) sin(worldTime * 160f) * (e.flinch / 0.20f).coerceAtMost(1f) * ppu * (if (isBoss) 0.02f else 0.04f) else 0f
@@ -709,7 +731,7 @@ private fun DrawScope.drawEnemy(
         Difficulty.MEDIUM -> HARD_RIM
         Difficulty.HARD -> NIGHTMARE_RIM
     }
-    drawBody(body, engine, e.x, if (isBoss) GameConstants.B01_HEIGHT else GameConstants.KAGE_HEIGHT, sx + shake, feetY, groundY - feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight)
+    drawBody(body, engine, e.x, if (isBoss) GameConstants.B01_HEIGHT else if (e.type.heavy) GameConstants.E03_HEIGHT else GameConstants.KAGE_HEIGHT, sx + shake, feetY, groundY - feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight, floor = e.floorY)
     warnings.note(e, sx + shake, feetY, ppu)
 
     // Floating compact HP bar for non-boss enemies when damaged
@@ -717,7 +739,7 @@ private fun DrawScope.drawEnemy(
         val barW = ppu * 1.15f
         val barH = 8f
         val barX = sx - barW * 0.5f
-        val barY = feetY - ppu * 2.05f
+        val barY = feetY - ppu * (if (e.type.heavy) 2.65f else 2.05f)
         drawRect(color = KageGraphiteDeep.copy(alpha = 0.85f), topLeft = Offset(barX - 2f, barY - 2f), size = Size(barW + 4f, barH + 4f))
         drawRect(
             color = KageCopper,
@@ -732,10 +754,23 @@ private fun DrawScope.drawEnemy(
  * drawing that starts closest, and steps back or gets up with the ones the enemy walks with.
  */
 private fun selectEnemySprite(e: EnemyEntity, assets: KageAssetStore): ImageBitmap {
+    if (e.type == EnemyType.E03_COAL_BELLY) return assets.e03.getValue(
+        when (e.behavior) {
+            // One drawing of the step: between two of them it stands, which suits how heavily it walks
+            EnemyBehavior.APPROACH, EnemyBehavior.RETREAT -> if (e.far > 0f || (e.animTimer * 2.6f).toInt() % 2 == 0) "idle" else "walk"
+            EnemyBehavior.TELEGRAPH -> "windup"
+            EnemyBehavior.ATTACK -> "attack"
+            EnemyBehavior.RECOVER -> if (e.since < 0.28f) "attack" else "recover"
+            EnemyBehavior.STAGGER -> if (e.reactAge < 0.16f) "hit" else "stagger"
+            EnemyBehavior.HURT -> if (e.downTimer > 0f) "stagger" else "hit"
+            EnemyBehavior.DEAD -> if (e.deathTimer < 0.20f) "stagger" else "dead"
+            EnemyBehavior.IDLE -> "idle"
+        }
+    )
     val blow = e.type != EnemyType.B01_ASH_GUARDIAN && (e.behavior == EnemyBehavior.HURT || e.behavior == EnemyBehavior.STAGGER)
     val ash = e.type == EnemyType.E01_ASH_WANDERER
     if (blow) {
-        val height = e.y - GameConstants.groundElevationAt(e.x)
+        val height = e.y - e.floorY
         if (e.downTimer > 0f) return if (e.downTimer > 0.12f) (if (ash) assets.e01Dead else assets.e02Dead) else (if (ash) assets.e01Stagger else assets.e02Stagger)
         // Stumbles back a couple of steps after a strong push
         if (height < 0.1f && e.reactAge > 0.13f && abs(e.vx) > 0.9f) {
@@ -760,7 +795,7 @@ private fun selectEnemySprite(e: EnemyEntity, assets: KageAssetStore): ImageBitm
     }
     // The last blow is taken like the others before the body goes down
     if (e.behavior == EnemyBehavior.DEAD && e.type != EnemyType.B01_ASH_GUARDIAN) {
-        val flying = e.y > GameConstants.groundElevationAt(e.x) + 0.15f
+        val flying = e.y > e.floorY + 0.15f
         val kneels = e.react == HitReact.CRUSHED || e.react == HitReact.DOUBLED || e.react == HitReact.TWISTED
         return when {
             flying -> if (ash) assets.e01Hit else assets.e02Hit
@@ -784,6 +819,7 @@ private fun selectEnemySprite(e: EnemyEntity, assets: KageAssetStore): ImageBitm
             else -> assets.e02Idle
         }
         EnemyType.B01_ASH_GUARDIAN -> assets.guardian.of(e)
+        EnemyType.E03_COAL_BELLY -> assets.e03.getValue("idle")
     }
 }
 
@@ -844,7 +880,11 @@ private fun DrawScope.drawProjectiles(
                 val w = ppu * 2.55f
                 val h = w * sheets.arrow.height / sheets.arrow.width
                 softLight(sheets.soft, sx, sy, ppu * 1.5f, ppu * 0.8f, 0.45f, HALO_WARN)
-                withTransform({ if (dir < 0f) scale(-1f, 1f, Offset(sx, sy)) }) {
+                val fall = if (proj.vy == 0f) 0f else atan2(-proj.vy, abs(proj.vx)) * 57.2958f
+                withTransform({
+                    if (dir < 0f) scale(-1f, 1f, Offset(sx, sy))
+                    if (fall != 0f) rotate(fall, Offset(sx, sy))
+                }) {
                     drawImage(
                         sheets.arrow, IntOffset.Zero, IntSize(sheets.arrow.width, sheets.arrow.height),
                         IntOffset((sx + ppu * 0.42f - w).toInt(), (sy - h * 0.5f + ppu * 0.012f * sin(worldTime * 60f)).toInt()), IntSize(w.toInt(), h.toInt())
@@ -892,7 +932,7 @@ private fun DrawScope.drawProjectiles(
                 val w = ppu * 1.02f
                 val h = w * guardian.rock.height / guardian.rock.width
                 val ground = toScreenY(GameConstants.groundElevationAt(proj.x))
-                contactShadow(sheets.soft, sx, ground, proj.x, ppu, 1.1f, 0.5f * (1f - (ground - sy) / (ppu * 5f)).coerceIn(0.2f, 1f))
+                contactShadow(sheets.soft, sx, ground, 0f, ppu, 1.1f, 0.5f * (1f - (ground - sy) / (ppu * 5f)).coerceIn(0.2f, 1f))
                 withTransform({ rotate((proj.maxLife - proj.life) * 330f * dir, Offset(sx, sy)) }) {
                     drawImage(guardian.rock, IntOffset.Zero, IntSize(guardian.rock.width, guardian.rock.height), IntOffset((sx - w * 0.5f).toInt(), (sy - h * 0.5f).toInt()), IntSize(w.toInt(), h.toInt()), colorFilter = ROCK_SHADE)
                 }

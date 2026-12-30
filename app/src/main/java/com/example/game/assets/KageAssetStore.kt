@@ -60,7 +60,11 @@ class KageAssetStore(
     // Fire, lamps, mist and sky
     val scene: SceneSheets,
     // Where the body runs in each drawing
-    val shapes: BodyShapes
+    val shapes: BodyShapes,
+    // E03 Barrigudo de Carvão
+    val e03: Map<String, ImageBitmap>,
+    // The rooms of the phase, read as Kage goes
+    val rooms: RoomArt
 ) {
     /** The drawings of one version. Slow for the ones that are not the hero. */
     suspend fun look(id: String): KageLook = if (id == kage.id) kage else withContext(Dispatchers.IO) { readLook(id) }
@@ -166,7 +170,9 @@ class KageAssetStore(
                     shrine = c("lanterna_pedra"), scroll = c("registro"), grass = c("capim"), puddle = c("poca"),
                     moonlight = c("luar"), lens = c("lente")
                 ),
-                shapes = BodyShapes.read(measures, drawings)
+                e03 = listOf("idle", "walk", "windup", "attack", "recover", "hit", "stagger", "dead").associateWith { s("e03_$it.png") },
+                shapes = BodyShapes.read(measures, drawings),
+                rooms = RoomArt { decodeAsset(context, "$it.webp") }
             )
         }
     }

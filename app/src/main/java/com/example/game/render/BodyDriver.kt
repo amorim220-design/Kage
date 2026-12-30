@@ -126,7 +126,7 @@ internal fun BodyMotion.driveKage(p: PlayerState, pose: KagePose, look: KageLook
 internal fun BodyMotion.driveEnemy(e: EnemyEntity, image: ImageBitmap, shapes: BodyShapes, now: Float, unit: Float, flows: Boolean = false) {
     val dt = tick(now)
     val boss = e.type == EnemyType.B01_ASH_GUARDIAN
-    val height = e.y - GameConstants.groundElevationAt(e.x)
+    val height = e.y - e.floorY
     val aloft = !boss && height > 0.12f
     val push = e.flinchDir
 
@@ -247,6 +247,12 @@ internal fun lastBodySpot(u: Float, v: Float): Offset {
     return Offset(mix(0), mix(1))
 }
 
+/** How much the ground goes down at this place, over its own width. A step or an edge is not a slope. */
+internal fun slopeAt(engine: KageGameEngine, x: Float, floor: Float): Float {
+    val k = (engine.ground.floor(x - 0.45f, floor) - engine.ground.floor(x + 0.45f, floor)) / 0.9f
+    return if (abs(k) > 1.2f) 0f else k
+}
+
 private val light = BodyLight()
 
 /**
@@ -260,13 +266,13 @@ private val light = BodyLight()
  */
 internal fun DrawScope.drawBody(
     body: BodyMotion, engine: KageGameEngine, at: Float, tall: Float, sx: Float, feetY: Float, drop: Float, ppu: Float,
-    alpha: Float, tint: Int, rim: Int, fight: Float, lift: Float = fight
+    alpha: Float, tint: Int, rim: Int, fight: Float, lift: Float = fight, floor: Float = 0f
 ) {
     val image = body.sprite ?: return
     body.mesh(points, ppu)
     light.look(engine, at)
     light.shade(points, ppu, tall)
-    val slope = (GameConstants.groundElevationAt(at - 0.45f) - GameConstants.groundElevationAt(at + 0.45f)) / 0.9f
+    val slope = slopeAt(engine, at, floor)
     light.fall(points, ppu, tall, drop, slope, body.angle, body.pivot, 0.62f * alpha)
     val canvas = drawContext.canvas
     canvas.save()

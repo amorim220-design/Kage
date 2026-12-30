@@ -34,7 +34,7 @@ internal class BodyLight {
         if (warm > 0.001f) warmSide /= warm
         warm = warm.coerceAtMost(1f)
         blue = 0f
-        if (engine.checkpointReached) {
+        if (engine.checkpointReached && engine.phase == null) {
             val d = (GameConstants.CHECKPOINT_X - x) / 2.8f
             if (abs(d) < 1f) {
                 blue = (1f - d * d) * (1f - d * d) * ((engine.worldTime - engine.checkpointLitAt) / 0.45f).coerceIn(0f, 1f)

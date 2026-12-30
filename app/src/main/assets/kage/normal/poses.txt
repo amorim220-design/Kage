@@ -35,3 +35,7 @@ thunder_finish: ua02 lf07 le18~ le18* le16~ lf10 um05* um05 ul01 ul01 uc08 lg02
 air_attack_3: ul05 lc22* lc22* lc22* lc22* ul05
 dash_strike: ld07 lb12* lb12 le21 lg00
 phantom_cut: ld07 ld07 ld07 uc08 le18* ua07* lb12* lb12 lg02
+climb: xe0 xe1
+ledge: xb0 xp0 xp1
+use_lever: xa0 xa1 xa2 xa3
+pick_up: xg0 xg1 xg2 xg3 xg4 xg5

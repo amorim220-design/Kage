@@ -3,6 +3,7 @@ package com.example.game.model
 enum class ScreenMode {
     TITLE,
     PLAYING,
+    SCENE,
     PAUSED,
     DEFEAT,
     VICTORY
@@ -51,6 +52,10 @@ enum class KageAction {
     PARRY_GUARD,
     PARRY_DEFLECT,
     HEAL,
+    CLIMB,
+    LEDGE,
+    USE_LEVER,
+    PICK_UP,
     HURT,
     DEAD
 }
@@ -103,6 +108,7 @@ data class PlayerState(
     var vy: Float = 0f,
     var facingRight: Boolean = true,
     var onGround: Boolean = true,
+    var floorY: Float = 0f,             // what is under the feet, however far
     var action: KageAction = KageAction.IDLE,
     var actionTimer: Float = 0f,
     var animTimer: Float = 0f,
@@ -133,6 +139,12 @@ data class PlayerState(
     var airJumps: Int = 0,              // jumps in the air, earned by hitting
     var airHangUsed: Boolean = false,
     var airGaveBack: Boolean = false,
+    // Climbing over an edge: where from and where to
+    var ledgeFromX: Float = 0f,
+    var ledgeFromY: Float = 0f,
+    var ledgeToX: Float = 0f,
+    var ledgeToY: Float = 0f,
+    var climbed: Float = 0f,            // along the ladder, for the picture
     var flipTimer: Float = 0f,          // turning over after bouncing off an enemy
     val airGifts: MutableMap<Int, Int> = mutableMapOf(),   // how often each enemy gave them back since the last landing
     var lungeSpeed: Float = 0f,
@@ -187,7 +199,13 @@ class StrikeQueue {
 enum class EnemyType {
     E01_ASH_WANDERER,
     E02_PAPER_WATCHER,
-    B01_ASH_GUARDIAN
+    B01_ASH_GUARDIAN,
+    E03_COAL_BELLY;                      // last, so the numbers of the others stay
+
+    val boss: Boolean get() = this == B01_ASH_GUARDIAN
+
+    /** Too heavy for a light cut to move, let alone lift. */
+    val heavy: Boolean get() = this == E03_COAL_BELLY
 }
 
 /** How a body takes a blow. Picked by the cut that landed, and never the same twice in a row. */
@@ -236,6 +254,7 @@ data class EnemyEntity(
     var y: Float,
     var vx: Float = 0f,
     var vy: Float = 0f,
+    var floorY: Float = y,
     var facingRight: Boolean = false,
     var hp: Int,
     var maxHp: Int,
@@ -259,6 +278,9 @@ data class EnemyEntity(
     var bossComboCounter: Int = 0,
     var deathTimer: Float = 0f,
     // What the harder modes add
+    var astray: Float = 0f,              // seconds out of Kage's reach in a closed fight
+    var leads: Boolean = true,           // brings the reserves of Médio and Difícil with it
+    var hunts: Boolean = false,          // came for Kage: it goes to him from wherever it is
     val reinforcement: Int = 0,          // 0 for the ones that are always there
     var cutsTaken: Int = 0,              // in a row, since it last struck
     var answering: Boolean = false,      // striking back: light cuts no longer stop it
@@ -360,6 +382,12 @@ data class HudSnapshot(
     val checkpointReached: Boolean = false,
     val r01Collected: Boolean = false,
     val nearR01: Boolean = false,
+    val prompt: String? = null,          // what the use button does here
+    val roomName: String = "",
+    val flasks: Int = GameConstants.HEAL_MAX_CHARGES,
+    val inPhase: Boolean = false,
+    val playedSeconds: Float = 0f,
+    val falls: Int = 0,
     val dialogue: DialogueBanner? = null,
     val statusToast: String? = null,
     val defeatedCount: Int = 0,

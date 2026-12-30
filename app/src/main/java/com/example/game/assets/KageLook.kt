@@ -86,6 +86,11 @@ class KageLook(
             KageAction.DEAD -> GameConstants.FALL_DURATION
             KageAction.POWER_SLASH -> GameConstants.P01_DURATION
             KageAction.PARRY_DEFLECT -> 0.24f
+            KageAction.LEDGE -> GameConstants.LEDGE_TIME
+            KageAction.USE_LEVER -> 0.85f
+            KageAction.PICK_UP -> 0.75f
+            // Hand over hand: the drawing changes with the way made, not with the time
+            KageAction.CLIMB -> return frames[kotlin.math.floor(p.climbed / 0.38f).toInt().mod(frames.size)]
             else -> return null
         }
         return frames[((1f - p.actionTimer / length) * frames.size).toInt().coerceIn(frames.indices)]

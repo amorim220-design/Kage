@@ -164,7 +164,7 @@ object SwordCombatController {
         p.animTimer = 0f
         p.attackHitIds.clear()
         p.vx *= 0.25f
-        val height = p.y - GameConstants.groundElevationAt(p.x)
+        val height = p.y - p.floorY
         p.plungeRise = ((PLUNGE_MIN_HEIGHT - height) / PLUNGE_HOP_SPEED).coerceAtLeast(0f)
         p.vy = if (p.plungeRise > 0f) PLUNGE_HOP_SPEED else GameConstants.PLUNGE_FALL_SPEED
         p.outOfCombatTimer = 0f
@@ -230,7 +230,7 @@ object SwordCombatController {
                 }
                 // Drags down whoever it passes through
                 strike(engine, PLUNGE_PASS, 0, 1.6f, around = true) { e ->
-                    if (e.y > GameConstants.groundElevationAt(e.x) + 0.3f) {
+                    if (e.y > e.floorY + 0.3f) {
                         e.vy = GameConstants.PLUNGE_FALL_SPEED * 0.8f
                         e.slammed = true
                     }
@@ -269,7 +269,7 @@ object SwordCombatController {
 
     /** The most upward speed that still keeps Kage on screen. */
     fun riseFor(p: PlayerState, vy: Float): Float {
-        val room = GameConstants.AIR_CEILING - (p.y - GameConstants.groundElevationAt(p.x))
+        val room = GameConstants.AIR_CEILING - (p.y - p.floorY)
         return minOf(vy, sqrt(2f * GameConstants.GRAVITY * room.coerceAtLeast(0.15f)))
     }
 
@@ -325,7 +325,7 @@ object SwordCombatController {
 
         if (move.air) {
             // Meets the enemy at its height; without one, hangs for a moment
-            val floating = target != null && target.y > GameConstants.groundElevationAt(target.x) + 0.3f
+            val floating = target != null && target.y > target.floorY + 0.3f
             if (p.action == KageAction.AIR_CUT_DOWN) p.vy = CUT_DOWN_SPEED
             else if (p.action == KageAction.AIR_CUT_UP) Unit
             else if (floating) p.vy = ((target!!.y - p.y) * 9f).coerceIn(-5f, 7f)
@@ -364,6 +364,7 @@ object SwordCombatController {
         }
         spark(engine, move, index)
         strikeWith(engine, move, index)
+        engine.phase?.strike(engine, p.x, p.y, dir, move.reach * engine.style.reach, move.strong || move.action == KageAction.HEAVY_SLASH || move.action == KageAction.HEAVY_2)
     }
 
     /** What leaves the blade as it cuts: nothing from plain steel, a thread of lightning from the armour, a tangle from thunder. */
@@ -399,8 +400,8 @@ object SwordCombatController {
         for (e in engine.enemies) {
             if (e.behavior == EnemyBehavior.DEAD || e.id in p.attackHitIds || !engine.canBeHit(e)) continue
             val boss = e.type == EnemyType.B01_ASH_GUARDIAN
-            val half = if (boss) 1.25f else 0.58f
-            val tall = if (boss) 3.6f else 1.85f
+            val half = if (boss) 1.25f else if (e.type.heavy) 0.85f else 0.58f
+            val tall = if (boss) 3.6f else if (e.type.heavy) 2.35f else 1.85f
             val dx = e.x - p.x
             val inReach = if (around) abs(dx) <= reach + half else dx * dir >= -0.45f - half * 0.5f && dx * dir <= reach + half
             if (!inReach || p.y > e.y + tall + move.below || p.y + GameConstants.KAGE_HEIGHT + move.above < e.y) continue
@@ -422,10 +423,14 @@ object SwordCombatController {
         val style = engine.style
         var damage = style.damage(move.damage[index].toFloat()) * GameConstants.RHYTHM_DAMAGE[rhythm]
         if (boss && e.behavior == EnemyBehavior.STAGGER) damage *= 1.4f
-        val airborne = !boss && e.y > GameConstants.groundElevationAt(e.x) + 0.10f
+        val airborne = !boss && e.y > e.floorY + 0.10f
 
         val breaks = strong && move.action !in LIGHT_CHAIN
-        val firm = engine.standsFirm(e, breaks)
+        // On the iron belly a light cut rings and does little. The back, and the moment after its blow, are open
+        val heavy = e.type.heavy
+        val belly = heavy && !breaks && push * (if (e.facingRight) 1f else -1f) < 0f && e.behavior != EnemyBehavior.STAGGER && e.behavior != EnemyBehavior.RECOVER
+        if (belly) damage *= GameConstants.E03_BELLY
+        val firm = engine.standsFirm(e, breaks) || (heavy && !breaks)
         if (!firm) e.cutsTaken++
         engine.damageEnemy(e, damage.toInt(), push, isHeavy = strong, breaks = breaks)
         val dead = e.behavior == EnemyBehavior.DEAD
@@ -442,16 +447,17 @@ object SwordCombatController {
             fx.zoom(if (move.action == KageAction.THUNDER_FINISH) 0.050f else 0.026f)
             engine.addCameraShake(move.kick * 0.45f)
         }
-        fx.cue(if (strong) "forte" else "acerto")
+        fx.cue(if (belly) "bloqueio" else if (strong) "forte" else "acerto")
         hitLights(engine, e, push, strong, lastHit, move, rhythm)
         e.flinch = if (strong) 0.20f else 0.11f
         e.flinchDir = push
-        takeBlow(e, move, strong, airborne || (move.launch > 0f && lastHit && !boss))
+        takeBlow(e, move, strong, airborne || (move.launch > 0f && lastHit && !boss && !heavy))
 
         if (dead) {
             // The blow carries the body away
-            e.vx = push * (if (strong) 8.5f else 4.5f)
+            e.vx = push * (if (heavy) 1.2f else if (strong) 8.5f else 4.5f)
             e.vy = when {
+                heavy -> 0.6f
                 airborne && move.action == KageAction.AIR_ATTACK_4 -> -14f
                 move.launch > 0f -> move.launch * 0.75f
                 strong || airborne -> 4.2f
@@ -465,7 +471,11 @@ object SwordCombatController {
                 fx.cue("final")
             }
         } else if (firm) Unit
-        else if (!boss) react(p, move, e, push, lastHit, airborne).also { if (lastHit) e.vx *= style.push }
+        else if (heavy) {
+            e.behavior = EnemyBehavior.STAGGER
+            e.stateTimer = move.stagger.coerceIn(0.45f, 0.95f)
+            e.vx = push * move.knock * 0.35f
+        } else if (!boss) react(p, move, e, push, lastHit, airborne).also { if (lastHit) e.vx *= style.push }
         else if (move.stagger >= 1.0f && lastHit && e.bossBreath <= 0f) {
             e.bossBreath = engine.difficulty.bossBreath
             e.behavior = EnemyBehavior.STAGGER
@@ -582,7 +592,7 @@ object SwordCombatController {
 
     /** Keeps a juggled enemy inside the reach of the blade, however many times it is thrown up. */
     private fun liftFor(e: EnemyEntity, vy: Float): Float {
-        val room = JUGGLE_CEILING - (e.y - GameConstants.groundElevationAt(e.x))
+        val room = JUGGLE_CEILING - (e.y - e.floorY)
         return if (room <= 0f) 0f else minOf(vy, sqrt(2f * 28f * room))
     }
 
@@ -707,7 +717,7 @@ object SwordCombatController {
     }
 
     private fun groundBreak(engine: KageGameEngine, x: Float, k: Float, behind: Boolean = true, light: Float = 1f) {
-        val g = GameConstants.groundElevationAt(x)
+        val g = engine.ground.floor(x, engine.player.y)
         val fx = engine.fx
         fx.flash(FxFlash(FxSheet.CRACK, x, g + 0.02f, 4.6f * k, 1.5f, behind = true))
         fx.flash(FxFlash(FxSheet.SLAM, x, g, 4.8f * k, 0.34f, behind = behind, strength = light))

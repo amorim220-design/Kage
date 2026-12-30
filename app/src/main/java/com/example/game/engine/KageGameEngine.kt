@@ -27,6 +27,8 @@ class KageGameEngine {
 
     var screenMode: ScreenMode = ScreenMode.TITLE
     var cameraX: Float = 6.0f
+    /** Height of the picture over the street. The street itself never leaves 0. */
+    var cameraY: Float = 0f
     var cameraShake: Float = 0f
     var hitstopTimer: Float = 0f
     var worldTime: Float = 0f
@@ -44,6 +46,18 @@ class KageGameEngine {
     /** The arena, while it is open. Without it nothing here differs from the stage. */
     var training: Training? = null
         private set
+
+    /** The phase, while it is being played: rooms, saving and scenes. The arena and the plain street do without. */
+    var phase: Phase? = null
+        private set
+    var ground: Ground = Ground.STREET
+        private set
+    var scene: ScenePlayer? = null
+        private set
+    val talking: Boolean get() = dialogueBanner != null
+
+    /** The normal Kage carries no lightning until the Guardian falls; then he has the wave. */
+    val power: KagePower get() = if (style.power == KagePower.NONE && phase?.hasPower == true) KagePower.WAVE else style.power
 
     /** Which Kage is fighting: his strength, his pace and what the lightning button does. */
     var style: KageStyle = KageStyle.NORMAL
@@ -79,6 +93,10 @@ class KageGameEngine {
 
     fun resetStage(startZone: ZoneId = ZoneId.Z01, keepTitle: Boolean = false) {
         training = null
+        phase = null
+        scene = null
+        ground = Ground.STREET
+        cameraY = 0f
         enemies.clear()
         enemies.addAll(EnemyDirector.createF01Encounters(difficulty))
         projectiles.clear()
@@ -134,6 +152,85 @@ class KageGameEngine {
         }
     }
 
+    // ---------------------------------------------------------------- the phase
+
+    /** From the start, or from where it was saved. */
+    fun startPhase(level: Level, keeper: SaveKeeper, saved: SavedGame? = null, from: String? = null) {
+        resetStage(ZoneId.Z01, keepTitle = false)
+        saved?.let { chooseDifficulty(it.difficulty) }
+        dialogueBanner = null
+        val p = Phase(level, keeper)
+        phase = p
+        if (from != null) p.jumpTo(this, from) else p.begin(this, saved)
+    }
+
+    /** Kage arrives in a room. */
+    internal fun settle(phase: Phase, x: Float, y: Float, whole: Boolean) {
+        ground = phase.ground
+        enemies.clear()
+        projectiles.clear()
+        vfxList.clear()
+        bossArenaLocked = false
+        playedBossBeat = false
+        val p = player
+        val right = p.facingRight
+        val vx = p.vx
+        clearCombatFeel()
+        hitstopTimer = 0f
+        cameraShake = 0f
+        val kept = listOf(p.hp.toFloat(), p.energy, p.healCharges.toFloat())
+        resetPlayerAt(x)
+        p.y = y
+        p.floorY = y
+        if (whole) p.healCharges = phase.flasks
+        else {
+            p.hp = kept[0].toInt()
+            p.energy = kept[1]
+            p.healCharges = kept[2].toInt()
+            p.facingRight = right
+            p.vx = vx
+        }
+        currentZone = phase.room.zone
+        r01Collected = phase.flags.contains("r01")
+        checkpointReached = phase.flags.any { it.startsWith(Phase.LANTERN) }
+        lookAt = y
+        frameRoom(1f)
+        if (screenMode != ScreenMode.TITLE) screenMode = ScreenMode.PLAYING
+    }
+
+    /** Back on solid ground after a fall. */
+    internal fun putDown(x: Float, y: Float) {
+        val p = player
+        p.x = x
+        p.y = y
+        p.vx = 0f
+        p.vy = 0f
+        p.action = KageAction.IDLE
+        p.onGround = true
+        lookAt = y
+        frameRoom(1f)
+    }
+
+    /** Hands busy for a moment. */
+    internal fun act(what: KageAction, seconds: Float) {
+        player.action = what
+        player.actionTimer = seconds
+        player.vx = 0f
+        player.strikeQueue.clear()
+    }
+
+    internal fun watch(s: ScenePlayer) {
+        scene = s
+        dialogueBanner = null
+        screenMode = ScreenMode.SCENE
+    }
+
+    /** The player asks for the next line, or to skip it all. */
+    fun nextLine() { scene?.next() }
+    fun skipScene() { scene?.skip() }
+
+    internal fun phaseOver() { screenMode = ScreenMode.VICTORY }
+
     /** Opens the arena in the closed shrine, with nobody but the enemies to practise on. */
     fun startTraining(arena: Training = Training()) {
         resetStage(ZoneId.Z04, keepTitle = false)
@@ -175,6 +272,11 @@ class KageGameEngine {
     }
 
     fun respawnAtCheckpoint() {
+        phase?.let {
+            screenMode = ScreenMode.PLAYING
+            it.again(this)
+            return
+        }
         val targetZone = if (checkpointReached) ZoneId.Z04 else ZoneId.Z01
         val spawnX = if (checkpointReached) GameConstants.CHECKPOINT_X else ZoneId.Z01.startX
         projectiles.clear()
@@ -233,7 +335,8 @@ class KageGameEngine {
 
     private fun resetPlayerAt(spawnX: Float) {
         player.x = spawnX
-        player.y = GameConstants.groundElevationAt(spawnX)
+        player.y = ground.floor(spawnX, 500f)
+        player.floorY = player.y
         player.vx = 0f
         player.vy = 0f
         player.facingRight = true
@@ -294,7 +397,24 @@ class KageGameEngine {
             fpsFrameCount = 0
         }
 
+        if (screenMode == ScreenMode.SCENE) {
+            val s = scene
+            if (input.attackPressed || input.jumpPressed || input.interactPressed) s?.next()
+            s?.update(rawDt.coerceIn(0.001f, 0.045f))
+            clearOneShotInputs()
+            if (s == null || s.over) {
+                scene = null
+                screenMode = ScreenMode.PLAYING
+                if (s != null) phase?.sceneOver(this, s.script)
+            }
+            return
+        }
         if (screenMode != ScreenMode.PLAYING) {
+            clearOneShotInputs()
+            return
+        }
+
+        if (phase?.waiting == true) {
             clearOneShotInputs()
             return
         }
@@ -314,7 +434,8 @@ class KageGameEngine {
         fx.update(realDt, frozen = hitstopTimer > 0f, slow = slowScale)
         if (victoryTimer > 0f) {
             victoryTimer -= realDt
-            if (victoryTimer <= 0f) screenMode = ScreenMode.VICTORY
+            if (victoryTimer <= 0f) phase?.bossFell(this) ?: run { screenMode = ScreenMode.VICTORY }
+            if (screenMode == ScreenMode.SCENE) return clearOneShotInputs()
         }
 
         // Timers that advance even during micro-hitstop
@@ -348,7 +469,8 @@ class KageGameEngine {
         EnemyDirector.updateEnemies(dt, this, viewportWorldWidth * 0.5f)
         updateProjectiles(dt)
         updateVfx(dt)
-        if (arena == null) updateZonesAndStory(dt) else arena.after(this, dt)
+        if (arena != null) arena.after(this, dt)
+        else phase?.let { it.after(this, dt); if (it.room.street) wakeBoss() } ?: updateZonesAndStory(dt)
         updateCamera(dt)
 
         clearOneShotInputs()
@@ -390,12 +512,20 @@ class KageGameEngine {
     }
 
     /** The guardian sleeps until its arena closes, so the blade doesn't go looking for it. */
-    fun canBeHit(e: EnemyEntity): Boolean = e.type != EnemyType.B01_ASH_GUARDIAN || bossArenaLocked
+    fun canBeHit(e: EnemyEntity): Boolean = (e.type != EnemyType.B01_ASH_GUARDIAN || bossArenaLocked) && !shutOut(e)
+
+    /** On the other side of the barrier of a closed fight, where neither can reach the other: it waits. */
+    fun shutOut(e: EnemyEntity): Boolean {
+        val lock = phase?.lock ?: return false
+        return e.id < Phase.FIRST_OF_WAVE && (e.x < lock.start - 0.2f || e.x > lock.endInclusive + 0.2f)
+    }
 
     fun nobodyLeftNearby(): Boolean = enemies.none { it.behavior != EnemyBehavior.DEAD && canBeHit(it) && abs(it.x - player.x) < 10f }
 
     private fun updatePlayer(dt: Float) {
         val p = player
+        phase?.before(this, dt)
+        noteFloor(ground.floor(p.x, p.y))
         p.animTimer += dt
         p.outOfCombatTimer += dt
 
@@ -429,8 +559,9 @@ class KageGameEngine {
         if (p.onGround) p.coyoteTimer = GameConstants.COYOTE_TIME_SEC
         else if (p.coyoteTimer > 0f) p.coyoteTimer = (p.coyoteTimer - dt).coerceAtLeast(0f)
 
+        if (input.interactPressed && p.action != KageAction.DEAD && p.onGround && phase?.use(this) == true) return
         // Interact with R01 collectible
-        if (input.interactPressed && !r01Collected && abs(p.x - GameConstants.R01_WORLD_X) < 1.8f) {
+        if (phase == null && input.interactPressed && !r01Collected && abs(p.x - GameConstants.R01_WORLD_X) < 1.8f) {
             r01Collected = true
             showDialogue("Registro R01", "“Evacuamos a margem. O sino é o último aviso.”", 6.0f)
             showToast("REGISTRO R01 COLETADO", 2.8f)
@@ -446,6 +577,8 @@ class KageGameEngine {
         }
 
         val moveAxis = input.axis
+
+        if (climbs(moveAxis, dt)) return
 
         // Cancelable checks: Dash & Parry can cancel attack recovery (KAGE_01 Section 6)
         val canCancelIntoDefense = p.action != KageAction.HURT && p.action != KageAction.DASH && p.action != KageAction.PARRY_DEFLECT
@@ -499,7 +632,7 @@ class KageGameEngine {
         }
 
         // The thunder Kage takes the axe out instead, with both feet on the ground
-        if (style.power == KagePower.AXE && p.onGround && p.powerBufferTimer > 0f && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.action != KageAction.AXE_SLAM &&
+        if (power == KagePower.AXE && p.onGround && p.powerBufferTimer > 0f && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.action != KageAction.AXE_SLAM &&
             p.powerCooldown <= 0f && p.energy >= GameConstants.AXE_ENERGY_COST
         ) {
             p.powerBufferTimer = 0f
@@ -510,7 +643,7 @@ class KageGameEngine {
         }
 
         // Power P01: Corte Relâmpago
-        if (style.power != KagePower.NONE && p.powerBufferTimer > 0f && p.action != KageAction.AXE_SLAM && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.powerCooldown <= 0f && p.energy >= GameConstants.P01_ENERGY_COST) {
+        if (power != KagePower.NONE && p.powerBufferTimer > 0f && p.action != KageAction.AXE_SLAM && (isFreeToAct || SwordCombatController.isAnySwordAttack(p.action)) && p.powerCooldown <= 0f && p.energy >= GameConstants.P01_ENERGY_COST) {
             if (moveAxis != 0f) p.facingRight = moveAxis > 0f
             p.powerBufferTimer = 0f
             p.energy -= GameConstants.P01_ENERGY_COST
@@ -571,6 +704,16 @@ class KageGameEngine {
             fx.cue("corte2")
         }
 
+        // Down and jump on a plank: through it
+        if (p.jumpBufferTimer > 0f && p.onGround && input.aimsDown && isFreeToAct) (ground as? RoomGround)?.plankUnder(p.x, p.y)?.let {
+            phase!!.state.dropThrough(it)
+            p.jumpBufferTimer = 0f
+            p.coyoteTimer = 0f
+            p.onGround = false
+            p.vy = -2f
+            p.action = KageAction.JUMP_FALL
+        }
+
         // Expanded Katana Combo & Technique Dispatcher
         SwordCombatController.tryStartSwordMove(this, sign(moveAxis))
 
@@ -608,6 +751,11 @@ class KageGameEngine {
                 p.actionTimer -= dt
                 p.vx *= (1f - (10f * dt).coerceAtMost(0.9f))
                 if (p.actionTimer <= 0f) p.action = if (p.onGround) KageAction.IDLE else KageAction.JUMP_FALL
+            }
+            p.action == KageAction.USE_LEVER || p.action == KageAction.PICK_UP -> {
+                p.actionTimer -= dt
+                p.vx = 0f
+                if (p.actionTimer <= 0f) p.action = KageAction.IDLE
             }
             p.action == KageAction.HURT -> {
                 p.actionTimer -= dt
@@ -657,18 +805,31 @@ class KageGameEngine {
         }
 
         // Integrate horizontal & vertical physics with L04 ground contour
-        val minX = if (bossArenaLocked) GameConstants.BOSS_ARENA_MIN_X else GameConstants.WORLD_MIN_X
-        val maxX = if (bossArenaLocked) GameConstants.BOSS_ARENA_MAX_X else GameConstants.WORLD_MAX_X
-        p.x = (p.x + p.vx * dt).coerceIn(minX, maxX)
+        val lock = phase?.lock
+        val minX = if (bossArenaLocked) GameConstants.BOSS_ARENA_MIN_X else lock?.start ?: ground.minX
+        val maxX = if (bossArenaLocked) GameConstants.BOSS_ARENA_MAX_X else lock?.endInclusive ?: ground.maxX
+        val goal = p.x + p.vx * dt
+        val reached = ground.slide(p.x, goal, p.y, GameConstants.KAGE_HALF_WIDTH * 0.72f, GameConstants.KAGE_HEIGHT * 0.94f)
+        val walled = abs(reached - goal) > 0.0005f
+        if (walled && moveAxis != 0f && !p.onGround && isFreeToAct && grabs(sign(moveAxis))) return
+        if (walled) p.vx = 0f
+        p.x = reached.coerceIn(minX, maxX)
 
         val suspendGravity = p.action == KageAction.DASH || SwordCombatController.ignoresGravity(p)
         if (!suspendGravity) {
             val gravMult = if (SwordCombatController.isAirAttack(p.action)) 0.35f else 1.0f
             p.vy -= GameConstants.GRAVITY * gravMult * dt
         }
+        val stood = p.y
         p.y += p.vy * dt
+        if (p.vy > 0f && p.y + GameConstants.KAGE_HEIGHT * 0.94f > ground.ceiling(p.x, stood)) {
+            p.y = stood
+            p.vy = 0f
+        }
 
-        val groundY = GameConstants.groundElevationAt(p.x)
+        // On the way up a plank lets Kage through; on the way down it holds him from where he was
+        val groundY = ground.floor(p.x, stood, if (p.onGround) Ground.STEP else 0.08f)
+        noteFloor(groundY)
         if (p.y <= groundY) {
             val wasPlunging = p.action == KageAction.PLUNGE_FALL
             val wasAirborne = !p.onGround && p.vy < -5.0f
@@ -696,6 +857,102 @@ class KageGameEngine {
         }
     }
 
+
+    /** Over a pit, the height is still counted from the last floor. */
+    private fun noteFloor(y: Float) {
+        if (y > Ground.PIT) player.floorY = y
+    }
+
+    /** The ladder and the edge of a wall. True while they hold Kage. */
+    private fun climbs(axis: Float, dt: Float): Boolean {
+        val p = player
+        val here = phase ?: return false
+        if (p.action == KageAction.LEDGE) {
+            p.actionTimer -= dt
+            val t = (1f - p.actionTimer / GameConstants.LEDGE_TIME).coerceIn(0f, 1f)
+            // Up first, then over
+            val up = (t / 0.72f).coerceAtMost(1f)
+            val over = ((t - 0.5f) / 0.5f).coerceAtLeast(0f)
+            p.y = p.ledgeFromY + (p.ledgeToY - p.ledgeFromY) * up * up * (3f - 2f * up)
+            p.x = p.ledgeFromX + (p.ledgeToX - p.ledgeFromX) * over * over * (3f - 2f * over)
+            p.vx = 0f
+            p.vy = 0f
+            if (t >= 1f) {
+                p.onGround = true
+                p.floorY = p.y
+                p.action = KageAction.IDLE
+            }
+            return true
+        }
+        val ladder = here.room.ladders.firstOrNull { abs(it.x - p.x) < 0.62f && p.y in (it.y0 - 0.15f)..(it.y1 + 0.15f) }
+        if (p.action != KageAction.CLIMB) {
+            val free = p.action == KageAction.IDLE || p.action == KageAction.RUN || p.action == KageAction.JUMP_RISE || p.action == KageAction.JUMP_APEX || p.action == KageAction.JUMP_FALL || p.action == KageAction.LAND
+            if (ladder == null || !free) return false
+            val goesUp = input.aimsUp && p.y < ladder.y1 - 0.3f
+            val goesDown = input.aimsDown && p.onGround && p.y > ladder.y0 + 0.6f && p.jumpBufferTimer <= 0f
+            if (!goesUp && !goesDown) return false
+            p.action = KageAction.CLIMB
+            p.onGround = false
+            p.climbed = 0f
+            p.jumpBufferTimer = 0f
+            p.strikeQueue.clear()
+            if (goesDown) p.y -= 0.2f
+        }
+        if (ladder == null) {
+            p.action = KageAction.JUMP_FALL
+            return false
+        }
+        p.vx = 0f
+        p.vy = 0f
+        p.x = moveTowards(p.x, ladder.x, 6f * dt)
+        p.coyoteTimer = 0f
+        val way = (if (input.aimsUp) 1f else 0f) - (if (input.aimsDown) 1f else 0f)
+        // The key that climbs is also a jump on a keyboard: only a jump to the side lets go
+        if (p.jumpBufferTimer > 0f && way == 0f) {
+            p.jumpBufferTimer = 0f
+            p.action = KageAction.JUMP_RISE
+            p.vy = GameConstants.JUMP_VELOCITY * 0.72f
+            if (axis != 0f) {
+                p.facingRight = axis > 0f
+                p.vx = sign(axis) * GameConstants.RUN_SPEED * 0.7f
+            }
+            return false
+        }
+        p.y += way * GameConstants.CLIMB_SPEED * dt
+        p.climbed += way * GameConstants.CLIMB_SPEED * dt
+        // Climbing, a floor just above is not under his feet
+        noteFloor(ground.floor(p.x, p.y, 0f))
+        if (p.y >= ladder.y1) {
+            p.y = ladder.y1
+            p.onGround = true
+            p.action = KageAction.IDLE
+        } else if (p.y <= ladder.y0 || (way < 0f && p.y <= p.floorY)) {
+            p.y = maxOf(ladder.y0, p.floorY)
+            p.onGround = true
+            p.action = KageAction.IDLE
+        }
+        return true
+    }
+
+    /** Against a wall in the air: takes hold of its edge when it is within reach, and pulls himself up. */
+    private fun grabs(dir: Float): Boolean {
+        val p = player
+        val top = ground.edge(p.x + dir * 0.55f, p.y)
+        if (top - p.y !in 0.30f..GameConstants.LEDGE_REACH) return false
+        val x = p.x + dir * 0.62f
+        if (ground.ceiling(x, top) < top + GameConstants.KAGE_HEIGHT) return false
+        p.action = KageAction.LEDGE
+        p.actionTimer = GameConstants.LEDGE_TIME
+        p.facingRight = dir > 0f
+        p.ledgeFromX = p.x
+        p.ledgeFromY = p.y
+        p.ledgeToX = x
+        p.ledgeToY = top
+        p.vx = 0f
+        p.vy = 0f
+        p.jumpBufferTimer = 0f
+        return true
+    }
 
     /** From Difícil on, an enemy that has had enough goes through with its blow, unless something heavier than the light chain lands. */
     fun standsFirm(e: EnemyEntity, breaks: Boolean): Boolean =
@@ -731,7 +988,7 @@ class KageGameEngine {
         }
 
         // Regular enemies get interrupted into hitstun; Boss only flinches if already staggered
-        if (e.type != EnemyType.B01_ASH_GUARDIAN && !standsFirm(e, breaks)) {
+        if (e.type != EnemyType.B01_ASH_GUARDIAN && !standsFirm(e, breaks) && (!e.type.heavy || breaks)) {
             e.behavior = EnemyBehavior.HURT
             e.stateTimer = if (isHeavy) 0.34f else 0.22f
             e.vx = knockDir * if (isHeavy) 5.5f else 3.2f
@@ -740,7 +997,7 @@ class KageGameEngine {
 
     /** Quick hits add up in one number instead of piling several on top of each other. */
     private fun showDamage(e: EnemyEntity, damage: Int, color: Long) {
-        val y = e.y + (if (e.type == EnemyType.B01_ASH_GUARDIAN) 2.0f else 1.05f) + 1.15f + (e.id % 3) * 0.30f
+        val y = e.y + (if (e.type == EnemyType.B01_ASH_GUARDIAN) 2.0f else if (e.type.heavy) 1.55f else 1.05f) + 1.15f + (e.id % 3) * 0.30f
         val shown = e.damageShown
         if (shown != null && shown.age < 0.32f && worldTime - e.damageSince < 1.0f) {
             e.damageSum += damage
@@ -880,13 +1137,22 @@ class KageGameEngine {
 
             proj.x += proj.vx * dt
             if (proj.kind == ProjectileKind.B01_SHOCKWAVE) {
-                proj.y = GameConstants.groundElevationAt(proj.x) + 0.32f
+                proj.y = ground.floor(proj.x, proj.y) + 0.32f
+            }
+            // An arrow shot from above or below keeps its line until something stops it
+            if (proj.kind == ProjectileKind.E02_ARROW && phase != null) {
+                proj.y += proj.vy * dt
+                if (ground.floor(proj.x, proj.y + 0.3f) > proj.y + 0.05f || ground.slide(proj.x - proj.vx * dt, proj.x, proj.y - 0.4f, 0.05f, 0.5f) != proj.x) {
+                    fx.emberSpray(proj.x, proj.y, if (proj.vx > 0f) -1f else 1f, 3)
+                    iter.remove()
+                    continue
+                }
             }
 
             if (proj.kind == ProjectileKind.B01_ROCK) {
                 proj.vy -= EnemyDirector.ROCK_GRAVITY * dt
                 proj.y += proj.vy * dt
-                val g = GameConstants.groundElevationAt(proj.x)
+                val g = ground.floor(proj.x, proj.y)
                 if (proj.y <= g + 0.25f) {
                     breakRock(proj.x, g + 0.2f)
                     addCameraShake(0.12f)
@@ -929,6 +1195,7 @@ class KageGameEngine {
             }
 
             if (proj.fromPlayer) {
+                phase?.strike(this, proj.x, proj.y - 0.9f, if (proj.vx >= 0f) 1f else -1f, 0.6f, strong = true, lightning = proj.kind == ProjectileKind.KAGE_LIGHTNING_WAVE)
                 for (e in enemies) {
                     if (e.behavior == EnemyBehavior.DEAD || proj.hitIds.contains(e.id)) continue
                     val eh = if (e.type == EnemyType.B01_ASH_GUARDIAN) 3.7f else 1.75f
@@ -988,7 +1255,7 @@ class KageGameEngine {
 
     private fun breakRock(x: Float, y: Float) {
         fx.flash(FxFlash(FxSheet.EMBER_BURST, x, y + 0.2f, 1.9f, 0.20f, behind = true))
-        fx.flash(FxFlash(FxSheet.SLAM, x, GameConstants.groundElevationAt(x), 2.2f, 0.26f, strength = 0.7f))
+        fx.flash(FxFlash(FxSheet.SLAM, x, ground.floor(x, y), 2.2f, 0.26f, strength = 0.7f))
         fx.shards(x, y + 0.2f, 9)
         fx.cue("pedra")
     }
@@ -1023,7 +1290,12 @@ class KageGameEngine {
             showToast("CHECKPOINT ATIVADO · VIDA E FRASCOS RESTAURADOS", 3.5f)
         }
 
-        // Boss Arena lock
+        wakeBoss()
+    }
+
+    /** The arena closes as soon as Kage is well inside. */
+    private fun wakeBoss() {
+        val px = player.x
         val boss = enemies.firstOrNull { it.type == EnemyType.B01_ASH_GUARDIAN }
         if (boss != null && boss.behavior != EnemyBehavior.DEAD && !bossArenaLocked && px >= GameConstants.BOSS_ARENA_TRIGGER_X) {
             bossArenaLocked = true
@@ -1044,10 +1316,38 @@ class KageGameEngine {
             mid.coerceIn(GameConstants.BOSS_ARENA_MIN_X + halfW * 0.85f, GameConstants.BOSS_ARENA_MAX_X - halfW * 0.85f)
         } else {
             val lead = if (player.facingRight) 2.2f else -1.6f
-            (player.x + lead).coerceIn(halfW, GameConstants.WORLD_MAX_X - halfW)
+            // In a closed fight the picture stays with the fight
+            val lock = phase?.lock
+            if (lock != null && lock.endInclusive - lock.start < viewportWorldWidth + 2f) framed((lock.start + lock.endInclusive) * 0.5f, halfW)
+            else framed(player.x + lead, halfW)
         }
         val smooth = (6.5f * dt).coerceIn(0f, 1f)
         cameraX += (targetX - cameraX) * smooth
+        if (phase?.room?.street == false) frameHeight((4.2f * dt).coerceIn(0f, 1f))
+    }
+
+    private fun framed(x: Float, halfW: Float): Float {
+        val left = (if (phase == null) 0f else ground.minX) + halfW
+        val right = ground.maxX - halfW
+        return if (left > right) (left + right) * 0.5f else x.coerceIn(left, right)
+    }
+
+    /** The floor the picture is settled on. A jump doesn't move it; another floor does. */
+    private var lookAt = 0f
+
+    private fun frameHeight(smooth: Float) {
+        val p = player
+        val room = phase!!.room
+        if (p.onGround || p.action == KageAction.CLIMB || p.action == KageAction.LEDGE) lookAt = p.y
+        else if (p.y < lookAt - 0.6f) lookAt = p.y
+        else if (p.y > lookAt + 3.4f) lookAt = p.y - 3.4f
+        val goal = lookAt.coerceIn(room.lowest, room.highest)
+        cameraY += (goal - cameraY) * smooth
+    }
+
+    private fun frameRoom(smooth: Float) {
+        cameraX = framed(player.x + if (player.facingRight) 2.2f else -1.6f, viewportWorldWidth * 0.5f)
+        if (phase?.room?.street == true) cameraY = 0f else frameHeight(smooth)
     }
 
     private fun updateVfx(dt: Float) {
@@ -1092,13 +1392,13 @@ class KageGameEngine {
     fun isInCombat(): Boolean {
         // The trees in front stay thin until the Guardian has come apart
         return won || enemies.any {
-            it.behavior != EnemyBehavior.DEAD && abs(it.x - player.x) < 7.5f
-        }
+            it.behavior != EnemyBehavior.DEAD && abs(it.x - player.x) < 7.5f && (phase == null || (abs(it.y - player.y) < 4f && it.behavior != EnemyBehavior.IDLE))
+        } || phase?.fight != null
     }
 
     fun buildHudSnapshot(): HudSnapshot {
         val boss = enemies.firstOrNull { it.type == EnemyType.B01_ASH_GUARDIAN }
-        val nearR01 = !r01Collected && abs(player.x - GameConstants.R01_WORLD_X) < 1.9f
+        val nearR01 = phase == null && !r01Collected && abs(player.x - GameConstants.R01_WORLD_X) < 1.9f
         val defeated = enemies.count { it.behavior == EnemyBehavior.DEAD }
         val canLauncher = player.onGround &&
             (player.action == KageAction.ATTACK_1 || player.action == KageAction.ATTACK_2)
@@ -1117,7 +1417,7 @@ class KageGameEngine {
             canRiposte = player.riposteWindowTimer > 0f,
             dashReady = player.dashCooldown <= 0f,
             powerReady = player.powerCooldown <= 0f && player.energy >= style.powerCost,
-            hasPower = style.power != KagePower.NONE,
+            hasPower = power != KagePower.NONE,
             parryReady = player.parryCooldown <= 0f,
             bossActive = bossArenaLocked && boss != null && boss.behavior != EnemyBehavior.DEAD,
             bossHp = boss?.hp ?: 0,
@@ -1127,10 +1427,16 @@ class KageGameEngine {
             checkpointReached = checkpointReached,
             r01Collected = r01Collected,
             nearR01 = nearR01,
+            prompt = phase?.prompt,
+            roomName = phase?.room?.name.orEmpty(),
+            flasks = phase?.flasks ?: GameConstants.HEAL_MAX_CHARGES,
+            inPhase = phase != null,
+            playedSeconds = phase?.seconds ?: 0f,
+            falls = phase?.falls ?: 0,
             dialogue = dialogueBanner,
             statusToast = statusToast,
             defeatedCount = defeated,
-            totalEnemies = enemies.size + EnemyDirector.waiting(difficulty, enemies),
+            totalEnemies = enemies.size + if (phase == null) EnemyDirector.waiting(difficulty, enemies) else 0,
             highBrightness = highBrightness,
             difficulty = difficulty,
             movesSeen = training?.let { t -> MoveGuide.of(style).count { it.action in t.seen } } ?: 0,

@@ -81,6 +81,11 @@ object GameConstants {
     const val P01_DURATION = 0.32f
     const val P01_PROJECTILE_SPEED = 16.5f
 
+    // Ladders and edges
+    const val CLIMB_SPEED = 3.3f
+    const val LEDGE_REACH = 1.95f        // how high over the feet an edge can still be grabbed
+    const val LEDGE_TIME = 0.42f
+
     // Vitality & Healing (KAGE_01 Section 6 / KAGE_03 Section 2)
     const val KAGE_MAX_HP = 100
     const val KAGE_MAX_ENERGY = 100f
@@ -113,6 +118,17 @@ object GameConstants {
     const val E02_TELEGRAPH = 0.52f
     const val E02_RECOVER = 0.85f
     const val E02_ARROW_SPEED = 11.5f
+
+    // E03 Barrigudo de Carvão: slow and heavy. Its iron belly turns light cuts; the back does not
+    const val E03_MAX_HP = 190
+    const val E03_DAMAGE = 16
+    const val E03_SPEED = 1.55f
+    const val E03_TELEGRAPH = 0.86f
+    const val E03_ATTACK_DUR = 0.30f
+    const val E03_RECOVER = 1.15f
+    const val E03_TURN = 0.75f           // it takes this long to turn around
+    const val E03_BELLY = 0.45f          // what a light cut on the belly is worth
+    const val E03_HEIGHT = 2.35f
 
     // Boss B01 — Guardião de Cinzas (KAGE_03 Section 2)
     const val B01_MAX_HP = 1200         // was 350; long enough for each stage to show all of its blows

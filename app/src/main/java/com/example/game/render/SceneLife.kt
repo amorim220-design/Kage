@@ -45,8 +45,23 @@ internal object SceneLife {
     class Prop(val x: Float, val depth: Float, val size: Float)
 
     // In the yard between the path and the houses, where the ground dips and lets them show
-    val fires = listOf(Prop(8.4f, 0.80f, 1.0f), Prop(23.6f, 0.76f, 1.15f), Prop(40.6f, 0.80f, 1.0f), Prop(55.6f, 0.78f, 1.1f))
-    val lamps = listOf(Prop(2.6f, 0.90f, 1f), Prop(14.6f, 0.92f, 1f), Prop(30.2f, 0.90f, 1f), Prop(47.4f, 0.92f, 1f), Prop(62.6f, 0.90f, 1f), Prop(79.0f, 0.92f, 1f))
+    private val streetFires = listOf(Prop(8.4f, 0.80f, 1.0f), Prop(23.6f, 0.76f, 1.15f), Prop(40.6f, 0.80f, 1.0f), Prop(55.6f, 0.78f, 1.1f))
+    private val streetLamps = listOf(Prop(2.6f, 0.90f, 1f), Prop(14.6f, 0.92f, 1f), Prop(30.2f, 0.90f, 1f), Prop(47.4f, 0.92f, 1f), Prop(62.6f, 0.90f, 1f), Prop(79.0f, 0.92f, 1f))
+
+    var fires = streetFires
+        private set
+    var lamps = streetLamps
+        private set
+    private var placed: Any? = null
+
+    /** The street has its own fires; a room says where its are. */
+    fun settle(engine: KageGameEngine) {
+        val room = engine.phase?.room?.takeIf { !it.street }
+        if (placed === room) return
+        placed = room
+        fires = if (room == null) streetFires else room.things.filter { it.kind == "fogueira" }.map { Prop(it.x, it.depth, if (it.tall > 0f) it.tall else 1f) }
+        lamps = if (room == null) streetLamps else room.things.filter { it.kind == "poste" }.map { Prop(it.x, it.depth, 1f) }
+    }
 
     /** Where each fire and lamp falls on the path as it is seen now, how far it reaches and its strength. */
     inline fun eachFire(camX: Float, time: Float, use: (at: Float, reach: Float, power: Float) -> Unit) {
@@ -102,15 +117,15 @@ internal object SceneLife {
     }
 
     /** Fires, lamps and mist of the yard. Drawn over the houses and under the path. */
-    fun yard(scope: DrawScope, art: SceneSheets, camX: Float, ppu: Float, kickX: Float, time: Float) = with(scope) {
+    fun yard(scope: DrawScope, art: SceneSheets, camX: Float, ppu: Float, kickX: Float, time: Float, rise: Float = 0f, mist: Boolean = true) = with(scope) {
         val half = size.width * 0.5f
         fun place(p: Prop) = half + (p.x - camX) * ppu * p.depth + kickX * p.depth
         // Mist creeps along the yard, a little on its own and a little with the camera
         val mw = 15f * ppu
         val slide = (camX * 0.78f + time * 0.22f) * ppu
         var i = floor(slide / mw).toInt()
-        val my = (size.height * 0.60f).toInt()
-        while (i * mw - slide < size.width) {
+        val my = (size.height * 0.60f + rise * ppu * 0.8f).toInt()
+        if (mist) while (i * mw - slide < size.width) {
             val left = floor(i * mw - slide).toInt()
             val right = floor((i + 1) * mw - slide).toInt()
             drawImage(art.mist, IntOffset.Zero, IntSize(art.mist.width, art.mist.height), IntOffset(left, my), IntSize(right - left, (size.height * 0.20f).toInt()))
@@ -121,14 +136,14 @@ internal object SceneLife {
             val u = ppu * p.depth
             val x = place(p)
             if (x < -3f * u || x > size.width + 3f * u) continue
-            lamp(art, x, YardFloor.heightAt(p.depth) * size.height, u, time, k)
+            lamp(art, x, YardFloor.heightAt(p.depth) * size.height + rise * u, u, time, k)
         }
         for (k in fires.indices) {
             val p = fires[k]
             val u = ppu * p.depth * p.size
             val x = place(p)
             if (x < -3f * u || x > size.width + 3f * u) continue
-            bonfire(art, x, YardFloor.heightAt(p.depth) * size.height, u, time + k * 3.7f)
+            bonfire(art, x, YardFloor.heightAt(p.depth) * size.height + rise * ppu * p.depth, u, time + k * 3.7f)
         }
     }
 
@@ -240,13 +255,13 @@ val w = size.width.toInt() + 1
         drawRect(Color.Black, Offset(0f, size.height - h), Size(size.width, h))
     }
 
-    fun air(scope: DrawScope, camX: Float, ppu: Float, time: Float, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float) = with(scope) {
+    fun air(scope: DrawScope, engine: KageGameEngine, camX: Float, ppu: Float, time: Float, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float) = with(scope) {
         val span = size.width / ppu + 3f
         for (s in 0 until 9) {
             val speed = 1.5f + 0.35f * (s % 4)
             val raw = s * 7.31f - time * speed + 0.5f * sin(time * 0.8f + s)
             val wx = raw - floor((raw - camX) / span + 0.5f) * span
-            val wy = 0.5f + (s * 1.37f) % 3.6f + 0.35f * sin(time * 1.3f + s * 2.1f)
+            val wy = engine.cameraY + 0.5f + (s * 1.37f) % 3.6f + 0.35f * sin(time * 1.3f + s * 2.1f)
             val a = time * (2.2f + 0.4f * (s % 3)) + s
             val l = 0.055f * ppu
             val c = Offset(toScreenX(wx), toScreenY(wy))
@@ -261,7 +276,7 @@ val w = size.width.toInt() + 1
             val pick = sin(turn * 12.9898f + s * 78.233f) * 43758.547f
             val wx = camX + ((pick - floor(pick)) - 0.5f) * (span - 3f)
             val x = toScreenX(wx)
-            val y = toScreenY(GameConstants.groundElevationAt(wx)) + 0.06f * ppu
+            val y = toScreenY(engine.ground.floor(wx, engine.cameraY + 2f)) + 0.06f * ppu
             val r = (0.03f + 0.09f * t) * ppu
             val up = 0.09f * ppu * t * (1.6f - t)
             val color = DROP.copy(alpha = 0.42f * (1f - t))
@@ -407,7 +422,7 @@ val w = size.width.toInt() + 1
     }
 
     /** Sparks that the wind carries up from the fires, all over the street, in front of the fighters. */
-    fun sparks(scope: DrawScope, vfx: CombatSheets, camX: Float, ppu: Float, time: Float, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float) = with(scope) {
+    fun sparks(scope: DrawScope, vfx: CombatSheets, camX: Float, rise: Float, ppu: Float, time: Float, toScreenX: (Float) -> Float, toScreenY: (Float) -> Float) = with(scope) {
         val span = size.width / ppu + 2f
         for (s in 0 until if (peace() > 0.5f) 28 else 15) {
             val clock = time * (0.16f + 0.018f * (s % 5)) + s * 0.387f
@@ -416,7 +431,7 @@ val w = size.width.toInt() + 1
             val pick = r - floor(r)
             val raw = pick * span + s * 1.9f + 1.1f * life + 0.30f * sin(time * 1.5f + s * 1.7f)
             val wx = raw - floor((raw - camX) / span + 0.5f) * span
-            val wy = 0.1f + 4.9f * life + 0.10f * sin(time * 2.3f + s)
+            val wy = rise + 0.1f + 4.9f * life + 0.10f * sin(time * 2.3f + s)
             val glow = (life * 6f).coerceAtMost(1f) * (1f - life) * (0.72f + 0.28f * sin(time * 14f + s * 2.2f))
             val c = Offset(toScreenX(wx), toScreenY(wy))
             val big = 0.75f + 0.5f * pick

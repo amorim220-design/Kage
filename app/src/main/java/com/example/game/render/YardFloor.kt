@@ -30,7 +30,8 @@ object YardFloor {
     fun heightAt(depth: Float): Float =
         HOUSES_Y + (depth - GameConstants.PARALLAX_L03) / (GameConstants.PARALLAX_L04 - GameConstants.PARALLAX_L03) * (PATH_Y - HOUSES_Y)
 
-    fun draw(scope: DrawScope, image: ImageBitmap, camX: Float, ppu: Float, kickX: Float, bright: Boolean) = with(scope) {
+    /** @param rise how high the camera is over the street */
+    fun draw(scope: DrawScope, image: ImageBitmap, camX: Float, ppu: Float, kickX: Float, bright: Boolean, rise: Float = 0f) = with(scope) {
         val half = size.width * 0.5f
         val reach = half / (ppu * depthAt(TOP)) + 0.5f // and a little for the shaking camera
         for (tile in floor((camX - reach) / TILE).toInt()..floor((camX + reach) / TILE).toInt()) {
@@ -41,7 +42,7 @@ object YardFloor {
                 for (c in 0..COLS) {
                     val x = (tile + c / COLS.toFloat()) * TILE
                     points[i++] = half + (x - camX) * ppu * depth + kickX * depth
-                    points[i++] = y * size.height
+                    points[i++] = y * size.height + rise * ppu * depth
                 }
             }
             MeshCanvas.body(drawContext.canvas, image, COLS, ROWS, points, 1f, 0, if (bright) 0.8f else 0f)

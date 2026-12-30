@@ -29,6 +29,7 @@ fun main(args: Array<String>) {
     a["campanha"]?.let { campanha(it.toInt()); return }
     if (a.containsKey("golpes")) { golpes(); return }
     if (a.containsKey("cerco")) { cerco(); return }
+    a["passeio"]?.let { passeio(a); return }
     a["sente"]?.let { sente(it.toInt()); return }
     val (w, h) = (a["tela"] ?: "1600x720").split("x").map { it.toInt() }
     val e = KageGameEngine()
@@ -36,6 +37,7 @@ fun main(args: Array<String>) {
     a["modo"]?.let { e.chooseDifficulty(Difficulty.entries[it.toInt()]) }
     e.resetStage(ZoneId.entries[a["zona"]?.toInt() ?: 0], keepTitle = false)
     a["x"]?.let { e.player.x = it.toFloat(); e.player.y = GameConstants.groundElevationAt(e.player.x); e.cameraX = e.player.x + 2f }
+    a["fase"]?.let { sala -> e.startPhase(fase1, MemoryKeeper(), from = sala.takeIf { it != "1" }); a["x"]?.let { e.player.x = it.toFloat(); e.player.y = e.ground.floor(e.player.x, a["y"]?.toFloat() ?: 100f); e.cameraX = e.player.x + 2f; e.cameraY = if (e.phase!!.room.street) 0f else e.player.y }; if (!a.containsKey("cenas")) while (e.scene != null) { e.skipScene(); e.stepFrame(1f / 60f) } }
     a["arena"]?.let { e.startTraining(Training(TrainingOptions(EnemyType.entries[it.toInt()], a["quantos"]?.toInt() ?: 1, a.containsKey("atacam"), !a.containsKey("cai"), a.containsKey("lento"), a["etapa"]?.toInt() ?: 1))) }
     val mostra = (a["mostra"] ?: "").split(",").filter { it.isNotBlank() }.map { MoveGuide.valueOf(it) }.toMutableList()
     a["chefe"]?.let { v -> e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }.hp = v.toInt() }
@@ -48,8 +50,9 @@ fun main(args: Array<String>) {
     e.style = KageStyle.of(a["versao"] ?: "normal")
     val cena = if (desenha) {
         val arte = runBlocking { KageAssetStore.load(android.content.Context(File("../app/src/main/assets"))) }
+        var pronta = ""
         val versao = runBlocking { arte.look(a["versao"] ?: arte.kage.id) }
-        ImageComposeScene(w, h, Density(2.6f)) { KageWorldCanvas(e, arte, tick, Modifier.fillMaxSize(), versao) }
+        ImageComposeScene(w, h, Density(2.6f)) { e.phase?.let { f -> if (pronta != f.room.id) { pronta = f.room.id; arte.rooms.prepare(f.level, f.room) } }; KageWorldCanvas(e, arte, tick, Modifier.fillMaxSize(), versao) }
     } else null
     val ff = a["video"]?.let {
         File(it).absoluteFile.parentFile.mkdirs()
@@ -58,6 +61,7 @@ fun main(args: Array<String>) {
     }
     val dt = 1f / 60f
     var t = 0f
+    val guia = if (a.containsKey("anda")) Guia(Pessoa(a["anda"]!!.toInt())) else null
     val limite = a["tempo"]?.toFloat() ?: 5f
     var antes: Any? = null
     var chefeAntes = ""
@@ -71,6 +75,7 @@ fun main(args: Array<String>) {
         while (fita.isNotEmpty() && t >= fita[0].first) comanda(e, fita.removeAt(0).second)
         if (a.containsKey("robo")) robo.joga(e, t)
         pessoa?.joga(e, t)
+        guia?.joga(e, t)
         if (mostra.isNotEmpty() && e.training?.showing == null) e.training!!.show(e, mostra.removeAt(0))
         e.stepFrame(dt)
         e.fx.drainCues { sons.appendLine("%.4f %s".format(java.util.Locale.ROOT, t, it)) }
@@ -102,6 +107,8 @@ fun main(args: Array<String>) {
     ff?.let { it.outputStream.close(); it.waitFor() }
     println("quadros=$q" + if (desenha) " desenho por software=%.1f ms".format(ns / 1e6 / q) else "")
 }
+
+val fase1: Level by lazy { Level.read(File("../app/src/main/assets/fases/fase-1.json").readText()) }
 
 /** Cada movimento da lista da arena, mostrado sozinho: chega a sair? */
 fun golpes() {

@@ -57,6 +57,7 @@ internal class EnemyWarnings {
         when (e.type) {
             EnemyType.E01_ASH_WANDERER -> { eye = lastBodySpot(0.604f, 0.300f); hilt = lastBodySpot(0.492f, 0.216f); tip = lastBodySpot(0.690f, 0.112f) }
             EnemyType.E02_PAPER_WATCHER -> { eye = lastBodySpot(0.424f, 0.262f); hilt = lastBodySpot(0.560f, 0.290f); tip = lastBodySpot(0.768f, 0.222f) }
+            EnemyType.E03_COAL_BELLY -> { eye = lastBodySpot(0.330f, 0.270f); hilt = lastBodySpot(0.640f, 0.260f); tip = lastBodySpot(0.330f, 0.075f) }
             EnemyType.B01_ASH_GUARDIAN -> {
                 val at = GuardianLook.spotOf(e.bossAttackKind)
                 val side = if (e.facingRight) ppu else -ppu
