@@ -211,7 +211,19 @@ internal object SceneLife {
 
     /** The dark edge of a lens. The middle of the picture, where the fight is, stays as it is. */
     fun lens(scope: DrawScope, art: SceneSheets) = with(scope) {
-        drawImage(art.lens, IntOffset.Zero, IntSize(art.lens.width, art.lens.height), IntOffset.Zero, IntSize(size.width.toInt() + 1, size.height.toInt() + 1))
+val w = size.width.toInt() + 1
+        val h = size.height.toInt() + 1
+        val iw = art.lens.width
+        val ih = art.lens.height
+        // The middle is empty: painting it would cost the phone the same as the edges
+        fun piece(l: Int, t: Int, r: Int, b: Int) = drawImage(
+            art.lens, IntOffset(iw * l / 16, ih * t / 16), IntSize(iw * (r - l) / 16, ih * (b - t) / 16),
+            IntOffset(w * l / 16, h * t / 16), IntSize(w * r / 16 - w * l / 16, h * b / 16 - h * t / 16)
+        )
+        piece(0, 0, 16, 4)
+        piece(0, 4, 4, 13)
+        piece(12, 4, 16, 13)
+        piece(0, 13, 16, 16)
     }
 
     private var bars = 0f

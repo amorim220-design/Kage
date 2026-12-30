@@ -6,7 +6,7 @@ import android.media.SoundPool
 import android.os.SystemClock
 import kotlin.random.Random
 
-/** Short sounds of the sword and its hits, and the rain that never stops. One voice pool, everything loaded up front. */
+/** Short sounds of the sword and its hits, all made from real recordings, and the rain that never stops. One voice pool, everything loaded up front. */
 class CombatSounds(context: Context) {
 
     private class Cue(val files: List<String>, val volume: Float, val gapMs: Long, val spread: Float = 0.06f) {
@@ -47,8 +47,8 @@ class CombatSounds(context: Context) {
         "coluna" to Cue(listOf("coluna"), 0.70f, 90, 0.08f),
         // The Guardian: its bell, the rock, its feet
         "sino" to Cue(listOf("sino"), 0.80f, 250, 0.03f),
-        "pedra" to Cue(listOf("pedra"), 0.70f, 110, 0.08f),
-        "passo" to Cue(listOf("passo"), 0.62f, 110, 0.10f),
+        "pedra" to Cue(listOf("pedra", "pedra1"), 0.70f, 110, 0.08f),
+        "passo" to Cue(listOf("passo0", "passo1", "passo2"), 0.62f, 110, 0.10f),
         "aviso" to Cue(listOf("aviso"), 0.32f, 60, 0.04f),
         "brasa" to Cue(listOf("acende"), 0.34f, 140, 0.12f),
         "acende" to Cue(listOf("acende"), 0.75f, 500, 0f),
