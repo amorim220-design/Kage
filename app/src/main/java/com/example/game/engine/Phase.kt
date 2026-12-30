@@ -30,6 +30,7 @@ class Phase(val level: Level, private val keeper: SaveKeeper) {
     var fight: Encounter? = null
         private set
     private var wave = 0
+    private var keepSoon = false
     private var waveWait = 0f
     private val waveIds = HashSet<Int>()
 
@@ -222,6 +223,10 @@ class Phase(val level: Level, private val keeper: SaveKeeper) {
     private fun fights(engine: KageGameEngine, dt: Float) {
         val p = engine.player
         val now = fight
+        if (keepSoon && p.onGround) {
+            keepSoon = false
+            keep(engine, p.x)
+        }
         if (now == null) {
             for (f in room.encounters) {
                 if (f.id in flags || !state.has(f.needs) || p.x < minOf(f.startsAt, f.to) || p.x > f.to || (f.y != null && abs(p.y - f.y) > 2.2f)) continue
@@ -240,6 +245,8 @@ class Phase(val level: Level, private val keeper: SaveKeeper) {
             if (engine.enemies.any { it.behavior != EnemyBehavior.DEAD && it.reinforcement > 0 && abs(it.x - p.x) < 14f }) return
             flags.add(now.id)
             fight = null
+            // What was won stays won: a fall further on doesn't bring this fight back
+            if (p.onGround) keep(engine, p.x) else keepSoon = true
             return
         }
         waveWait -= dt

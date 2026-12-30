@@ -2,7 +2,7 @@
 Pode rodar de novo: troca só o que ele mesmo pôs (campo "meio": true). Uso: python3 ferramentas/povoa_fundo.py"""
 import json, random, re
 P = 'app/src/main/assets/fases/fase-1.json'; txt = open(P).read(); d = json.loads(txt)
-TIPOS = {'patio': 'aAbcAeaA', 'encosta': 'aAcAaAc', 'telhados': 'dcefgdce', 'forjas': 'dcegde', 'riacho': 'aAdcAaA', 'subida': 'aAcAaA', 'ponte': 'aAdAca', 'escadaria': 'aAcAaAc', 'floresta': 'aAcAaAcAa'}
+TIPOS = {'patio': 'aAbcAeaA', 'encosta': 'aAcAaAc', 'telhados': 'dcefgdce', 'forjas': 'dcegde', 'beirais': 'edcgdef', 'varzea': 'AacAaA', 'margem': 'acAaAdA', 'torre': 'AcaAaA', 'riacho': 'aAdcAaA', 'subida': 'aAcAaA', 'ponte': 'aAdAca', 'escadaria': 'aAcAaAc', 'floresta': 'aAcAaAcAa'}
 NOME = {'a': ('p_arvore_a', 8.6), 'A': ('p_arvore_b', 8.8), 'c': ('p_arvore_c', 8.4), 'b': ('p_casa_c', 4.6), 'd': ('p_casa_d', 5.4), 'e': ('p_casa_e', 5.4), 'f': ('p_forja_a', 6.2), 'g': ('p_forja_b', 5.8)}
 for s in d['salas']:
     t = TIPOS.get(s['id'])

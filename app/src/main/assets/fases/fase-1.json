@@ -129,8 +129,45 @@
     {"x": 68, "quem": "Taro", "texto": "Do outro lado do moinho! Vá pelos telhados, o portão está travado!", "s": 5},
     {"x": 96, "quem": "", "texto": "SUBA A ESCADA ATÉ O TELHADO", "s": 3.5}
   ],
-  "saidas": [{"x": 103, "y": 5.2, "para": "telhados", "em": [2.0, 5.2]}],
+  "saidas": [{"x": 103, "y": 5.2, "para": "deposito", "em": [2.0, 0]}],
   "rota": [[34.6,0.1],[98.6,5.2],[103.5,5.2]]
+},
+{
+  "id": "deposito", "nome": "Depósito de lenha", "zona": 2, "tema": "madeira", "musica": "moinho", "x": [0, 48], "entra": [2, 0], "camera": [0, 14],
+  "chao": [{"m": "pedra", "p": [[-2, 0], [50, 0]]}],
+  "tabuas": [{"m": "madeira", "x": [3, 40], "y": 4.4}, {"m": "madeira", "x": [0, 30], "y": 8.8}, {"m": "madeira", "x": [31.6, 33.6], "y": 8.8, "cai": true}, {"m": "madeira", "x": [35.6, 50], "y": 8.8}, {"m": "madeira", "x": [9.6, 12.4], "y": 10.8}, {"m": "madeira", "x": [13.6, 16.4], "y": 12.4}],
+  "blocos": [{"m": "madeira", "x": [20, 20.8], "y": [0, 1.2]}, {"id": "deposito.porta", "m": "madeira", "x": [43.6, 44.5], "y": [8.8, 14]}, {"id": "deposito.pilha", "m": "", "x": [29.4, 31.4], "y": [4.4, 6.6]}],
+  "escadas": [{"x": 38, "y": [0, 4.4]}, {"x": 5.4, "y": [4.4, 8.8]}],
+  "coisas": [
+    {"t": "barricada", "x": 30.4, "id": "deposito.pilha", "alto": 2.2, "largo": 2.0},
+    {"t": "alavanca", "x": 7.8, "id": "deposito.a1", "y": 4.4, "da": "deposito.porta", "quem": "Kage", "texto": "A porta do sótão. Agora sobe.", "pede": ["deposito.l2"]},
+    {"t": "contrapeso", "x": 25, "y": 0, "alto": 5.4, "fundo": 0.94, "luz": 0.45},
+    {"t": "contrapeso", "x": 41.5, "y": 8.8, "alto": 3.4, "fundo": 0.98, "luz": 0.55},
+    {"t": "caixa", "x": 44.6, "id": "deposito.c1", "alto": 1.0, "y": 0},
+    {"t": "caixa", "x": 36.8, "id": "deposito.c2", "alto": 1.0, "y": 4.4},
+    {"t": "caixa", "x": 15.4, "id": "deposito.c3", "alto": 1.0, "y": 12.4},
+    {"t": "caixa", "x": 27, "id": "deposito.c4", "alto": 1.0, "y": 8.8},
+    {"t": "entulho", "x": 12, "y": 0, "alto": 1.3, "fundo": 0.97, "luz": 0.6},
+    {"t": "entulho", "x": 33, "y": 0, "alto": 1.0},
+    {"t": "banco", "x": 17, "y": 4.4, "alto": 0.9, "fundo": 0.97, "luz": 0.6},
+    {"t": "lanterna_apagada", "x": 24, "y": 8.8, "alto": 1.2},
+    {"t": "rede", "x": 41, "y": 0, "alto": 2.2, "fundo": 0.97, "luz": 0.5},
+    {"t": "luz", "x": 10, "y": 3, "alto": 7, "largo": 5, "luz": 0.2},
+    {"t": "luz", "x": 34, "y": 10, "alto": 8, "largo": 6, "luz": 0.28}
+  ],
+  "inimigos": [{"t": "vigia", "x": 26, "y": 8.8}],
+  "lutas": [
+    {"id": "deposito.l1", "x": [8, 35], "quando": 13, "y": 0, "ondas": [[{"t": "errante", "x": 30, "y": 0}, {"t": "errante", "x": 10, "y": 0}], [{"t": "errante", "x": 31, "y": 0}, {"t": "vigia", "x": 33, "y": 0}], [{"t": "errante", "x": 12, "y": 0}, {"t": "errante", "x": 29, "y": 0}, {"t": "errante", "x": 32, "y": 0}]]},
+    {"id": "deposito.l2", "x": [8.6, 29], "quando": 8.7, "y": 4.4, "ondas": [[{"t": "errante", "x": 12, "y": 4.4}, {"t": "vigia", "x": 10, "y": 4.4}], [{"t": "barrigudo", "x": 11, "y": 4.4}], [{"t": "errante", "x": 26, "y": 4.4}, {"t": "errante", "x": 10, "y": 4.4}]]}
+  ],
+  "falas": [
+    {"x": 4, "quem": "Kage", "texto": "Lenha seca para um inverno inteiro. Ninguém voltou para buscar.", "s": 4.5},
+    {"x": 34, "quem": "Kage", "texto": "A saída é lá em cima.", "s": 3, "y": 0},
+    {"x": 33, "quem": "", "texto": "GOLPE PESADO ABRE CAMINHO NA PILHA", "s": 3.5, "y": 4.4},
+    {"x": 29, "quem": "Nami", "texto": "Essas tábuas não aguentam dois passos. Não pare.", "s": 3.5, "y": 8.8}
+  ],
+  "saidas": [{"x": 47, "y": 8.8, "para": "telhados", "em": [2.0, 5.2]}],
+  "rota": [[37, 0], [38, 4.4], [33, 4.4], [8.0, 4.4], [5.4, 8.8], [28.8, 8.8], [36.6, 8.8], [47.5, 8.8]]
 },
 {
   "id": "telhados", "nome": "Telhados", "zona": 2, "tema": "patio", "musica": "aldeia", "x": [0, 98], "entra": [2, 5.2], "camera": [0, 12],
@@ -157,8 +194,44 @@
     {"x": 59, "y": 6.6, "quem": "", "texto": "AS TÁBUAS CEDEM: NÃO FIQUE PARADO", "s": 3.5},
     {"x": 80, "y": 6.0, "quem": "Kage", "texto": "A forja. O portão está logo adiante.", "s": 3.5}
   ],
-  "saidas": [{"x": 97, "para": "forjas", "em": [2.0]}],
+  "saidas": [{"x": 97, "para": "beirais", "em": [2.0]}],
   "rota": [[12.3,5.2],[17,6.2],[26.4,6.2],[31,7.8],[36.4,7.8],[41.5,6.6],[57.4,6.6],[61.4,6.6],[66,7],[71,6],[83.2,0.3],[97.5,0.2]]
+},
+{
+  "id": "beirais", "nome": "Os beirais", "zona": 2, "tema": "patio", "musica": "aldeia", "x": [0, 112], "entra": [2, 0.3], "camera": [0, 13], "salvar": 106,
+  "chao": [{"m": "terra", "p": [[-4, 0.3], [24, 0.1], [52, 0.4], [80, 0.2], [116, 0.4]]}],
+  "tabuas": [{"m": "madeira", "x": [9, 12], "y": 2.2}, {"m": "madeira", "x": [13, 16], "y": 4.2}, {"m": "telha", "x": [17.6, 27], "y": 6.0}, {"m": "telha", "x": [30.6, 33], "y": 6.0, "cai": true}, {"m": "telha", "x": [36.2, 38.6], "y": 6.6, "cai": true}, {"m": "telha", "x": [41.8, 50], "y": 7.4}, {"m": "madeira", "x": [52.4, 54], "y": 8.4, "cai": true}, {"m": "madeira", "x": [56.4, 58], "y": 9.4, "cai": true}, {"m": "madeira", "x": [60.4, 62], "y": 10.2, "cai": true}, {"m": "telha", "x": [64.6, 76], "y": 9.4}, {"m": "madeira", "x": [68, 71], "y": 11.4}, {"m": "telha", "x": [79.4, 81.2], "y": 8.6, "cai": true}, {"m": "telha", "x": [84.2, 86], "y": 7.6, "cai": true}, {"m": "telha", "x": [89, 98], "y": 6.4}],
+  "escadas": [{"x": 49.2, "y": [0.4, 7.4]}, {"x": 75.2, "y": [0.2, 9.4]}, {"x": 97.2, "y": [0.3, 6.4]}],
+  "coisas": [
+    {"t": "p_casa_d", "x": 16.1, "alto": 5.0, "fundo": 0.56, "luz": 0.62, "meio": true}, {"t": "p_forja_b", "x": 31.4, "alto": 6.0, "fundo": 0.56, "luz": 0.62, "meio": true}, {"t": "p_casa_d", "x": 38.6, "alto": 5.0, "fundo": 0.56, "luz": 0.62, "meio": true, "virado": true}, {"t": "p_casa_d", "x": 66.5, "alto": 5.0, "fundo": 0.56, "luz": 0.62, "meio": true, "virado": true}, {"t": "p_forja_b", "x": 80.6, "alto": 6.0, "fundo": 0.56, "luz": 0.62, "meio": true, "virado": true}, {"t": "p_forja_a", "x": 3.0, "alto": 6.2, "fundo": 0.6, "luz": 0.65, "meio": true}, {"t": "p_casa_e", "x": 8.7, "alto": 5.2, "fundo": 0.6, "luz": 0.65, "meio": true, "virado": true}, {"t": "p_casa_e", "x": -3, "alto": 4.9, "fundo": 0.64, "luz": 0.68, "meio": true, "virado": true}, {"t": "p_casa_e", "x": 45.9, "alto": 5.5, "fundo": 0.64, "luz": 0.68, "meio": true}, {"t": "p_casa_e", "x": 92.6, "alto": 5.2, "fundo": 0.64, "luz": 0.68, "meio": true}, {"t": "p_casa_e", "x": 59.6, "alto": 5.0, "fundo": 0.7, "luz": 0.73, "meio": true, "virado": true}, {"t": "p_casa_d", "x": 86.2, "alto": 5.5, "fundo": 0.7, "luz": 0.73, "meio": true}, {"t": "p_casa_e", "x": 105.1, "alto": 5.4, "fundo": 0.7, "luz": 0.73, "meio": true}, {"t": "p_arvore_c", "x": 22.4, "alto": 9.2, "fundo": 0.74, "luz": 0.64, "meio": true}, {"t": "p_forja_a", "x": 52.7, "alto": 5.8, "fundo": 0.74, "luz": 0.76, "meio": true}, {"t": "p_arvore_c", "x": 72.1, "alto": 8.1, "fundo": 0.74, "luz": 0.64, "meio": true, "virado": true}, {"t": "p_forja_a", "x": 98.4, "alto": 5.8, "fundo": 0.74, "luz": 0.76, "meio": true, "virado": true}, {"t": "p_casa_d", "x": 111.2, "alto": 5.1, "fundo": 0.74, "luz": 0.76, "meio": true},
+    {"t": "nami", "x": 19.6, "id": "nami.beirais", "y": 6.0, "largo": 6.0},
+    {"t": "caixa", "x": 46, "id": "beirais.c1", "alto": 1.0, "y": 7.4},
+    {"t": "caixa", "x": 69.5, "id": "beirais.c2", "alto": 1.0, "y": 11.4},
+    {"t": "caixa", "x": 92, "id": "beirais.c3", "alto": 1.0, "y": 6.4},
+    {"t": "caixa", "x": 34, "id": "beirais.c4", "alto": 1.0},
+    {"t": "frasco", "x": 74, "id": "beirais.frasco", "da": "frasco:2", "alto": 0.7, "y": 0.2},
+    {"t": "fogueira", "x": 14, "fundo": 0.82},
+    {"t": "fogueira", "x": 60, "fundo": 0.8},
+    {"t": "poste", "x": 38, "fundo": 0.92},
+    {"t": "poste", "x": 86, "fundo": 0.92},
+    {"t": "bandeiras", "x": 28.6, "alto": 3.2, "fundo": 0.92, "luz": 0.6},
+    {"t": "entulho", "x": 62, "alto": 1.2, "fundo": 0.95, "luz": 0.7},
+    {"t": "forja", "x": 101, "alto": 1.3, "fundo": 0.96, "luz": 0.7}
+  ],
+  "inimigos": [{"t": "vigia", "x": 48, "y": 7.4}, {"t": "errante", "x": 33, "y": 0.2}, {"t": "errante", "x": 42, "y": 0.3}, {"t": "vigia", "x": 96, "y": 6.4}, {"t": "errante", "x": 62, "y": 0.3}, {"t": "vigia", "x": 70, "y": 0.3}],
+  "lutas": [
+    {"id": "beirais.l1", "x": [65, 75.6], "quando": 67, "y": 9.4, "ondas": [[{"t": "errante", "x": 74, "y": 9.4}, {"t": "errante", "x": 66, "y": 9.4}], [{"t": "vigia", "x": 74.6, "y": 9.4}, {"t": "errante", "x": 66, "y": 9.4}]]},
+    {"id": "beirais.l2", "x": [86, 104], "quando": 95, "y": 0.3, "ondas": [[{"t": "errante", "x": 101, "y": 0.3}, {"t": "errante", "x": 88, "y": 0.3}], [{"t": "errante", "x": 102, "y": 0.3}, {"t": "vigia", "x": 103, "y": 0.3}, {"t": "errante", "x": 89, "y": 0.3}], [{"t": "barrigudo", "x": 100, "y": 0.3}]]}
+  ],
+  "falas": [
+    {"x": 6, "quem": "Nami", "texto": "Por cima é mais rápido. Venha!", "s": 3},
+    {"x": 28.6, "quem": "", "texto": "AS TELHAS SOLTAS CEDEM. CORRA", "s": 3.5, "y": 6.0},
+    {"x": 43, "quem": "Kage", "texto": "Já corri por aqui. De noite. Alguém ria.", "s": 4, "y": 7.4},
+    {"x": 45, "quem": "Nami", "texto": "Hana. Ela sempre chegava primeiro.", "s": 4, "y": 7.4},
+    {"x": 100, "quem": "Kage", "texto": "As forjas. Fogo aceso e ninguém trabalhando.", "s": 4, "pede": ["beirais.l2"]}
+  ],
+  "saidas": [{"x": 111, "para": "forjas", "em": [2.0]}],
+  "rota": [[8.6, 0.2], [10.5, 2.2], [14.5, 4.2], [18.6, 6.0], [26.4, 6.0], [31.8, 6.0], [37.4, 6.6], [43, 7.4], [49.4, 7.4], [53.2, 8.4], [57.2, 9.4], [61.2, 10.2], [66, 9.4], [75.4, 9.4], [80.3, 8.6], [85.1, 7.6], [90, 6.4], [97.2, 0.4], [111.5, 0.4]]
 },
 {
   "id": "forjas", "nome": "As duas forjas", "zona": 2, "tema": "patio", "musica": "aldeia", "x": [0, 100], "entra": [2, 0.2], "camera": [0, 6], "salvar": 90,
@@ -191,8 +264,46 @@
     {"x": 77.6, "quem": "Kage", "texto": "Travado. Preciso das duas alavancas.", "s": 3.5, "pede": ["!forjas.cerco"]},
     {"x": 88, "quem": "Kage", "texto": "Dá para ouvir a água. O moinho está perto.", "s": 4}
   ],
-  "saidas": [{"x": 99, "para": "riacho", "em": [2.0]}],
+  "saidas": [{"x": 99, "para": "cisterna", "em": [2.0, 0]}],
   "rota": [[22,0.3],[23,2.2],[27,4.2],[34,5.4],[41.7,5.4],[56.5,0.2],[99.5,0.3]]
+},
+{
+  "id": "cisterna", "nome": "Cisterna velha", "zona": 2, "tema": "cripta", "musica": "abertura", "x": [0, 94], "entra": [2, 0], "camera": [-3.4, 8], "fundo": -9,
+  "chao": [{"m": "pedra", "p": [[-2, 0], [10, 0], [10, -3], [21, -3]]}, {"m": "pedra", "p": [[34, -3], [46, -3], [46, -1], [59, -1]]}, {"m": "pedra", "p": [[76, 1.4], [96, 1.4]]}],
+  "tabuas": [{"m": "madeira", "x": [21.4, 24.4], "y": -3, "ate": [30.6, -3], "tempo": 6}, {"m": "madeira", "x": [35, 38], "y": -1}, {"m": "madeira", "x": [39.4, 44], "y": 1.0}, {"m": "madeira", "x": [25.6, 28.6], "y": -0.6}, {"m": "madeira", "x": [59.4, 62.4], "y": -1, "ate": [59.4, 2.8], "tempo": 5.5, "pede": ["cisterna.corrente"]}, {"m": "madeira", "x": [64, 67], "y": 2.8}, {"m": "madeira", "x": [68.2, 71.2], "y": 2.8, "ate": [72.6, 1.4], "tempo": 5, "pede": ["cisterna.corrente"]}],
+  "coisas": [
+    {"t": "alavanca", "x": 42.4, "id": "cisterna.a1", "y": 1.0, "da": "cisterna.corrente", "quem": "Kage", "texto": "As correntes voltaram a andar.", "pede": ["cisterna.l2"]},
+    {"t": "agua", "x": 20.9, "y": -4.2, "largo": 13.2},
+    {"t": "agua", "x": 58.9, "y": -3.2, "largo": 17.2},
+    {"t": "caixa", "x": 27.4, "id": "cisterna.c1", "alto": 1.0, "y": -0.6},
+    {"t": "caixa", "x": 8.6, "id": "cisterna.c2", "alto": 1.0, "y": 0},
+    {"t": "caixa", "x": 65.6, "id": "cisterna.c3", "alto": 1.0, "y": 2.8},
+    {"t": "caixa", "x": 88, "id": "cisterna.c4", "alto": 1.0, "y": 1.4},
+    {"t": "entulho", "x": 13, "y": -3, "alto": 0.9},
+    {"t": "pedras", "x": 52, "y": -1, "alto": 0.8},
+    {"t": "lanterna_apagada", "x": 18.6, "y": -3, "alto": 1.3},
+    {"t": "lanterna_apagada", "x": 47.6, "y": -1, "alto": 1.3},
+    {"t": "contrapeso", "x": 56.6, "y": -1, "alto": 4.6, "fundo": 0.97, "luz": 0.5},
+    {"t": "rede", "x": 36, "y": -3, "alto": 1.8, "fundo": 0.98, "luz": 0.6},
+    {"t": "bandeiras", "x": 82, "y": 1.4, "alto": 2.8, "fundo": 0.93, "luz": 0.45},
+    {"t": "luz", "x": 28, "y": 2.4, "alto": 10, "largo": 6, "luz": 0.26},
+    {"t": "luz", "x": 67, "y": 4, "alto": 10, "largo": 7, "luz": 0.3},
+    {"t": "luz", "x": 90, "y": 5, "alto": 8, "largo": 7, "luz": 0.4}
+  ],
+  "inimigos": [{"t": "vigia", "x": 45, "y": -3}, {"t": "vigia", "x": 87, "y": 1.4}],
+  "lutas": [
+    {"id": "cisterna.l1", "x": [10.4, 20.8], "quando": 14, "y": -3, "ondas": [[{"t": "errante", "x": 19.6, "y": -3}, {"t": "errante", "x": 11.4, "y": -3}], [{"t": "errante", "x": 19, "y": -3}, {"t": "errante", "x": 12, "y": -3}]]},
+    {"id": "cisterna.l2", "x": [46.4, 58.6], "quando": 50, "y": -1, "ondas": [[{"t": "errante", "x": 57, "y": -1}, {"t": "vigia", "x": 47.4, "y": -1}], [{"t": "barrigudo", "x": 56.5, "y": -1}], [{"t": "errante", "x": 48, "y": -1}, {"t": "errante", "x": 57, "y": -1}]]},
+    {"id": "cisterna.l3", "x": [77, 92], "quando": 82, "y": 1.4, "ondas": [[{"t": "errante", "x": 90, "y": 1.4}, {"t": "errante", "x": 78, "y": 1.4}], [{"t": "errante", "x": 89, "y": 1.4}, {"t": "vigia", "x": 91, "y": 1.4}, {"t": "errante", "x": 79, "y": 1.4}]]}
+  ],
+  "falas": [
+    {"x": 5, "quem": "Kage", "texto": "A água das forjas vinha daqui.", "s": 3.5},
+    {"x": 20, "quem": "", "texto": "ESPERE A BALSA CHEGAR PERTO", "s": 3.5, "y": -3},
+    {"x": 57.4, "quem": "Nami", "texto": "Correntes paradas. Tem uma alavanca acima da água, lá atrás.", "s": 4.5, "y": -1, "pede": ["!cisterna.corrente"]},
+    {"x": 80, "quem": "Kage", "texto": "Marcas de giz na pedra. Contavam os dias.", "s": 4}
+  ],
+  "saidas": [{"x": 93, "para": "riacho", "em": [2.0]}],
+  "rota": [[9.4, 0], [20.2, -3], [35.4, -3], [45.2, -3], [52, -1], [57, -1], [44.6, -3], [37.7, -1], [40.2, 1.0], [41.7, 1.0], [47, -1], [58.4, -1], [65.5, 2.8], [77, 1.4], [93.5, 1.4]]
 },
 {
   "id": "riacho", "nome": "Riacho do moinho", "zona": 3, "tema": "patio", "musica": "moinho", "x": [0, 104], "entra": [2, 0.4], "fundo": -3.6, "camera": [-0.2, 6],
@@ -220,8 +331,48 @@
     {"x": 54, "quem": "", "texto": "ESPERE A BALSA CHEGAR PERTO", "s": 3.5},
     {"x": 93, "quem": "Kage", "texto": "A roda parou. Alguém travou por dentro.", "s": 4}
   ],
-  "saidas": [{"x": 103, "para": "subida", "em": [2.0]}],
+  "saidas": [{"x": 103, "para": "varzea", "em": [2.0]}],
   "rota": [[13.6,0.5],[18.2,0.5],[22.6,0.9],[27.6,1.3],[31.8,0.9],[36,0.6],[53.6,0.5],[71.2,1],[76,1.4],[81,0.6],[103.5,0.7]]
+},
+{
+  "id": "varzea", "nome": "Várzea alagada", "zona": 3, "tema": "patio", "musica": "aldeia", "x": [0, 108], "entra": [2, 0.4], "camera": [-1, 8],
+  "chao": [{"m": "terra", "p": [[-4, 0.4], [8, 0.6], [14, 0.3]]}, {"m": "terra", "p": [[18, 0.2], [24, 0.5], [31, 0.4]]}, {"m": "terra", "p": [[39, 0.3], [46, 0.6], [56, 0.4]]}, {"m": "terra", "p": [[68, 0.2], [76, 0.5], [90, 0.2], [112, 0.5]]}],
+  "tabuas": [{"m": "madeira", "x": [22.4, 26.4], "y": 2.5}, {"m": "madeira", "x": [33.2, 34.8], "y": 0.8, "cai": true}, {"m": "madeira", "x": [36.2, 37.4], "y": 1.2, "cai": true}, {"m": "madeira", "x": [42, 47], "y": 2.5}, {"m": "madeira", "x": [47.6, 51.6], "y": 4.5}, {"m": "madeira", "x": [56.6, 59.6], "y": 0.4, "ate": [64.6, 0.4], "tempo": 5.5}, {"m": "madeira", "x": [60.6, 63.2], "y": 2.6}, {"m": "madeira", "x": [78, 83], "y": 2.4}, {"m": "madeira", "x": [84.2, 88.6], "y": 4.4}],
+  "coisas": [
+    {"t": "p_arvore_a", "x": -3, "alto": 9.0, "fundo": 0.56, "luz": 0.5, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 41.1, "alto": 9.0, "fundo": 0.56, "luz": 0.5, "meio": true}, {"t": "p_arvore_a", "x": 49.7, "alto": 8.4, "fundo": 0.6, "luz": 0.53, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 85.2, "alto": 8.7, "fundo": 0.6, "luz": 0.53, "meio": true, "virado": true}, {"t": "p_arvore_c", "x": 99.4, "alto": 8.7, "fundo": 0.6, "luz": 0.53, "meio": true, "virado": true}, {"t": "p_arvore_c", "x": 6.0, "alto": 8.3, "fundo": 0.64, "luz": 0.56, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 31.5, "alto": 8.5, "fundo": 0.64, "luz": 0.56, "meio": true}, {"t": "p_arvore_b", "x": 106.1, "alto": 9.1, "fundo": 0.64, "luz": 0.56, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 76.5, "alto": 9.3, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_a", "x": 91.2, "alto": 8.3, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_a", "x": 24.2, "alto": 9.2, "fundo": 0.74, "luz": 0.64, "meio": true}, {"t": "p_arvore_c", "x": 57.4, "alto": 8.3, "fundo": 0.74, "luz": 0.64, "meio": true},
+    {"t": "agua", "x": 13.8, "y": -1.0, "largo": 4.4},
+    {"t": "agua", "x": 30.8, "y": -1.0, "largo": 8.4},
+    {"t": "agua", "x": 55.8, "y": -1.0, "largo": 12.4},
+    {"t": "caixa", "x": 50.2, "id": "varzea.c1", "alto": 1.0, "y": 4.5},
+    {"t": "caixa", "x": 62, "id": "varzea.c2", "alto": 1.0, "y": 2.6},
+    {"t": "caixa", "x": 87.4, "id": "varzea.c3", "alto": 1.0, "y": 4.4},
+    {"t": "caixa", "x": 20, "id": "varzea.c4", "alto": 1.0},
+    {"t": "rede", "x": 28.4, "alto": 1.9, "fundo": 0.98, "luz": 0.65},
+    {"t": "rede", "x": 72, "alto": 1.9, "fundo": 0.97, "luz": 0.6},
+    {"t": "fogueira", "x": 9, "fundo": 0.82},
+    {"t": "fogueira", "x": 52, "fundo": 0.84},
+    {"t": "fogueira", "x": 94, "fundo": 0.82},
+    {"t": "poste", "x": 24, "fundo": 0.92},
+    {"t": "poste", "x": 70, "fundo": 0.92},
+    {"t": "mato", "x": 6, "alto": 1.7, "frente": true, "luz": 0.6},
+    {"t": "mato", "x": 41, "alto": 1.6, "frente": true, "luz": 0.6},
+    {"t": "mato", "x": 98, "alto": 2.2, "fundo": 0.94, "luz": 0.6},
+    {"t": "p_cais", "x": 17, "alto": 2.6, "fundo": 0.95, "y": -0.8},
+    {"t": "p_cais", "x": 66, "alto": 2.8, "fundo": 0.95, "y": -0.8, "virado": true}
+  ],
+  "inimigos": [{"t": "vigia", "x": 25, "y": 2.5}, {"t": "errante", "x": 21, "y": 0.4}, {"t": "vigia", "x": 62, "y": 2.6}],
+  "lutas": [
+    {"id": "varzea.l1", "x": [39.4, 55.6], "quando": 43, "ondas": [[{"t": "errante", "x": 54}, {"t": "errante", "x": 40.6}], [{"t": "vigia", "x": 50, "y": 4.5}, {"t": "errante", "x": 41}], [{"t": "barrigudo", "x": 53}, {"t": "errante", "x": 41}]]},
+    {"id": "varzea.l2", "x": [70, 98], "quando": 78, "ondas": [[{"t": "errante", "x": 94}, {"t": "errante", "x": 72}, {"t": "vigia", "x": 87, "y": 4.4}], [{"t": "barrigudo", "x": 95}], [{"t": "errante", "x": 72}, {"t": "errante", "x": 96}, {"t": "vigia", "x": 80, "y": 2.4}], [{"t": "errante", "x": 73}, {"t": "errante", "x": 94}, {"t": "errante", "x": 97}]]}
+  ],
+  "falas": [
+    {"x": 4, "quem": "Kage", "texto": "O arroz apodreceu em pé.", "s": 3.5},
+    {"x": 12, "quem": "Nami", "texto": "Pise onde ainda há terra. A água aqui não tem fundo.", "s": 4},
+    {"x": 54.6, "quem": "", "texto": "A BALSA VAI E VOLTA", "s": 3},
+    {"x": 100, "quem": "Kage", "texto": "O moinho. Tem luz lá em cima.", "s": 3.5}
+  ],
+  "saidas": [{"x": 107, "para": "subida", "em": [2.0]}],
+  "rota": [[13.4, 0.3], [19, 0.3], [30.2, 0.4], [34, 0.8], [36.8, 1.2], [40, 0.4], [55.2, 0.4], [69, 0.3], [107.5, 0.4]]
 },
 {
   "id": "subida", "nome": "Subida do moinho", "zona": 3, "tema": "patio", "musica": "moinho", "x": [0, 88], "entra": [2, 0.6], "camera": [0, 14],
@@ -299,8 +450,46 @@
     {"x": 5, "quem": "Kage", "texto": "Alguém dormiu aqui. Muita gente.", "s": 3.5},
     {"x": 30, "quem": "Kage", "texto": "Todos saíram antes do sino tocar?", "s": 3.5, "pede": ["r01"]}
   ],
-  "saidas": [{"x": 65, "para": "ponte", "em": [2.0]}],
+  "saidas": [{"x": 65, "para": "margem", "em": [2.0]}],
   "rota": [[13.6,0],[20.5,-0.5],[25,1.2],[29.4,-2.4],[35,-2.4],[45.4,-2.4],[47,-0.4],[65.5,-0.4]]
+},
+{
+  "id": "margem", "nome": "Margem das redes", "zona": 3, "tema": "patio", "musica": "aldeia", "x": [0, 100], "entra": [2, 0.4], "camera": [-1, 10], "salvar": 94,
+  "chao": [{"m": "terra", "p": [[-4, 0.4], [10, 0.5], [18, 0.2]]}, {"m": "terra", "p": [[33, 0.3], [38, 0.5], [43, 0.3]]}, {"m": "terra", "p": [[58, 0.2], [66, 0.5], [82, 0.3], [104, 0.5]]}],
+  "tabuas": [{"m": "madeira", "x": [18.6, 21.6], "y": 0.2, "ate": [23.6, 0.2], "tempo": 5}, {"m": "madeira", "x": [27.4, 30.4], "y": 0.2, "ate": [27.4, 2.6], "tempo": 4.6}, {"m": "madeira", "x": [34.6, 37], "y": 2.4}, {"m": "madeira", "x": [38.4, 41.6], "y": 4.4}, {"m": "madeira", "x": [43.8, 45.4], "y": 3.4, "cai": true}, {"m": "madeira", "x": [47.4, 49], "y": 3.0, "cai": true}, {"m": "madeira", "x": [50.8, 52.4], "y": 2.4, "cai": true}, {"m": "madeira", "x": [54.2, 55.8], "y": 1.6, "cai": true}, {"m": "madeira", "x": [64, 68], "y": 2.4}, {"m": "madeira", "x": [69.4, 74], "y": 4.4}, {"m": "madeira", "x": [75.4, 79.4], "y": 6.2}],
+  "coisas": [
+    {"t": "p_arvore_a", "x": 35.0, "alto": 8.2, "fundo": 0.56, "luz": 0.5, "meio": true, "virado": true}, {"t": "p_arvore_c", "x": 100.9, "alto": 8.3, "fundo": 0.56, "luz": 0.5, "meio": true}, {"t": "p_arvore_b", "x": -3, "alto": 8.5, "fundo": 0.6, "luz": 0.53, "meio": true}, {"t": "p_casa_d", "x": 22.3, "alto": 5.4, "fundo": 0.6, "luz": 0.65, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 27.9, "alto": 8.4, "fundo": 0.64, "luz": 0.56, "meio": true}, {"t": "p_arvore_b", "x": 67.1, "alto": 8.7, "fundo": 0.64, "luz": 0.56, "meio": true}, {"t": "p_arvore_a", "x": 4.9, "alto": 8.3, "fundo": 0.7, "luz": 0.61, "meio": true}, {"t": "p_arvore_b", "x": 50.9, "alto": 8.3, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_a", "x": 91.7, "alto": 9.4, "fundo": 0.7, "luz": 0.61, "meio": true}, {"t": "p_arvore_c", "x": 44.6, "alto": 8.3, "fundo": 0.74, "luz": 0.64, "meio": true, "virado": true}, {"t": "p_casa_d", "x": 75.4, "alto": 5.2, "fundo": 0.74, "luz": 0.76, "meio": true}, {"t": "p_arvore_b", "x": 82.6, "alto": 9.4, "fundo": 0.74, "luz": 0.64, "meio": true, "virado": true},
+    {"t": "agua", "x": 17.8, "y": -1.1, "largo": 15.4},
+    {"t": "agua", "x": 42.8, "y": -1.1, "largo": 15.4},
+    {"t": "rede", "x": 8, "alto": 2.0, "fundo": 0.97, "luz": 0.65},
+    {"t": "rede", "x": 36, "alto": 1.8, "fundo": 0.97, "luz": 0.6},
+    {"t": "rede", "x": 70, "alto": 2.2, "fundo": 0.96, "luz": 0.6, "virado": true},
+    {"t": "p_cais", "x": 14.6, "alto": 2.8, "fundo": 0.95, "y": -0.8},
+    {"t": "p_cais", "x": 60, "alto": 2.8, "fundo": 0.95, "y": -0.8, "virado": true},
+    {"t": "caixa", "x": 40, "id": "margem.c1", "alto": 1.0, "y": 4.4},
+    {"t": "caixa", "x": 77.6, "id": "margem.c2", "alto": 1.0, "y": 6.2},
+    {"t": "caixa", "x": 6, "id": "margem.c3", "alto": 1.0},
+    {"t": "caixa", "x": 88, "id": "margem.c4", "alto": 1.0},
+    {"t": "fogueira", "x": 12, "fundo": 0.84},
+    {"t": "fogueira", "x": 66, "fundo": 0.82},
+    {"t": "poste", "x": 40, "fundo": 0.92},
+    {"t": "poste", "x": 84, "fundo": 0.92},
+    {"t": "banco", "x": 63, "alto": 0.9, "fundo": 0.96, "luz": 0.7},
+    {"t": "mato", "x": 72, "alto": 1.7, "frente": true, "luz": 0.6}
+  ],
+  "inimigos": [{"t": "vigia", "x": 16, "y": 0.3}, {"t": "vigia", "x": 41, "y": 0.4}, {"t": "vigia", "x": 72, "y": 4.4}],
+  "lutas": [
+    {"id": "margem.l1", "x": [33.4, 42.8], "quando": 37, "y": 0.4, "ondas": [[{"t": "errante", "x": 42}, {"t": "errante", "x": 34}], [{"t": "errante", "x": 42}, {"t": "errante", "x": 34}]]},
+    {"id": "margem.l2", "x": [59, 90], "quando": 67, "ondas": [[{"t": "errante", "x": 86}, {"t": "errante", "x": 60}], [{"t": "vigia", "x": 78, "y": 6.2}, {"t": "vigia", "x": 60}, {"t": "errante", "x": 88}], [{"t": "barrigudo", "x": 87}], [{"t": "barrigudo", "x": 60.5}, {"t": "errante", "x": 88}]]}
+  ],
+  "falas": [
+    {"x": 5, "quem": "Kage", "texto": "As redes ainda estão na água. Largaram tudo de uma vez.", "s": 4.5},
+    {"x": 17, "quem": "Nami", "texto": "Três anos, e o rio ainda as segura.", "s": 3.5},
+    {"x": 41, "quem": "", "texto": "NÃO PARE NAS TÁBUAS PODRES", "s": 3},
+    {"x": 92, "quem": "Kage", "texto": "Dali se vê a ponte. O que sobrou dela.", "s": 3.5}
+  ],
+  "saidas": [{"x": 99, "para": "ponte", "em": [2.0]}],
+  "rota": [[17.4, 0.2], [25, 0.2], [28.9, 1], [34, 0.4], [42.4, 0.4], [35.8, 2.4], [40, 4.4], [44.6, 3.4], [48.2, 3.0], [51.6, 2.4], [55, 1.6], [59, 0.3], [99.5, 0.4]]
 },
 {
   "id": "ponte", "nome": "Ponte quebrada", "zona": 3, "tema": "patio", "musica": "moinho", "x": [0, 86], "entra": [2, 0.5], "fundo": -6, "camera": [-1, 6],
@@ -326,8 +515,78 @@
     {"x": 33, "quem": "Mei", "texto": "Segure firme no fio de cobre. Eu puxo a outra ponta. Corra e pule!", "s": 5.5},
     {"x": 56, "quem": "Kage", "texto": "Mei? Ela já foi. Subiu para o sino.", "s": 4}
   ],
-  "saidas": [{"x": 85, "para": "escadaria", "em": [2.0]}],
+  "saidas": [{"x": 85, "para": "torre", "em": [2.0]}],
   "rota": [[17,0.6],[23.6,0.6],[28,0.6],[32,1],[45,1],[49.4,0.8],[85.5,0.6]]
+},
+{
+  "id": "torre", "nome": "Torre de vigia", "zona": 4, "tema": "patio", "musica": "aldeia", "x": [0, 46], "entra": [2, 0.3], "camera": [0, 26],
+  "chao": [{"m": "terra", "p": [[-4, 0.3], [14, 0.4], [24, 0.6], [50, 0.3]]}],
+  "tabuas": [{"m": "madeira", "x": [8, 12], "y": 2.3}, {"m": "madeira", "x": [13.4, 21], "y": 4.3}, {"m": "madeira", "x": [6, 20.6], "y": 8.3}, {"m": "madeira", "x": [1.6, 4.8], "y": 10.2}, {"m": "madeira", "x": [6.2, 9.8], "y": 12.1}, {"m": "madeira", "x": [11.4, 13], "y": 13.6, "cai": true}, {"m": "madeira", "x": [14.6, 16.2], "y": 15.0, "cai": true}, {"m": "madeira", "x": [18, 30.6], "y": 16.6}, {"m": "madeira", "x": [8, 31], "y": 20.8}, {"m": "madeira", "x": [31.8, 35.4], "y": 14.0, "ate": [31.8, 20.8], "tempo": 7, "pede": ["torre.elevador"]}, {"m": "madeira", "x": [37.4, 50], "y": 20.8}],
+  "escadas": [{"x": 20, "y": [4.3, 8.3]}, {"x": 29.4, "y": [16.6, 20.8]}],
+  "coisas": [
+    {"t": "p_arvore_a", "x": 5.9, "alto": 9.2, "fundo": 0.56, "luz": 0.5, "meio": true, "virado": true}, {"t": "p_arvore_c", "x": 31.5, "alto": 8.9, "fundo": 0.56, "luz": 0.5, "meio": true}, {"t": "p_arvore_a", "x": 38.3, "alto": 8.8, "fundo": 0.56, "luz": 0.5, "meio": true}, {"t": "p_arvore_b", "x": -3, "alto": 8.4, "fundo": 0.6, "luz": 0.53, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 22.7, "alto": 9.3, "fundo": 0.6, "luz": 0.53, "meio": true}, {"t": "p_arvore_b", "x": 45.4, "alto": 9.2, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 14.5, "alto": 9.1, "fundo": 0.74, "luz": 0.64, "meio": true},
+    {"t": "alavanca", "x": 10.6, "id": "torre.a1", "y": 20.8, "da": "torre.elevador", "quem": "Kage", "texto": "Desceu. E volta.", "pede": ["torre.l3"]},
+    {"t": "contrapeso", "x": 33.6, "y": 0.4, "alto": 7.2, "fundo": 0.96, "luz": 0.5},
+    {"t": "lanterna_apagada", "x": 26, "y": 20.8, "alto": 1.4},
+    {"t": "bandeiras", "x": 13, "y": 20.8, "alto": 3.2, "fundo": 0.96, "luz": 0.7},
+    {"t": "bandeiras", "x": 42, "y": 20.8, "alto": 3.0, "fundo": 0.96, "luz": 0.7},
+    {"t": "sino", "x": 22, "y": 23.6, "alto": 1.7, "fundo": 0.97, "luz": 0.8},
+    {"t": "caixa", "x": 3, "id": "torre.c1", "alto": 1.0, "y": 10.2},
+    {"t": "caixa", "x": 27.4, "id": "torre.c2", "alto": 1.0, "y": 16.6},
+    {"t": "caixa", "x": 40.6, "id": "torre.c3", "alto": 1.0, "y": 20.8},
+    {"t": "caixa", "x": 30, "id": "torre.c4", "alto": 1.0},
+    {"t": "fogueira", "x": 6, "fundo": 0.84},
+    {"t": "fogueira", "x": 36, "fundo": 0.82},
+    {"t": "poste", "x": 26, "fundo": 0.92},
+    {"t": "entulho", "x": 38, "alto": 1.2, "fundo": 0.95, "luz": 0.7}
+  ],
+  "inimigos": [{"t": "vigia", "x": 19, "y": 4.3}, {"t": "vigia", "x": 28.6, "y": 16.6}],
+  "lutas": [
+    {"id": "torre.l1", "x": [6, 32], "quando": 9, "y": 0.4, "ondas": [[{"t": "errante", "x": 26}, {"t": "errante", "x": 7}], [{"t": "errante", "x": 27}, {"t": "vigia", "x": 30}, {"t": "errante", "x": 8}]]},
+    {"id": "torre.l2", "x": [6.4, 20.2], "quando": 16, "y": 8.3, "ondas": [[{"t": "errante", "x": 7.4, "y": 8.3}, {"t": "errante", "x": 19.4, "y": 8.3}], [{"t": "vigia", "x": 7.2, "y": 8.3}, {"t": "errante", "x": 19.4, "y": 8.3}]]},
+    {"id": "torre.l3", "x": [8.6, 30.4], "quando": 27, "y": 20.8, "ondas": [[{"t": "errante", "x": 12, "y": 20.8}, {"t": "errante", "x": 29.6, "y": 20.8}], [{"t": "barrigudo", "x": 11, "y": 20.8}], [{"t": "vigia", "x": 10, "y": 20.8}, {"t": "errante", "x": 29.6, "y": 20.8}, {"t": "errante", "x": 12, "y": 20.8}], [{"t": "barrigudo", "x": 12, "y": 20.8}, {"t": "vigia", "x": 29.6, "y": 20.8}]]}
+  ],
+  "falas": [
+    {"x": 4, "quem": "Kage", "texto": "A torre de vigia. De lá se via a aldeia inteira.", "s": 4},
+    {"x": 24, "quem": "Nami", "texto": "De lá também se vê quem chega.", "s": 3.5, "y": 16.6},
+    {"x": 22, "quem": "Kage", "texto": "Três anos de noite. Nem uma janela acesa.", "s": 4.5, "y": 20.8, "pede": ["torre.l3"]},
+    {"x": 29.4, "quem": "", "texto": "ESPERE O ELEVADOR SUBIR", "s": 3.5, "y": 20.8, "pede": ["torre.elevador"]}
+  ],
+  "saidas": [{"x": 45, "y": 20.8, "para": "salao", "em": [2.0, 0]}],
+  "rota": [[7.6, 0.4], [10, 2.3], [14.6, 4.3], [20, 8.3], [7, 8.3], [3.2, 10.2], [8, 12.1], [12.2, 13.6], [15.4, 15], [19, 16.6], [29.4, 20.8], [11.2, 20.8], [30.4, 20.8], [38.4, 20.8], [45.5, 20.8]]
+},
+{
+  "id": "salao", "nome": "Salão dos guardiões", "zona": 4, "tema": "madeira", "musica": "moinho", "x": [0, 64], "entra": [2, 0], "camera": [0, 8], "salvar": 58,
+  "chao": [{"m": "pedra", "p": [[-2, 0], [66, 0]]}],
+  "tabuas": [{"m": "madeira", "x": [12, 18], "y": 2.2}, {"m": "madeira", "x": [5, 10.6], "y": 4.2}, {"m": "madeira", "x": [38, 44], "y": 2.2}, {"m": "madeira", "x": [45.4, 51], "y": 4.2}, {"m": "madeira", "x": [23, 33], "y": 3.4}],
+  "blocos": [{"id": "salao.portao", "m": "", "x": [53.4, 54.6], "y": [0, 9]}],
+  "coisas": [
+    {"t": "portao", "x": 54, "id": "salao.portao", "alto": 4.2, "pede": ["salao.l1"]},
+    {"t": "bandeiras", "x": 9, "y": 0, "alto": 3.6, "fundo": 0.95, "luz": 0.6},
+    {"t": "bandeiras", "x": 20.6, "y": 0, "alto": 3.6, "fundo": 0.95, "luz": 0.6},
+    {"t": "bandeiras", "x": 35.6, "y": 0, "alto": 3.6, "fundo": 0.95, "luz": 0.6},
+    {"t": "bandeiras", "x": 47, "y": 0, "alto": 3.6, "fundo": 0.95, "luz": 0.6},
+    {"t": "sino", "x": 28, "y": 6.2, "alto": 2.2, "fundo": 0.98, "luz": 0.8},
+    {"t": "lanterna_apagada", "x": 4, "y": 0, "alto": 1.4},
+    {"t": "banco", "x": 30, "y": 0, "alto": 0.9, "fundo": 0.97, "luz": 0.6},
+    {"t": "caixa", "x": 6.6, "id": "salao.c1", "alto": 1.0, "y": 4.2},
+    {"t": "caixa", "x": 49.6, "id": "salao.c2", "alto": 1.0, "y": 4.2},
+    {"t": "caixa", "x": 28, "id": "salao.c3", "alto": 1.0, "y": 3.4},
+    {"t": "caixa", "x": 51.6, "id": "salao.c4", "alto": 1.0, "y": 0},
+    {"t": "caixa", "x": 10.8, "id": "salao.c5", "alto": 1.0, "y": 0},
+    {"t": "luz", "x": 28, "y": 4, "alto": 9, "largo": 8, "luz": 0.3},
+    {"t": "luz", "x": 60, "y": 4, "alto": 8, "largo": 6, "luz": 0.4}
+  ],
+  "lutas": [
+    {"id": "salao.l1", "x": [8, 53], "quando": 22, "ondas": [[{"t": "errante", "x": 34, "y": 0}, {"t": "errante", "x": 12, "y": 0}], [{"t": "vigia", "x": 47, "y": 4.2}, {"t": "vigia", "x": 8.6, "y": 4.2}, {"t": "errante", "x": 40, "y": 0}], [{"t": "barrigudo", "x": 44, "y": 0}, {"t": "errante", "x": 10, "y": 0}], [{"t": "errante", "x": 12, "y": 0}, {"t": "errante", "x": 42, "y": 0}, {"t": "errante", "x": 44, "y": 0}], [{"t": "barrigudo", "x": 12, "y": 0}, {"t": "barrigudo", "x": 44, "y": 0}], [{"t": "vigia", "x": 47, "y": 4.2}, {"t": "errante", "x": 12, "y": 0}, {"t": "errante", "x": 42, "y": 0}, {"t": "barrigudo", "x": 46, "y": 0}]]}
+  ],
+  "falas": [
+    {"x": 5, "quem": "Kage", "texto": "Aqui a guarda jurava. De pé, sem espada na mão.", "s": 4.5},
+    {"x": 18, "quem": "Nami", "texto": "Eles ainda guardam. Só esqueceram o quê.", "s": 4},
+    {"x": 56, "quem": "Kage", "texto": "Descansem.", "s": 3, "pede": ["salao.l1"]}
+  ],
+  "saidas": [{"x": 63, "para": "escadaria", "em": [2.0]}],
+  "rota": [[21, 0], [63.5, 0]]
 },
 {
   "id": "escadaria", "nome": "Escadaria das lanternas", "zona": 4, "tema": "patio", "musica": "aldeia", "x": [0, 124], "entra": [2, 0.4], "salvar": 114, "camera": [0, 20],
@@ -335,7 +594,7 @@
   "tabuas": [{"m": "madeira", "x": [50,54], "y": 8.0}, {"m": "madeira", "x": [84,88], "y": 12.0}],
   "blocos": [{"id": "escadaria.portao", "m": "", "x": [103.4,104.6], "y": [11.2,20]}],
   "coisas": [
-    {"t": "p_arvore_b", "x": 90.2, "alto": 9.7, "fundo": 0.56, "luz": 0.5, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 33.8, "alto": 9.5, "fundo": 0.6, "luz": 0.53, "meio": true}, {"t": "p_arvore_c", "x": 116.7, "alto": 8.5, "fundo": 0.6, "luz": 0.53, "meio": true}, {"t": "p_arvore_a", "x": 41.6, "alto": 8.3, "fundo": 0.64, "luz": 0.56, "meio": true}, {"t": "p_arvore_a", "x": 99.9, "alto": 8.5, "fundo": 0.64, "luz": 0.56, "meio": true}, {"t": "p_arvore_b", "x": 16.5, "alto": 9.1, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 51.0, "alto": 8.4, "fundo": 0.7, "luz": 0.61, "meio": true}, {"t": "p_arvore_c", "x": 59.0, "alto": 9.0, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_c", "x": 82.8, "alto": 8.8, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 108.5, "alto": 9.1, "fundo": 0.7, "luz": 0.61, "meio": true}, {"t": "p_arvore_c", "x": 26.6, "alto": 8.6, "fundo": 0.74, "luz": 0.64, "meio": true, "virado": true}, {"t": "p_arvore_a", "x": 124.3, "alto": 9.3, "fundo": 0.74, "luz": 0.64, "meio": true, "virado": true},
+    {"t": "p_arvore_b", "x": 93.9, "alto": 9.7, "fundo": 0.56, "luz": 0.5, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 33.8, "alto": 9.5, "fundo": 0.6, "luz": 0.53, "meio": true}, {"t": "p_arvore_c", "x": 120.4, "alto": 8.5, "fundo": 0.6, "luz": 0.53, "meio": true}, {"t": "p_arvore_a", "x": 41.6, "alto": 8.3, "fundo": 0.64, "luz": 0.56, "meio": true}, {"t": "p_arvore_a", "x": 66.6, "alto": 8.1, "fundo": 0.64, "luz": 0.56, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 76.7, "alto": 8.8, "fundo": 0.64, "luz": 0.56, "meio": true}, {"t": "p_arvore_c", "x": 84.9, "alto": 8.2, "fundo": 0.64, "luz": 0.56, "meio": true, "virado": true}, {"t": "p_arvore_a", "x": 103.5, "alto": 8.5, "fundo": 0.64, "luz": 0.56, "meio": true}, {"t": "p_arvore_b", "x": 16.5, "alto": 9.1, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 51.0, "alto": 8.4, "fundo": 0.7, "luz": 0.61, "meio": true}, {"t": "p_arvore_c", "x": 59.0, "alto": 9.0, "fundo": 0.7, "luz": 0.61, "meio": true, "virado": true}, {"t": "p_arvore_b", "x": 112.2, "alto": 9.1, "fundo": 0.7, "luz": 0.61, "meio": true}, {"t": "p_arvore_c", "x": 26.6, "alto": 8.6, "fundo": 0.74, "luz": 0.64, "meio": true, "virado": true}, {"t": "p_arvore_a", "x": 127.9, "alto": 9.3, "fundo": 0.74, "luz": 0.64, "meio": true, "virado": true},
     {"t": "lanterna", "id": "escadaria.f1", "x": 24, "y": 3.2, "da": "escadaria.luz1"}, {"t": "lanterna", "id": "escadaria.f2", "x": 52, "y": 6.0, "da": "escadaria.luz2", "pede": ["escadaria.l1"]}, {"t": "lanterna", "id": "escadaria.f3", "x": 86, "y": 10.0, "da": "escadaria.luz3", "pede": ["escadaria.l2"]},
     {"t": "portao", "id": "escadaria.portao", "x": 104, "y": 11.2, "alto": 4.2, "pede": ["escadaria.l3"]},
     {"t": "p_torii", "x": 4, "alto": 7.4, "fundo": 0.86}, {"t": "bandeiras", "x": 17, "y": 3.2, "alto": 3.4, "fundo": 0.98, "luz": 0.6}, {"t": "bandeiras", "x": 32, "y": 3.2, "alto": 3.4, "fundo": 0.98, "luz": 0.6, "virado": true}, {"t": "bandeiras", "x": 60, "y": 6.0, "alto": 3.4, "fundo": 0.98, "luz": 0.6}, {"t": "bandeiras", "x": 94, "y": 10.0, "alto": 3.4, "fundo": 0.98, "luz": 0.6},

@@ -50,6 +50,7 @@ class RoomArt(private val read: (String) -> ImageBitmap) {
             }
             for (p in room.planks) if (p.material != "corda") out.add("salas/pele_${p.material}")
             if (room.planks.any { it.material == "madeira" }) out.add("salas/viga")
+            if (room.planks.any { it.material == "telha" && !it.crumbles }) out.add("salas/parede_moinho")
             for (b in room.blocks) when (b.material) {
                 "pedra" -> { out.add("salas/miolo_pedra"); out.add("salas/pele_pedra") }
                 "madeira" -> out.add("salas/viga")

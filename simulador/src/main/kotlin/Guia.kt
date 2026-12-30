@@ -64,12 +64,17 @@ class Guia(val luta: Pessoa) {
         }
         // Caiu de andar: sobe pela escada mais perto e retoma dali
         if (dy > 2.6f && rota.isNotEmpty() && resta == null && (passo == 0 || rota[passo - 1].y > p.y + 2f)) {
+            // Caiu longe de qualquer escada: refaz o caminho deste andar
+            if (preso > 3f && p.onGround && f.room.ladders.none { it.y1 > p.y + 2f && it.y0 < p.y + 1f }) { val aqui = rota.indices.filter { it < passo && abs(rota[it].y - p.y) < 1.2f }.minByOrNull { abs(rota[it].x - p.x) }; if (aqui != null) { passo = aqui; return } }
             val volta = f.room.ladders.filter { it.y1 > p.y + 2f && it.y0 < p.y + 1f }.minByOrNull { abs(it.x - p.x) }
             if (volta != null) {
                 if (abs(volta.x - p.x) < 0.35f) { i.moveUp = true; passo = rota.indices.minByOrNull { abs(rota[it].x - volta.x) + 2 * abs(rota[it].y - volta.y1) }!! } else { anda(i, volta.x - p.x); pula(e, volta.x - p.x) }
                 return
             }
         }
+        if (preso > 12f && p.onGround && rota.isNotEmpty() && resta == null && abs(dy) > 1.5f && (preso * 60).toInt() % 360 == 0) rota.indices.filter { it <= passo && abs(rota[it].y - p.y) < 1.2f }.minByOrNull { abs(rota[it].x - p.x) }?.let { passo = it }
+        // No ar, por cima de uma tábua estreita ou que anda: solta o direcional e cai nela
+        if (!p.onGround && p.vy < 2f && f.state.planks.any { (it.plan.to != null || it.plan.crumbles) && it.solid && p.x > it.x0 + 0.3f && p.x < it.x1 && (if (dx > 0f) it.x1 - p.x else p.x - it.x0) > 0.7f && it.y < p.y + 0.1f && it.y > p.y - 3.2f }) return
         val dir = if (abs(dx) < 0.12f) 0f else dx
         // Espera a balsa: só pula se há onde cair
         anda(i, dir)
@@ -123,7 +128,7 @@ fun passeio(a: Map<String, String>) {
         e.startPhase(fase1, MemoryKeeper(), from = a["sala"])
         val g = Guia(when (jeito) { 0 -> Pessoa(s); 1 -> Pessoa(s, 0.36f, 0.08f, 0.55f); else -> Pessoa(s, 0.42f, 0.10f, 0.80f) })
         var t = 0f; var antes = ""; var chegou = 0f; var q = 0; var ultimo = 0
-        while (t < 5400f && e.screenMode != ScreenMode.VICTORY) {
+        while (t < 7200f && e.screenMode != ScreenMode.VICTORY) {
             // As cenas: tempo de ler cada fala
             if (e.screenMode == ScreenMode.SCENE) { val c = e.scene!!; if (c.lineClock > 1.2f + (c.said?.text?.length ?: 30) * 0.055f) e.nextLine() }
             else if (e.screenMode == ScreenMode.DEFEAT) { q++; if (a.containsKey("diario")) println("   caiu em ${e.phase!!.room.id} x=%.1f".format(Locale.ROOT, e.player.x)); if (q > 40) break; e.respawnAtCheckpoint(); g.sala = "" }
@@ -132,7 +137,7 @@ fun passeio(a: Map<String, String>) {
             val f = e.phase!!
             if (a.containsKey("so") && f.room.id != a["sala"]) { fim++; total += t; break }
             if (f.room.id != antes) { if (a.containsKey("diario")) println("%6.0f s  %-10s vida=%d frascos=%d".format(Locale.ROOT, t, f.room.id, e.player.hp, e.player.healCharges)); antes = f.room.id; chegou = t }
-            if (f.room.id == antes && t - chegou > 240f && f.room.id != "arena" || g.preso > 25f) { println("PRESO em ${f.room.id} x=%.2f y=%.2f %s passo; luta=%s inimigos=%s bandeiras=%s".format(Locale.ROOT, e.player.x, e.player.y, e.player.action, f.fight?.id, e.enemies.filter { it.behavior != EnemyBehavior.DEAD }.map { "%s@%.1f,%.1f %s".format(Locale.ROOT, it.type.name.take(3), it.x, it.y, it.behavior) }, f.flags.filter { f.room.id in it })); break }
+            if (f.room.id == antes && t - chegou > 900f && f.room.id != "arena" || g.preso > 45f) { println("PRESO em ${f.room.id} x=%.2f y=%.2f %s passo; luta=%s inimigos=%s bandeiras=%s".format(Locale.ROOT, e.player.x, e.player.y, e.player.action, f.fight?.id, e.enemies.filter { it.behavior != EnemyBehavior.DEAD }.map { "%s@%.1f,%.1f %s".format(Locale.ROOT, it.type.name.take(3), it.x, it.y, it.behavior) }, f.flags.filter { f.room.id in it })); break }
         }
         val f = e.phase!!
         if (e.screenMode == ScreenMode.VICTORY) { fim++; total += t }

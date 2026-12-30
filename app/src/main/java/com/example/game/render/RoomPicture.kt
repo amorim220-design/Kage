@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -132,6 +133,8 @@ internal class RoomPicture {
         for (t in room.things) if (t.kind == "agua") water(art.of("salas/agua"), t, engine.worldTime)
         for (b in room.blocks) if (phase.state.stands(b.id) && b.x1 > camX - half && b.x0 < camX + half) block(art, b)
         for (e in room.earth) if (e.right > camX - half && e.left < camX + half) earth(art, e)
+        for (p in phase.state.planks) if (p.plan.material == "telha" && !p.plan.crumbles && p.x1 > camX - half && p.x0 < camX + half &&
+            room.things.none { it.kind.startsWith("p_") && it.depth > 0.95f && it.x > p.x0 && it.x < p.x1 }) house(art, p, phase.ground)
         for (l in room.ladders) if (abs(l.x - camX) < half + 1f) ladder(art.of("objetos/escada"), l)
         for (p in phase.state.planks) if (p.plan.material == "madeira" && p.plan.to == null && !p.plan.crumbles && p.solid && p.x1 > camX - half && p.x0 < camX + half) posts(art, p, phase.ground)
         for (p in phase.state.planks) if (p.x1 > camX - half && p.x0 < camX + half) plank(art, p, engine.worldTime)
@@ -142,6 +145,7 @@ internal class RoomPicture {
         val skin = art.of("salas/pele_${e.material}") ?: return
         val stone = if (e.material == "terra") "terra" else "pedra"
         val half = size.width * 0.5f / ppu + 0.5f
+        if (sx(e.right) < -2f || sx(e.left) > size.width + 2f) return
         val pts = e.points
         val foot = size.height + 4f
         // The mass under the skin
@@ -280,6 +284,46 @@ internal class RoomPicture {
         canvas.clipRect(x, y, x + w, y + h)
         draw()
         canvas.restore()
+    }
+
+    /** Under a roof there is a house: its boards, down to the ground, in the shade of the eaves. */
+    private fun DrawScope.house(art: RoomArt, p: com.example.game.engine.RoomState.LivePlank, ground: com.example.game.engine.Ground) {
+        val wall = art.of("salas/parede_moinho") ?: return
+        val left = p.x0 + 0.55f
+        val right = p.x1 - 0.55f
+        val low = minOf(ground.floor(left, p.y - 0.6f), ground.floor(right, p.y - 0.6f), ground.floor((left + right) / 2f, p.y - 0.6f)).let { if (it > -100f) it else p.y - 8f }
+        val y0 = sy(p.y - 0.9f)
+        val h = sy(low - 0.15f) - y0
+        if (h <= 0f || y0 > size.height) return
+        // The part of the picture between two windows, tile after tile. Board and gap keep their size whatever the house
+        val tile = 12.8f
+        val tw = tile * ppu
+        val th = tw * WALL_H / WALL_W
+        clipRect(sx(left), y0, sx(right), y0 + h) {
+            for (i in 0..ceil((right - left) / tile).toInt()) {
+                val x = sx(left + i * tile)
+                if (x > size.width || x + tw < 0f) continue
+                var y = y0
+                var row = 0
+                while (y < y0 + h) {
+                    withTransform({ if (i + row > 0) scale(if (i % 2 == 1) -1f else 1f, if (row % 2 == 1) -1f else 1f, Offset(x + tw * 0.5f, y + th * 0.5f)) }) {
+                        drawImage(wall, IntOffset(WALL_X, WALL_Y), IntSize(WALL_W, WALL_H), IntOffset(x.toInt(), y.toInt()), IntSize(tw.toInt() + 1, th.toInt() + 1), colorFilter = dim(1.25f))
+                    }
+                    y += th
+                    row++
+                }
+            }
+            drawRect(Brush.verticalGradient(listOf(DEEP.copy(alpha = 0.85f), HAZE.copy(alpha = 0.10f), HAZE.copy(alpha = 0.22f)), y0, y0 + h), Offset(sx(left), y0), Size(sx(right) - sx(left), h))
+        }
+        art.of("salas/viga")?.let { beam ->
+            for (at in floatArrayOf(left, (left + right) / 2f, right)) {
+                val w = 0.30f * ppu
+                val x = sx(at) - w * 0.5f
+                withTransform({ rotate(90f, Offset(x + w, y0)) }) {
+                    drawImage(beam, IntOffset(0, 0), IntSize((beam.height * h / w * 0.45f).toInt().coerceIn(20, beam.width), beam.height), IntOffset((x + w).toInt(), y0.toInt()), IntSize(h.toInt() + 1, w.toInt()), colorFilter = dim(0.6f))
+                }
+            }
+        }
     }
 
     /** What holds a floor of planks up, down to whatever is under it. */
@@ -488,6 +532,11 @@ internal class RoomPicture {
         private const val MESH = 32
         private const val WALL_DEPTH = 0.88f
         private const val NAMI_SIZE = 1.25f / 250f
+        // The boards under the windows, in the picture of the wall of the mill
+        private const val WALL_X = 0
+        private const val WALL_Y = 690
+        private const val WALL_W = 2048
+        private const val WALL_H = 620
         private val DEEP = Color(0xFF070A0E)
         private val HAZE = Color(0xFF26365A)
         private val HAZE_LOW = Color(0xFF131C30)
