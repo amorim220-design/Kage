@@ -19,7 +19,7 @@ heavy_2: ul01 ul00 ul02* ul04 ua05 ua07* ua08 ul07
 heavy_3: ua05 um01 um01 um05* um05 um06 ul01 ul07
 thunder_thrust: ua06 ua07* ua08* ua07* ua08 ua09
 thunder_finish: ua02 ua06 ua05 ua07* ul07 um01 um05* um05 um06 um06 ul01 ul07
-axe_slam: ux00 ux01 ux01 ux02 ux02 uy00 uy00 uy01 uy02 uy03 uy04 uy05 uy06 uy07 uy08 uy09 uy10* uy11 uy12 uy13 uy14 uy15 uy16 uy17 uy18 uy19 uy20 uy21 uy22 uy23 uy24 uy25 uy26 uy27 uy28 uy29 uy30* uy31 uy32 uy33 uy34 uy35 uy36 uy37 uy38 uy39 ux03 ux03 ux03 ux04 ux04 ux05* ux06 ux06 ux07 ux08 ux08 ux09 ux10
+axe_slam: ux00 ux00 uy00 uy00 uy00 uy00 uy00 uy01 uy02 uy03 uy04* uy05 uy06 uy07 uy08 uy09 uy10 uy11 uy12 uy13 uy14 uy15 uy16 uy00 uy01 uy02 uy03 uy04* uy05 uy06 uy07 uy08 uy09 uy10 uy11 uy12 uy13 uy14 uy15 uy16 uy17 uy18 uy18 ux03 ux03 ux04 ux05* ux06 ux06 ux07 ux08 ux08 ux09 ux10
 launcher: ul01 ul02* ul03 ul04 ul05
 air_attack_1: um01 ul06* ul05
 air_attack_2: ul05 ul02* ul04

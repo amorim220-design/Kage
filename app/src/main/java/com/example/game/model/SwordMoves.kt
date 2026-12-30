@@ -183,7 +183,7 @@ object SwordMoves {
         ),
         // ---- Special of the thunder Kage: whirls the axe around twice and brings it down on the ground --------
         SwordMove(
-            KageAction.AXE_SLAM, "MACHADO", floatArrayOf(0.44f, 0.94f, 1.48f), intArrayOf(9, 9, 44), next = 1.78f, end = 2.15f,
+            KageAction.AXE_SLAM, "MACHADO", floatArrayOf(0.34f, 0.90f, 1.50f), intArrayOf(9, 9, 44), next = 1.78f, end = 2.15f,
             reach = 3.4f, around = true, step = 1.0f, knock = 5.0f, launch = 10.0f, stagger = 1.2f, hitstop = 0.110f, kick = 0.36f, energy = 0f, strong = true, finisher = true,
             trail = TrailKind.AXE, trailSize = 1.35f, swing = "pesado",
             nextLight = KageAction.ATTACK_1, nextHeavy = KageAction.LAUNCHER
