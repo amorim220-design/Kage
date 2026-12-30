@@ -1,0 +1,918 @@
+12-30 04:39:08.669   548  2398 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-30 04:39:08.670   912   957 V WindowManagerShell: Transition requested: android.os.BinderProxy@386111d TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} topActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=1 lastActiveTime=49722 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@2ba4f92} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{a7e8d63 com.example.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:39:08.925  1142  1142 D CarrierSvcBindHelper: onPackageAdded: com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:39:08.954   548   580 I ActivityManager: Start proc 3550:com.aistudio.kagethunder.kxqmvz.teste/u0a192 for next-top-activity {com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:39:09.135  1142  1486 D ImsResolver: maybeAddedImsService, packageName: com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:39:09.156   548  2294 D CoreBackPreview: Window{d0e606b u0 Splash Screen com.aistudio.kagethunder.kxqmvz.teste}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2689dc3, mPriority=0, mIsAnimationCallback=false}
+12-30 04:39:09.287  3550  3550 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:39:09.287  3550  3550 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:39:10.183   548   567 V WindowManager: Sent Transition #7 createdAt=12-30 04:39:08.663 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} topActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=1 lastActiveTime=49722 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{2d04c29 Task{5fe54ec #8 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{d0dfd4f com.example.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:39:10.184   548   567 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{2d04c29 Task{5fe54ec #8 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x8f5850a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 endFixedRotation=1},{WCT{RemoteToken{ced2ac8 Task{a569744 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5728965 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-30 04:39:10.740   548   567 V WindowManager:     info={id=8 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{2d04c29 Task{5fe54ec #8 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=CHANGE f=NONE p=WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} leash=Surface(name=Task=8)/@0x8f5850a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} m=CHANGE f=NONE p=WCT{RemoteToken{2c67f02 Display{#0 state=ON size=2400x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x6c4925c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{2c67f02 Display{#0 state=ON size=2400x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x244cc20 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:3}]}
+12-30 04:39:11.045  3550  3550 D nativeloader: Configuring clns-6 for other apk /data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/lib/x86_64:/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:39:11.069  3550  3550 V GraphicsEnvironment: ANGLE GameManagerService for com.aistudio.kagethunder.kxqmvz.teste: false
+12-30 04:39:11.069  3550  3550 V GraphicsEnvironment: com.aistudio.kagethunder.kxqmvz.teste is not listed in per-application setting
+12-30 04:39:12.532  1142  1142 D CarrierSvcBindHelper: onPackageModified: com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:39:12.859  1142  1486 D ImsResolver: maybeAddedImsService, packageName: com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:39:13.013   548  2488 D CoreBackPreview: Window{509f41 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@98b1d66, mPriority=0, mIsAnimationCallback=false}
+12-30 04:39:13.740   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{f60e490 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-30 04:39:13.740   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{9456189 com.google.android.gm/10143} BLOCKED
+12-30 04:39:13.743   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{8af81af com.google.android.contacts/10155} BLOCKED
+12-30 04:39:13.745   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{f61a866 com.google.android.apps.youtube.music/10154} BLOCKED
+12-30 04:39:13.776   548   567 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:39:13.781   548   567 I ActivityTaskManager: Displayed com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity for user 0: +5s114ms
+12-30 04:39:13.815   548  2398 W InputManager-JNI: Input channel object 'd0e606b Splash Screen com.aistudio.kagethunder.kxqmvz.teste (client)' was disposed without first being removed with the input manager!
+12-30 04:39:13.824   548  1845 D CoreBackPreview: Window{d0e606b u0 Splash Screen com.aistudio.kagethunder.kxqmvz.teste EXITING}: Setting back callback null
+12-30 04:39:13.846   548  2343 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:845ec414: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-30 04:39:13.846   548  2343 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:845ec414: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 04:39:13.913  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, false)
+12-30 04:39:16.913   548   831 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{6ebf481 com.google.android.gm/10143} BLOCKED
+12-30 04:39:18.394  3550  4287 D ProfileInstaller: Installing profile for com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:39:19.538   548  2398 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{b523238 com.google.android.settings.intelligence/10118} BLOCKED
+12-30 04:39:19.567   548  2294 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{f7c920e com.google.android.settings.intelligence/10118} BLOCKED
+12-30 04:39:19.816  1795  1795 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.aistudio.kagethunder.kxqmvz.teste], userId:[0], reason:[package is added.].
+12-30 04:39:20.093  1795  1795 I AiAiEcho: AppFetcherImpl onPackageChanged com.aistudio.kagethunder.kxqmvz.teste.
+12-30 04:39:20.095  1795  2863 I AiAiEcho: AppIndexer Package:[com.aistudio.kagethunder.kxqmvz.teste] UserProfile:[0] Enabled:[true].
+12-30 04:39:20.096  1795  2863 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.aistudio.kagethunder.kxqmvz.teste], userId:[0], reason:[package is updated.].
+12-30 04:39:22.068  1531  3772 I FontLog : Package com.aistudio.kagethunder.kxqmvz.teste has no metadata [CONTEXT service_id=132 ]
+12-30 04:39:22.081  1588  3704 I BlockstoreStorage: Clearing Blockstore Data for package com.aistudio.kagethunder.kxqmvz.teste [CONTEXT service_id=258 ]
+12-30 04:39:24.398   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{c82386a com.google.android.googlequicksearchbox/10132} BLOCKED
+12-30 04:39:24.398   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{c9e815b com.android.camera2/10147} BLOCKED
+12-30 04:39:24.398   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{248fdf8 com.google.android.gm/10143} BLOCKED
+12-30 04:39:24.398   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{c45e2d1 com.google.android.devicelockcontroller/10170} BLOCKED
+12-30 04:39:24.398   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{3837136 com.google.android.rkpdapp/10183} BLOCKED
+12-30 04:39:24.398   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{139d837 com.google.android.settings.intelligence/10118} BLOCKED
+12-30 04:39:24.398   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{2f51ff4 com.google.android.projection.gearhead/10123} BLOCKED
+12-30 04:39:28.682  4989  4989 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:39:28.692  4989  4989 I AndroidRuntime: Using default boot image
+12-30 04:39:28.692  4989  4989 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:39:28.997  4989  4989 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:39:30.332  4989  4989 D AndroidRuntime: Shutting down VM
+12-30 04:39:31.378  5084  5084 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:39:31.386  5084  5084 I AndroidRuntime: Using default boot image
+12-30 04:39:31.386  5084  5084 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:39:31.566  5084  5084 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:39:32.666  5084  5084 D AndroidRuntime: Shutting down VM
+12-30 04:39:34.515   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{3247d85 com.google.android.youtube/10139} BLOCKED
+12-30 04:39:34.515   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{ea627da com.google.android.apps.messaging/10131} BLOCKED
+12-30 04:39:34.515   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{bb09b84 com.google.android.apps.maps/10152} BLOCKED
+12-30 04:39:34.515   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{97f940b com.google.android.contacts/10155} BLOCKED
+12-30 04:39:38.752  5231  5231 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:39:38.759  5231  5231 I AndroidRuntime: Using default boot image
+12-30 04:39:38.759  5231  5231 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:39:38.942  5231  5231 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:39:40.048  5231  5231 D AndroidRuntime: Shutting down VM
+12-30 04:39:43.600  5331  5331 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:39:43.607  5331  5331 I AndroidRuntime: Using default boot image
+12-30 04:39:43.607  5331  5331 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:39:43.783  5331  5331 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:39:44.796   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{da1c6ff com.google.android.googlequicksearchbox/10132} BLOCKED
+12-30 04:39:44.796   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{bd5d41b com.google.android.apps.messaging/10131} BLOCKED
+12-30 04:39:44.796   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{49f712c com.google.android.as/10124} BLOCKED
+12-30 04:39:44.796   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{f136f73 com.google.android.contacts/10155} BLOCKED
+12-30 04:39:44.886  5331  5331 D AndroidRuntime: Shutting down VM
+12-30 04:39:48.434   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{3956081 com.google.android.gm/10143} BLOCKED
+12-30 04:39:58.520   548  2343 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{810c7e7 com.google.android.settings.intelligence/10118} BLOCKED
+12-30 04:40:03.209   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{a4d54e7 com.google.android.as/10124} BLOCKED
+12-30 04:40:04.561   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{2971097 com.google.android.as/10124} BLOCKED
+12-30 04:40:06.999  5817  5817 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:40:07.060  5817  5817 I AndroidRuntime: Using default boot image
+12-30 04:40:07.060  5817  5817 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:40:07.806  5817  5817 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:40:10.216  5817  5817 D AndroidRuntime: Shutting down VM
+12-30 04:40:13.472  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, false)
+12-30 04:40:19.643   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{7fc9732 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-30 04:40:31.909   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{d455073 com.google.android.contacts/10155} BLOCKED
+12-30 04:40:41.582   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{69e00a8 com.google.android.contacts/10155} BLOCKED
+12-30 04:40:54.742   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{19b854 com.google.android.contacts/10155} BLOCKED
+12-30 04:40:59.562  6729  6729 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:40:59.571  6729  6729 I AndroidRuntime: Using default boot image
+12-30 04:40:59.571  6729  6729 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:40:59.842  6729  6729 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:41:04.690   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{891f4a4 com.google.android.contacts/10155} BLOCKED
+12-30 04:41:07.382  6729  6729 D AndroidRuntime: Shutting down VM
+12-30 04:41:11.021  7136  7136 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:41:11.026  7136  7136 I AndroidRuntime: Using default boot image
+12-30 04:41:11.027  7136  7136 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:41:11.137  7136  7136 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:41:12.195  7136  7136 D AndroidRuntime: Shutting down VM
+12-30 04:41:14.713  7177  7177 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:41:14.719  7177  7177 I AndroidRuntime: Using default boot image
+12-30 04:41:14.719  7177  7177 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:41:14.867  7177  7177 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:41:15.607   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{b2723f6 com.google.android.contacts/10155} BLOCKED
+12-30 04:41:15.996  7177  7177 D AndroidRuntime: Shutting down VM
+12-30 04:41:16.993  7301  7301 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:41:16.999  7301  7301 I AndroidRuntime: Using default boot image
+12-30 04:41:16.999  7301  7301 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:41:17.136  7301  7301 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:41:18.236  7301  7301 D AndroidRuntime: Shutting down VM
+12-30 04:41:20.448  7345  7345 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:41:20.453  7345  7345 I AndroidRuntime: Using default boot image
+12-30 04:41:20.453  7345  7345 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:41:20.583  7345  7345 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:41:21.642  7345  7345 D AndroidRuntime: Shutting down VM
+12-30 04:41:29.227   548   602 I AppsFilter: interaction: PackageSetting{b920353 com.aistudio.kagethunder.kxqmvz.teste/10192} -> PackageSetting{7674b25 com.google.android.contacts/10155} BLOCKED
+12-30 04:41:45.883  7515  7515 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:41:45.893  7515  7515 I AndroidRuntime: Using default boot image
+12-30 04:41:45.895  7515  7515 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:41:46.468  7515  7515 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:41:54.484  7515  7515 D AndroidRuntime: Shutting down VM
+12-30 04:41:57.184  7569  7569 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:41:57.191  7569  7569 I AndroidRuntime: Using default boot image
+12-30 04:41:57.191  7569  7569 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:41:57.348  7569  7569 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:41:58.401  7569  7569 D AndroidRuntime: Shutting down VM
+12-30 04:42:00.927  7621  7621 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:00.934  7621  7621 I AndroidRuntime: Using default boot image
+12-30 04:42:00.934  7621  7621 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:01.117  7621  7621 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:02.180  7621  7621 D AndroidRuntime: Shutting down VM
+12-30 04:42:04.632  7650  7650 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:04.638  7650  7650 I AndroidRuntime: Using default boot image
+12-30 04:42:04.638  7650  7650 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:04.747  7650  7650 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:05.813  7650  7650 D AndroidRuntime: Shutting down VM
+12-30 04:42:06.754  7670  7670 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:06.761  7670  7670 I AndroidRuntime: Using default boot image
+12-30 04:42:06.761  7670  7670 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:06.876  7670  7670 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:07.924  7670  7670 D AndroidRuntime: Shutting down VM
+12-30 04:42:10.096  7696  7696 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:10.101  7696  7696 I AndroidRuntime: Using default boot image
+12-30 04:42:10.101  7696  7696 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:10.212  7696  7696 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:11.263  7696  7696 D AndroidRuntime: Shutting down VM
+12-30 04:42:35.404  7785  7785 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:35.420  7785  7785 I AndroidRuntime: Using default boot image
+12-30 04:42:35.420  7785  7785 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:35.753  7785  7785 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:43.487  7785  7785 D AndroidRuntime: Shutting down VM
+12-30 04:42:46.569  7828  7828 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:46.574  7828  7828 I AndroidRuntime: Using default boot image
+12-30 04:42:46.574  7828  7828 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:46.696  7828  7828 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:47.754  7828  7828 D AndroidRuntime: Shutting down VM
+12-30 04:42:50.271  7855  7855 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:50.277  7855  7855 I AndroidRuntime: Using default boot image
+12-30 04:42:50.277  7855  7855 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:50.398  7855  7855 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:51.494  7855  7855 D AndroidRuntime: Shutting down VM
+12-30 04:42:53.928  7881  7881 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:53.934  7881  7881 I AndroidRuntime: Using default boot image
+12-30 04:42:53.934  7881  7881 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:54.064  7881  7881 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:55.136  7881  7881 D AndroidRuntime: Shutting down VM
+12-30 04:42:57.510  7907  7907 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:57.515  7907  7907 I AndroidRuntime: Using default boot image
+12-30 04:42:57.515  7907  7907 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:57.630  7907  7907 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:42:58.699  7907  7907 D AndroidRuntime: Shutting down VM
+12-30 04:42:59.648  7928  7928 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:42:59.653  7928  7928 I AndroidRuntime: Using default boot image
+12-30 04:42:59.653  7928  7928 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:42:59.777  7928  7928 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:00.822  7928  7928 D AndroidRuntime: Shutting down VM
+12-30 04:43:03.029  7954  7954 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:03.034  7954  7954 I AndroidRuntime: Using default boot image
+12-30 04:43:03.034  7954  7954 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:03.155  7954  7954 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:04.210  7954  7954 D AndroidRuntime: Shutting down VM
+12-30 04:43:28.265  8068  8068 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:28.272  8068  8068 I AndroidRuntime: Using default boot image
+12-30 04:43:28.272  8068  8068 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:28.562  8068  8068 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:36.187  8068  8068 D AndroidRuntime: Shutting down VM
+12-30 04:43:39.214  8104  8104 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:39.220  8104  8104 I AndroidRuntime: Using default boot image
+12-30 04:43:39.220  8104  8104 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:39.341  8104  8104 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:40.376  8104  8104 D AndroidRuntime: Shutting down VM
+12-30 04:43:42.857  8131  8131 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:42.863  8131  8131 I AndroidRuntime: Using default boot image
+12-30 04:43:42.863  8131  8131 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:42.974  8131  8131 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:44.021  8131  8131 D AndroidRuntime: Shutting down VM
+12-30 04:43:46.415  8169  8169 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:46.420  8169  8169 I AndroidRuntime: Using default boot image
+12-30 04:43:46.420  8169  8169 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:46.536  8169  8169 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:47.568  8169  8169 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@ef69; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 112, 674); boundsInWindow: Rect(97, 634 - 112, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Pátio do templo caído; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:43:47.592  8169  8169 D AndroidRuntime: Shutting down VM
+12-30 04:43:49.962  8196  8196 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:49.967  8196  8196 I AndroidRuntime: Using default boot image
+12-30 04:43:49.967  8196  8196 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:50.090  8196  8196 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:51.136  8196  8196 D AndroidRuntime: Shutting down VM
+12-30 04:43:53.548  8228  8228 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:53.552  8228  8228 I AndroidRuntime: Using default boot image
+12-30 04:43:53.553  8228  8228 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:53.670  8228  8228 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:54.754  8228  8228 D AndroidRuntime: Shutting down VM
+12-30 04:43:55.737  8248  8248 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:55.742  8248  8248 I AndroidRuntime: Using default boot image
+12-30 04:43:55.742  8248  8248 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:55.860  8248  8248 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:43:56.926  8248  8248 D AndroidRuntime: Shutting down VM
+12-30 04:43:59.152  8274  8274 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:43:59.157  8274  8274 I AndroidRuntime: Using default boot image
+12-30 04:43:59.157  8274  8274 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:43:59.273  8274  8274 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:00.316  8274  8274 D AndroidRuntime: Shutting down VM
+12-30 04:44:17.507  8342  8342 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:17.515  8342  8342 I AndroidRuntime: Using default boot image
+12-30 04:44:17.515  8342  8342 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:17.800  8342  8342 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:28.481  8342  8342 D AndroidRuntime: Shutting down VM
+12-30 04:44:31.397  8379  8379 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:31.402  8379  8379 I AndroidRuntime: Using default boot image
+12-30 04:44:31.402  8379  8379 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:31.525  8379  8379 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:32.565  8379  8379 D AndroidRuntime: Shutting down VM
+12-30 04:44:35.041  8404  8404 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:35.046  8404  8404 I AndroidRuntime: Using default boot image
+12-30 04:44:35.046  8404  8404 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:35.168  8404  8404 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:36.266  8404  8404 D AndroidRuntime: Shutting down VM
+12-30 04:44:38.691  8430  8430 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:38.696  8430  8430 I AndroidRuntime: Using default boot image
+12-30 04:44:38.696  8430  8430 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:38.821  8430  8430 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:39.874  8430  8430 D AndroidRuntime: Shutting down VM
+12-30 04:44:42.308  8458  8458 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:42.313  8458  8458 I AndroidRuntime: Using default boot image
+12-30 04:44:42.313  8458  8458 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:42.433  8458  8458 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:43.498  8458  8458 D AndroidRuntime: Shutting down VM
+12-30 04:44:45.880  8484  8484 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:45.885  8484  8484 I AndroidRuntime: Using default boot image
+12-30 04:44:45.885  8484  8484 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:46.005  8484  8484 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:47.082  8484  8484 D AndroidRuntime: Shutting down VM
+12-30 04:44:49.485  8510  8510 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:49.490  8510  8510 I AndroidRuntime: Using default boot image
+12-30 04:44:49.490  8510  8510 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:49.609  8510  8510 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:50.659  8510  8510 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@111f9; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 121, 674); boundsInWindow: Rect(97, 634 - 121, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: As duas forjas; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:44:50.692  8510  8510 D AndroidRuntime: Shutting down VM
+12-30 04:44:51.655  8530  8530 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:51.660  8530  8530 I AndroidRuntime: Using default boot image
+12-30 04:44:51.660  8530  8530 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:51.795  8530  8530 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:52.821  8530  8530 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@11205; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 121, 674); boundsInWindow: Rect(97, 634 - 121, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: As duas forjas; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:44:52.851  8530  8530 D AndroidRuntime: Shutting down VM
+12-30 04:44:55.042  8556  8556 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:44:55.048  8556  8556 I AndroidRuntime: Using default boot image
+12-30 04:44:55.048  8556  8556 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:44:55.175  8556  8556 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:44:56.221  8556  8556 D AndroidRuntime: Shutting down VM
+12-30 04:45:21.908  8655  8655 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:21.917  8655  8655 I AndroidRuntime: Using default boot image
+12-30 04:45:21.920  8655  8655 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:22.109  8655  8655 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:25.088  8655  8655 D AndroidRuntime: Shutting down VM
+12-30 04:45:28.054  8689  8689 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:28.059  8689  8689 I AndroidRuntime: Using default boot image
+12-30 04:45:28.059  8689  8689 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:28.182  8689  8689 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:29.241  8689  8689 D AndroidRuntime: Shutting down VM
+12-30 04:45:31.725  8717  8717 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:31.731  8717  8717 I AndroidRuntime: Using default boot image
+12-30 04:45:31.731  8717  8717 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:31.849  8717  8717 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:32.892  8717  8717 D AndroidRuntime: Shutting down VM
+12-30 04:45:35.268  8743  8743 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:35.273  8743  8743 I AndroidRuntime: Using default boot image
+12-30 04:45:35.273  8743  8743 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:35.398  8743  8743 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:36.468  8743  8743 D AndroidRuntime: Shutting down VM
+12-30 04:45:38.839  8769  8769 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:38.844  8769  8769 I AndroidRuntime: Using default boot image
+12-30 04:45:38.844  8769  8769 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:38.959  8769  8769 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:39.984  8769  8769 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@12da6; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(138, 596 - 158, 634); boundsInWindow: Rect(138, 596 - 158, 634); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: 5; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:45:40.012  8769  8769 D AndroidRuntime: Shutting down VM
+12-30 04:45:42.391  8795  8795 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:42.396  8795  8795 I AndroidRuntime: Using default boot image
+12-30 04:45:42.396  8795  8795 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:42.505  8795  8795 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:43.534  8795  8795 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@12f66; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(139, 596 - 159, 634); boundsInWindow: Rect(139, 596 - 159, 634); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: 7; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:45:43.558  8795  8795 D AndroidRuntime: Shutting down VM
+12-30 04:45:45.961  8822  8822 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:45.966  8822  8822 I AndroidRuntime: Using default boot image
+12-30 04:45:45.966  8822  8822 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:46.087  8822  8822 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:47.137  8822  8822 D AndroidRuntime: Shutting down VM
+12-30 04:45:48.115  8842  8842 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:48.120  8842  8842 I AndroidRuntime: Using default boot image
+12-30 04:45:48.120  8842  8842 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:48.237  8842  8842 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:49.283  8842  8842 D AndroidRuntime: Shutting down VM
+12-30 04:45:51.606  8868  8868 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:45:51.612  8868  8868 I AndroidRuntime: Using default boot image
+12-30 04:45:51.612  8868  8868 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:45:51.719  8868  8868 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:45:52.764  8868  8868 D AndroidRuntime: Shutting down VM
+12-30 04:46:14.320  8982  8982 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:14.328  8982  8982 I AndroidRuntime: Using default boot image
+12-30 04:46:14.328  8982  8982 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:14.554  8982  8982 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:17.330  8982  8982 D AndroidRuntime: Shutting down VM
+12-30 04:46:20.167  9015  9015 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:20.172  9015  9015 I AndroidRuntime: Using default boot image
+12-30 04:46:20.172  9015  9015 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:20.280  9015  9015 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:21.311  9015  9015 D AndroidRuntime: Shutting down VM
+12-30 04:46:23.799  9043  9043 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:23.804  9043  9043 I AndroidRuntime: Using default boot image
+12-30 04:46:23.804  9043  9043 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:23.926  9043  9043 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:24.980  9043  9043 D AndroidRuntime: Shutting down VM
+12-30 04:46:27.348  9069  9069 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:27.355  9069  9069 I AndroidRuntime: Using default boot image
+12-30 04:46:27.355  9069  9069 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:27.472  9069  9069 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:28.530  9069  9069 D AndroidRuntime: Shutting down VM
+12-30 04:46:30.932  9095  9095 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:30.936  9095  9095 I AndroidRuntime: Using default boot image
+12-30 04:46:30.936  9095  9095 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:31.054  9095  9095 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:32.106  9095  9095 D AndroidRuntime: Shutting down VM
+12-30 04:46:34.590  9121  9121 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:34.596  9121  9121 I AndroidRuntime: Using default boot image
+12-30 04:46:34.596  9121  9121 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:34.708  9121  9121 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:35.758  9121  9121 D AndroidRuntime: Shutting down VM
+12-30 04:46:38.151  9147  9147 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:38.157  9147  9147 I AndroidRuntime: Using default boot image
+12-30 04:46:38.157  9147  9147 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:38.278  9147  9147 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:39.321  9147  9147 D AndroidRuntime: Shutting down VM
+12-30 04:46:41.707  9174  9174 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:41.713  9174  9174 I AndroidRuntime: Using default boot image
+12-30 04:46:41.713  9174  9174 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:41.823  9174  9174 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:42.892  9174  9174 D AndroidRuntime: Shutting down VM
+12-30 04:46:43.849  9194  9194 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:43.855  9194  9194 I AndroidRuntime: Using default boot image
+12-30 04:46:43.855  9194  9194 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:43.978  9194  9194 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:45.065  9194  9194 D AndroidRuntime: Shutting down VM
+12-30 04:46:47.267  9220  9220 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:46:47.272  9220  9220 I AndroidRuntime: Using default boot image
+12-30 04:46:47.272  9220  9220 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:46:47.386  9220  9220 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:46:48.429  9220  9220 D AndroidRuntime: Shutting down VM
+12-30 04:47:05.987  9274  9274 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:05.998  9274  9274 I AndroidRuntime: Using default boot image
+12-30 04:47:05.998  9274  9274 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:06.301  9274  9274 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:11.420  9274  9274 D AndroidRuntime: Shutting down VM
+12-30 04:47:14.334  9301  9301 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:14.339  9301  9301 I AndroidRuntime: Using default boot image
+12-30 04:47:14.339  9301  9301 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:14.452  9301  9301 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:15.501  9301  9301 D AndroidRuntime: Shutting down VM
+12-30 04:47:18.001  9327  9327 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:18.006  9327  9327 I AndroidRuntime: Using default boot image
+12-30 04:47:18.006  9327  9327 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:18.118  9327  9327 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:19.195  9327  9327 D AndroidRuntime: Shutting down VM
+12-30 04:47:21.604  9353  9353 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:21.610  9353  9353 I AndroidRuntime: Using default boot image
+12-30 04:47:21.610  9353  9353 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:21.729  9353  9353 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:22.757  9353  9353 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@16ab0; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 114, 674); boundsInWindow: Rect(97, 634 - 114, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Pátio do templo caído; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:47:22.782  9353  9353 D AndroidRuntime: Shutting down VM
+12-30 04:47:25.214  9380  9380 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:25.219  9380  9380 I AndroidRuntime: Using default boot image
+12-30 04:47:25.219  9380  9380 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:25.338  9380  9380 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:26.388  9380  9380 D AndroidRuntime: Shutting down VM
+12-30 04:47:28.817  9406  9406 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:28.822  9406  9406 I AndroidRuntime: Using default boot image
+12-30 04:47:28.822  9406  9406 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:28.938  9406  9406 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:29.987  9406  9406 D AndroidRuntime: Shutting down VM
+12-30 04:47:32.452  9432  9432 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:32.458  9432  9432 I AndroidRuntime: Using default boot image
+12-30 04:47:32.458  9432  9432 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:32.575  9432  9432 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:33.618  9432  9432 D AndroidRuntime: Shutting down VM
+12-30 04:47:36.004  9458  9458 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:36.010  9458  9458 I AndroidRuntime: Using default boot image
+12-30 04:47:36.010  9458  9458 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:36.131  9458  9458 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:37.185  9458  9458 D AndroidRuntime: Shutting down VM
+12-30 04:47:39.541  9484  9484 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:39.546  9484  9484 I AndroidRuntime: Using default boot image
+12-30 04:47:39.546  9484  9484 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:39.660  9484  9484 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:40.698  9484  9484 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@172ce; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 156, 674); boundsInWindow: Rect(97, 634 - 156, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Subida do moinho; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:47:40.716  9484  9484 D AndroidRuntime: Shutting down VM
+12-30 04:47:41.654  9504  9504 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:41.659  9504  9504 I AndroidRuntime: Using default boot image
+12-30 04:47:41.659  9504  9504 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:41.784  9504  9504 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:42.806  9504  9504 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@172d7; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 156, 674); boundsInWindow: Rect(97, 634 - 156, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Subida do moinho; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:47:42.836  9504  9504 D AndroidRuntime: Shutting down VM
+12-30 04:47:45.012  9530  9530 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:47:45.017  9530  9530 I AndroidRuntime: Using default boot image
+12-30 04:47:45.017  9530  9530 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:47:45.131  9530  9530 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:47:46.170  9530  9530 D AndroidRuntime: Shutting down VM
+12-30 04:48:05.953  9613  9613 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:05.981  9613  9613 I AndroidRuntime: Using default boot image
+12-30 04:48:05.982  9613  9613 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:06.189  9613  9613 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:09.867  9613  9613 D AndroidRuntime: Shutting down VM
+12-30 04:48:12.829  9648  9648 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:12.834  9648  9648 I AndroidRuntime: Using default boot image
+12-30 04:48:12.834  9648  9648 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:12.968  9648  9648 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:14.007  9648  9648 D AndroidRuntime: Shutting down VM
+12-30 04:48:16.507  9675  9675 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:16.513  9675  9675 I AndroidRuntime: Using default boot image
+12-30 04:48:16.513  9675  9675 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:16.636  9675  9675 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:17.697  9675  9675 D AndroidRuntime: Shutting down VM
+12-30 04:48:20.046  9701  9701 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:20.051  9701  9701 I AndroidRuntime: Using default boot image
+12-30 04:48:20.051  9701  9701 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:20.173  9701  9701 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:21.220  9701  9701 D AndroidRuntime: Shutting down VM
+12-30 04:48:23.591  9727  9727 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:23.596  9727  9727 I AndroidRuntime: Using default boot image
+12-30 04:48:23.596  9727  9727 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:23.706  9727  9727 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:24.753  9727  9727 D AndroidRuntime: Shutting down VM
+12-30 04:48:27.121  9753  9753 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:27.126  9753  9753 I AndroidRuntime: Using default boot image
+12-30 04:48:27.126  9753  9753 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:27.238  9753  9753 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:28.313  9753  9753 D AndroidRuntime: Shutting down VM
+12-30 04:48:30.737  9780  9780 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:30.742  9780  9780 I AndroidRuntime: Using default boot image
+12-30 04:48:30.742  9780  9780 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:30.865  9780  9780 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:31.921  9780  9780 D AndroidRuntime: Shutting down VM
+12-30 04:48:34.354  9807  9807 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:34.361  9807  9807 I AndroidRuntime: Using default boot image
+12-30 04:48:34.361  9807  9807 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:34.485  9807  9807 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:35.544  9807  9807 D AndroidRuntime: Shutting down VM
+12-30 04:48:37.913  9834  9834 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:37.918  9834  9834 I AndroidRuntime: Using default boot image
+12-30 04:48:37.918  9834  9834 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:38.046  9834  9834 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:39.102  9834  9834 D AndroidRuntime: Shutting down VM
+12-30 04:48:41.444  9860  9860 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:41.449  9860  9860 I AndroidRuntime: Using default boot image
+12-30 04:48:41.449  9860  9860 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:41.565  9860  9860 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:42.593  9860  9860 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1965b; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 114, 674); boundsInWindow: Rect(97, 634 - 114, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Sob o moinho; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:48:42.609  9860  9860 D AndroidRuntime: Shutting down VM
+12-30 04:48:43.556  9881  9881 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:43.562  9881  9881 I AndroidRuntime: Using default boot image
+12-30 04:48:43.562  9881  9881 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:43.681  9881  9881 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:44.754  9881  9881 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1966a; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 114, 674); boundsInWindow: Rect(97, 634 - 114, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Sob o moinho; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:48:44.784  9881  9881 D AndroidRuntime: Shutting down VM
+12-30 04:48:46.968  9907  9907 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:48:46.973  9907  9907 I AndroidRuntime: Using default boot image
+12-30 04:48:46.973  9907  9907 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:48:47.088  9907  9907 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:48:48.125  9907  9907 D AndroidRuntime: Shutting down VM
+12-30 04:49:05.539  9977  9977 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:05.544  9977  9977 I AndroidRuntime: Using default boot image
+12-30 04:49:05.544  9977  9977 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:05.813  9977  9977 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:09.345  9977  9977 D AndroidRuntime: Shutting down VM
+12-30 04:49:12.141 10012 10012 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:12.146 10012 10012 I AndroidRuntime: Using default boot image
+12-30 04:49:12.146 10012 10012 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:12.259 10012 10012 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:13.288 10012 10012 D AndroidRuntime: Shutting down VM
+12-30 04:49:15.755 10039 10039 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:15.760 10039 10039 I AndroidRuntime: Using default boot image
+12-30 04:49:15.760 10039 10039 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:15.869 10039 10039 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:16.918 10039 10039 D AndroidRuntime: Shutting down VM
+12-30 04:49:19.291 10065 10065 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:19.295 10065 10065 I AndroidRuntime: Using default boot image
+12-30 04:49:19.295 10065 10065 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:19.396 10065 10065 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:20.456 10065 10065 D AndroidRuntime: Shutting down VM
+12-30 04:49:22.836 10091 10091 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:22.841 10091 10091 I AndroidRuntime: Using default boot image
+12-30 04:49:22.841 10091 10091 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:22.953 10091 10091 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:24.051 10091 10091 D AndroidRuntime: Shutting down VM
+12-30 04:49:26.435 10117 10117 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:26.439 10117 10117 I AndroidRuntime: Using default boot image
+12-30 04:49:26.439 10117 10117 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:26.547 10117 10117 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:27.657 10117 10117 D AndroidRuntime: Shutting down VM
+12-30 04:49:30.023 10143 10143 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:30.028 10143 10143 I AndroidRuntime: Using default boot image
+12-30 04:49:30.029 10143 10143 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:30.139 10143 10143 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:31.183 10143 10143 D AndroidRuntime: Shutting down VM
+12-30 04:49:33.501 10168 10168 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:33.505 10168 10168 I AndroidRuntime: Using default boot image
+12-30 04:49:33.505 10168 10168 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:33.609 10168 10168 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:34.652 10168 10168 D AndroidRuntime: Shutting down VM
+12-30 04:49:37.069 10194 10194 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:37.073 10194 10194 I AndroidRuntime: Using default boot image
+12-30 04:49:37.073 10194 10194 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:37.182 10194 10194 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:38.204 10194 10194 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1b849; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 154, 674); boundsInWindow: Rect(97, 634 - 154, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Subida do moinho; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:49:38.221 10194 10194 D AndroidRuntime: Shutting down VM
+12-30 04:49:40.629 10219 10219 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:40.633 10219 10219 I AndroidRuntime: Using default boot image
+12-30 04:49:40.633 10219 10219 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:40.738 10219 10219 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:41.763 10219 10219 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1b9d1; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 98, 674); boundsInWindow: Rect(97, 634 - 98, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Sob o moinho; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:49:41.782 10219 10219 D AndroidRuntime: Shutting down VM
+12-30 04:49:44.196 10244 10244 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:44.200 10244 10244 I AndroidRuntime: Using default boot image
+12-30 04:49:44.200 10244 10244 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:44.308 10244 10244 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:45.335 10244 10244 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1bb4d; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 110, 674); boundsInWindow: Rect(97, 634 - 110, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Ponte quebrada; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:49:45.350 10244 10244 D AndroidRuntime: Shutting down VM
+12-30 04:49:46.275 10264 10264 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:46.280 10264 10264 I AndroidRuntime: Using default boot image
+12-30 04:49:46.280 10264 10264 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:46.383 10264 10264 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:47.418 10264 10264 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1bb53; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 110, 674); boundsInWindow: Rect(97, 634 - 110, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Ponte quebrada; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:49:47.423 10264 10264 D AndroidRuntime: Shutting down VM
+12-30 04:49:49.615 10290 10290 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:49:49.619 10290 10290 I AndroidRuntime: Using default boot image
+12-30 04:49:49.619 10290 10290 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:49:49.752 10290 10290 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:49:50.805 10290 10290 D AndroidRuntime: Shutting down VM
+12-30 04:50:12.824 10395 10395 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:12.829 10395 10395 I AndroidRuntime: Using default boot image
+12-30 04:50:12.829 10395 10395 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:13.098 10395 10395 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:18.082 10395 10395 D AndroidRuntime: Shutting down VM
+12-30 04:50:20.905 10431 10431 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:20.910 10431 10431 I AndroidRuntime: Using default boot image
+12-30 04:50:20.910 10431 10431 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:21.032 10431 10431 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:22.064 10431 10431 D AndroidRuntime: Shutting down VM
+12-30 04:50:24.517 10462 10462 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:24.522 10462 10462 I AndroidRuntime: Using default boot image
+12-30 04:50:24.522 10462 10462 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:24.627 10462 10462 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:25.673 10462 10462 D AndroidRuntime: Shutting down VM
+12-30 04:50:28.047 10488 10488 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:28.051 10488 10488 I AndroidRuntime: Using default boot image
+12-30 04:50:28.051 10488 10488 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:28.170 10488 10488 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:29.205 10488 10488 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1d3d1; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 634 - 110, 674); boundsInWindow: Rect(97, 634 - 110, 674); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: Pátio do templo caído; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:50:29.225 10488 10488 D AndroidRuntime: Shutting down VM
+12-30 04:50:31.589 10514 10514 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:31.593 10514 10514 I AndroidRuntime: Using default boot image
+12-30 04:50:31.593 10514 10514 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:31.706 10514 10514 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:32.746 10514 10514 D AndroidRuntime: Shutting down VM
+12-30 04:50:35.137 10540 10540 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:35.141 10540 10540 I AndroidRuntime: Using default boot image
+12-30 04:50:35.141 10540 10540 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:35.255 10540 10540 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:36.298 10540 10540 D AndroidRuntime: Shutting down VM
+12-30 04:50:38.672 10566 10566 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:38.676 10566 10566 I AndroidRuntime: Using default boot image
+12-30 04:50:38.676 10566 10566 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:38.780 10566 10566 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:39.834 10566 10566 D AndroidRuntime: Shutting down VM
+12-30 04:50:42.182 10592 10592 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:42.186 10592 10592 I AndroidRuntime: Using default boot image
+12-30 04:50:42.186 10592 10592 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:42.305 10592 10592 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:43.353 10592 10592 D AndroidRuntime: Shutting down VM
+12-30 04:50:45.678 10618 10618 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:45.683 10618 10618 I AndroidRuntime: Using default boot image
+12-30 04:50:45.683 10618 10618 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:45.797 10618 10618 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:46.830 10618 10618 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1dbc7; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(97, 596 - 115, 634); boundsInWindow: Rect(97, 596 - 115, 634); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: 12; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:50:46.854 10618 10618 D AndroidRuntime: Shutting down VM
+12-30 04:50:49.225 10644 10644 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:49.229 10644 10644 I AndroidRuntime: Using default boot image
+12-30 04:50:49.229 10644 10644 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:49.336 10644 10644 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:50.411 10644 10644 D AndroidRuntime: Shutting down VM
+12-30 04:50:52.752 10670 10670 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:52.756 10670 10670 I AndroidRuntime: Using default boot image
+12-30 04:50:52.756 10670 10670 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:52.863 10670 10670 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:53.915 10670 10670 D AndroidRuntime: Shutting down VM
+12-30 04:50:56.377 10696 10696 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:56.381 10696 10696 I AndroidRuntime: Using default boot image
+12-30 04:50:56.381 10696 10696 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:56.497 10696 10696 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:50:57.550 10696 10696 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@1dfb2; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(109, 596 - 147, 634); boundsInWindow: Rect(109, 596 - 147, 634); packageName: com.aistudio.kagethunder.kxqmvz.teste; className: android.widget.TextView; text: 17; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+12-30 04:50:57.573 10696 10696 D AndroidRuntime: Shutting down VM
+12-30 04:50:59.739 10722 10722 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:50:59.744 10722 10722 I AndroidRuntime: Using default boot image
+12-30 04:50:59.744 10722 10722 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:50:59.858 10722 10722 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:51:00.913 10722 10722 D AndroidRuntime: Shutting down VM
+12-30 04:51:24.102 10785 10785 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:51:24.110 10785 10785 I AndroidRuntime: Using default boot image
+12-30 04:51:24.110 10785 10785 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:51:24.314 10785 10785 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:51:28.438 10785 10785 D AndroidRuntime: Shutting down VM
+12-30 04:51:31.054 10820 10820 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:51:31.058 10820 10820 I AndroidRuntime: Using default boot image
+12-30 04:51:31.058 10820 10820 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:51:31.171 10820 10820 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:51:32.216 10820 10820 D AndroidRuntime: Shutting down VM
+12-30 04:51:35.796 10848 10848 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:51:35.801 10848 10848 I AndroidRuntime: Using default boot image
+12-30 04:51:35.804 10848 10848 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:51:36.003 10848 10848 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:51:37.820 10848 10848 D AndroidRuntime: Shutting down VM
+12-30 04:51:40.330 10872 10872 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:51:40.340 10872 10872 I AndroidRuntime: Using default boot image
+12-30 04:51:40.343 10872 10872 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:51:40.629 10872 10872 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:51:48.630 10872 10872 D AndroidRuntime: Shutting down VM
+12-30 04:51:49.858 10898 10898 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:51:49.865 10898 10898 I AndroidRuntime: Using default boot image
+12-30 04:51:49.865 10898 10898 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:51:50.090 10898 10898 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:51:59.498 10898 10898 D AndroidRuntime: Shutting down VM
+12-30 04:52:03.508 10928 10928 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:52:03.516 10928 10928 I AndroidRuntime: Using default boot image
+12-30 04:52:03.517 10928 10928 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:52:03.740 10928 10928 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:52:11.441 10928 10928 D AndroidRuntime: Shutting down VM
+12-30 04:52:42.199 10991 10991 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:52:42.205 10991 10991 I AndroidRuntime: Using default boot image
+12-30 04:52:42.205 10991 10991 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:52:42.356 10991 10991 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:52:44.087 10991 10991 D AndroidRuntime: Shutting down VM
+12-30 04:52:46.515 11015 11015 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:52:46.528 11015 11015 I AndroidRuntime: Using default boot image
+12-30 04:52:46.528 11015 11015 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:52:46.716 11015 11015 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:52:55.547 11015 11015 D AndroidRuntime: Shutting down VM
+12-30 04:52:58.518 11048 11048 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:52:58.522 11048 11048 I AndroidRuntime: Using default boot image
+12-30 04:52:58.522 11048 11048 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:52:58.635 11048 11048 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:52:59.691 11048 11048 D AndroidRuntime: Shutting down VM
+12-30 04:53:03.353 11077 11077 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:53:03.357 11077 11077 I AndroidRuntime: Using default boot image
+12-30 04:53:03.357 11077 11077 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:53:03.468 11077 11077 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:53:04.539 11077 11077 D AndroidRuntime: Shutting down VM
+12-30 04:53:08.235 11112 11112 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:53:08.240 11112 11112 I AndroidRuntime: Using default boot image
+12-30 04:53:08.240 11112 11112 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:53:08.347 11112 11112 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:53:09.401 11112 11112 D AndroidRuntime: Shutting down VM
+12-30 04:53:11.343 11139 11139 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:53:11.347 11139 11139 I AndroidRuntime: Using default boot image
+12-30 04:53:11.347 11139 11139 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:53:11.458 11139 11139 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:53:12.485 11139 11139 D AndroidRuntime: Shutting down VM
+12-30 04:53:14.934 11169 11169 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:53:14.938 11169 11169 I AndroidRuntime: Using default boot image
+12-30 04:53:14.938 11169 11169 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:53:15.050 11169 11169 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:53:16.088 11169 11169 D AndroidRuntime: Shutting down VM
+12-30 04:53:17.010 11189 11189 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:53:17.014 11189 11189 I AndroidRuntime: Using default boot image
+12-30 04:53:17.014 11189 11189 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:53:17.119 11189 11189 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:53:18.163 11189 11189 D AndroidRuntime: Shutting down VM
+12-30 04:53:20.805 11219 11219 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:53:20.810 11219 11219 I AndroidRuntime: Using default boot image
+12-30 04:53:20.810 11219 11219 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:53:20.912 11219 11219 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:53:21.964 11219 11219 D AndroidRuntime: Shutting down VM
+12-30 04:55:31.746 12132 12132 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:55:31.752 12132 12132 I AndroidRuntime: Using default boot image
+12-30 04:55:31.752 12132 12132 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:55:31.986 12132 12132 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:55:35.150 12132 12132 D AndroidRuntime: Shutting down VM
+12-30 04:55:48.154 12183 12183 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:55:48.164 12183 12183 I AndroidRuntime: Using default boot image
+12-30 04:55:48.164 12183 12183 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:55:48.398 12183 12183 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:55:51.807 12183 12183 D AndroidRuntime: Shutting down VM
+12-30 04:55:53.995 12208 12208 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:55:54.005 12208 12208 I AndroidRuntime: Using default boot image
+12-30 04:55:54.005 12208 12208 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:55:54.211 12208 12208 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:56:03.800 12208 12208 D AndroidRuntime: Shutting down VM
+12-30 04:56:16.126 12253 12253 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:56:16.131 12253 12253 I AndroidRuntime: Using default boot image
+12-30 04:56:16.131 12253 12253 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:56:16.348 12253 12253 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:56:23.727 12253 12253 D AndroidRuntime: Shutting down VM
+12-30 04:56:26.286 12278 12278 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:56:26.294 12278 12278 I AndroidRuntime: Using default boot image
+12-30 04:56:26.297 12278 12278 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:56:26.498 12278 12278 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:56:33.694 12278 12278 D AndroidRuntime: Shutting down VM
+12-30 04:56:45.809   548  1899 I ActivityManager: Force stopping com.aistudio.kagethunder.kxqmvz.teste appid=10192 user=0: from pid 12320
+12-30 04:56:45.814   548  1899 I ActivityManager: Killing 3550:com.aistudio.kagethunder.kxqmvz.teste/u0a192 (adj 0): stop com.aistudio.kagethunder.kxqmvz.teste due to from pid 12320
+12-30 04:56:45.817   548  1899 W ActivityTaskManager: Force removing ActivityRecord{4b32cc0 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity t8 f}}: app died, no saved state
+12-30 04:56:45.822   912   957 V WindowManagerShell: Transition requested: android.os.BinderProxy@81a8d85 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=0 lastActiveTime=50242 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@44af7da} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:56:45.822   548  1899 W InputManager-JNI: Input channel object 'Letterbox_fullWindow_ActivityRecord{4b32cc0 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity t8} (client)' was disposed without first being removed with the input manager!
+12-30 04:56:45.874  1142  1142 D CarrierSvcBindHelper: onHandleForceStop: [com.aistudio.kagethunder.kxqmvz.teste]
+12-30 04:56:45.956   548  2469 V ActivityManager: Got obituary of 3550:com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:56:45.964   548  2408 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:965af0a6: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-30 04:56:45.964   548  2408 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:965af0a6: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 04:56:45.986   548  2388 W WindowManager: Failed to deliver inset control state change to w=Window{509f41 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:56:45.997   548  1899 I WindowManager: WIN DEATH: Window{509f41 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:56:45.998   548  1899 W InputManager-JNI: Input channel object '509f41 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-30 04:56:46.566   548  1899 W WindowManager: Failed to deliver inset control state change to w=Window{509f41 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity EXITING}
+12-30 04:56:46.599   548   571 W WindowManager: Failed to deliver inset control state change to w=Window{509f41 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity EXITING}
+12-30 04:56:46.994   548  1899 I ActivityTaskManager: Add Task{5fe54ec #8 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste} to hidden list because adding Task{6a45570 #9 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}
+12-30 04:56:46.997   548  1899 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-30 04:56:47.041   548   580 I ActivityManager: Start proc 12335:com.aistudio.kagethunder.kxqmvz.teste/u0a192 for next-top-activity {com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:56:47.043   548  2489 D CoreBackPreview: Window{e51589c u0 Splash Screen com.aistudio.kagethunder.kxqmvz.teste}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7c65e2b, mPriority=0, mIsAnimationCallback=false}
+12-30 04:56:47.566   548   570 W WindowManager: Failed to deliver inset control state change to w=Window{509f41 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity EXITING}
+12-30 04:56:47.573   548   567 V WindowManager: Sent Transition #9 createdAt=12-30 04:56:45.817 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=0 lastActiveTime=50242 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{2d04c29 Task{5fe54ec #8 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:56:47.573   548   567 V WindowManager:     info={id=9 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{c9e2af7 Task{6a45570 #9 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=OPEN f=MOVE_TO_TOP leash=Surface(name=Task=9)/@0x936422a sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) d=0},{WCT{RemoteToken{2d04c29 Task{5fe54ec #8 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0x8f5850a sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) d=0}]}
+12-30 04:56:47.595   548   570 W WindowManager: Failed to deliver inset control state change to w=Window{509f41 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity EXITING}
+12-30 04:56:47.635 12335 12335 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:56:47.635 12335 12335 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:56:47.845   548  2489 W WindowManager: Exception thrown during dispatchAppVisibility Window{509f41 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity EXITING}
+12-30 04:56:49.076 12335 12335 D nativeloader: Configuring clns-6 for other apk /data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/lib/x86_64:/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:56:49.085 12335 12335 V GraphicsEnvironment: ANGLE GameManagerService for com.aistudio.kagethunder.kxqmvz.teste: false
+12-30 04:56:49.085 12335 12335 V GraphicsEnvironment: com.aistudio.kagethunder.kxqmvz.teste is not listed in per-application setting
+12-30 04:56:49.463   548  2470 D CoreBackPreview: Window{a2ea3cf u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@60bc9e1, mPriority=0, mIsAnimationCallback=false}
+12-30 04:56:49.882   548   567 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:56:49.883   548   567 I ActivityTaskManager: Displayed com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity for user 0: +2s924ms
+12-30 04:56:49.917   548  1899 W InputManager-JNI: Input channel object 'e51589c Splash Screen com.aistudio.kagethunder.kxqmvz.teste (client)' was disposed without first being removed with the input manager!
+12-30 04:56:49.921   548  2470 D CoreBackPreview: Window{e51589c u0 Splash Screen com.aistudio.kagethunder.kxqmvz.teste EXITING}: Setting back callback null
+12-30 04:56:50.185   548  2470 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:9aee9aac: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-30 04:56:50.185   548  2470 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:9aee9aac: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 04:56:50.196  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, false)
+12-30 04:56:54.758 12335 12587 D ProfileInstaller: Installing profile for com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:56:59.985 12639 12639 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:56:59.990 12639 12639 I AndroidRuntime: Using default boot image
+12-30 04:56:59.990 12639 12639 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:00.113 12639 12639 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:01.213 12639 12639 D AndroidRuntime: Shutting down VM
+12-30 04:57:03.714 12665 12665 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:03.718 12665 12665 I AndroidRuntime: Using default boot image
+12-30 04:57:03.718 12665 12665 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:03.822 12665 12665 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:04.904 12665 12665 D AndroidRuntime: Shutting down VM
+12-30 04:57:05.847 12685 12685 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:05.851 12685 12685 I AndroidRuntime: Using default boot image
+12-30 04:57:05.851 12685 12685 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:05.952 12685 12685 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:07.013 12685 12685 D AndroidRuntime: Shutting down VM
+12-30 04:57:09.174 12711 12711 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:09.178 12711 12711 I AndroidRuntime: Using default boot image
+12-30 04:57:09.178 12711 12711 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:09.286 12711 12711 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:10.364 12711 12711 D AndroidRuntime: Shutting down VM
+12-30 04:57:12.447  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, false)
+12-30 04:57:21.705   548  2408 I ActivityManager: Force stopping com.aistudio.kagethunder.kxqmvz.teste appid=10192 user=0: from pid 12762
+12-30 04:57:21.707   548  2408 I ActivityManager: Killing 12335:com.aistudio.kagethunder.kxqmvz.teste/u0a192 (adj 0): stop com.aistudio.kagethunder.kxqmvz.teste due to from pid 12762
+12-30 04:57:21.708   548  2408 W ActivityTaskManager: Force removing ActivityRecord{3ab2bb3 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity t9 f}}: app died, no saved state
+12-30 04:57:21.709   548  2408 W InputManager-JNI: Input channel object 'Letterbox_fullWindow_ActivityRecord{3ab2bb3 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity t9} (client)' was disposed without first being removed with the input manager!
+12-30 04:57:21.711   912   957 V WindowManagerShell: Transition requested: android.os.BinderProxy@8802a08 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=0 lastActiveTime=1108549 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@59085a1} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:57:21.840  1142  1142 D CarrierSvcBindHelper: onHandleForceStop: [com.aistudio.kagethunder.kxqmvz.teste]
+12-30 04:57:22.017   548  1899 V ActivityManager: Got obituary of 12335:com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:57:22.023   548  2486 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:6729df6b: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-30 04:57:22.023   548  2486 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:6729df6b: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 04:57:22.036   548   567 V WindowManager: Sent Transition #10 createdAt=12-30 04:57:21.708 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=0 lastActiveTime=1108549 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{c9e2af7 Task{6a45570 #9 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:57:22.037   548   567 V WindowManager:     info={id=10 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{c9e2af7 Task{6a45570 #9 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=CLOSE f=NONE leash=Surface(name=Task=9)/@0x936422a sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) d=0},{WCT{RemoteToken{ced2ac8 Task{a569744 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5728965 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 2400, 1080) d=0 endFixedRotation=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=Surface(name=WallpaperWindowToken{9526298 token=android.os.Binder@a52147b})/@0x65a04b7 - rotation-leash)/@0x98be389 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1080, 2400) d=0 r=1->0:-1}]}
+12-30 04:57:22.074   548  2488 I WindowManager: WIN DEATH: Window{a2ea3cf u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:57:22.075   548  2488 W InputManager-JNI: Input channel object 'a2ea3cf com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-30 04:57:22.092   548   562 W WindowManager: Exception thrown during dispatchAppVisibility Window{a2ea3cf u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity EXITING}
+12-30 04:57:22.244  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, true)
+12-30 04:57:22.289   548  2294 W WindowManager: Failed to deliver inset control state change to w=Window{a2ea3cf u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity EXITING}
+12-30 04:57:22.994   548  2488 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-30 04:57:23.018   548   580 I ActivityManager: Start proc 12778:com.aistudio.kagethunder.kxqmvz.teste/u0a192 for next-top-activity {com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:57:23.023   912   957 V WindowManagerShell: Transition requested: android.os.BinderProxy@76b61ad TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=10 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} topActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=1 lastActiveTime=1144043 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@9497ce2} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{1233873 com.example.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:57:23.212   548  2294 D CoreBackPreview: Window{73242dd u0 Splash Screen com.aistudio.kagethunder.kxqmvz.teste}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dc0111, mPriority=0, mIsAnimationCallback=false}
+12-30 04:57:23.292 12778 12778 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:57:23.292 12778 12778 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:57:23.407   548   567 V WindowManager: Sent Transition #12 createdAt=12-30 04:57:22.955 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=10 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} topActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=1 lastActiveTime=1144043 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{dee9d4d Task{10e3bab #10 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{914a002 com.example.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:57:23.407   548   567 V WindowManager:     info={id=12 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{dee9d4d Task{10e3bab #10 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=OPEN f=NONE leash=Surface(name=Task=10)/@0x57ec077 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 endFixedRotation=1},{WCT{RemoteToken{ced2ac8 Task{a569744 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5728965 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-30 04:57:23.640   548   567 V WindowManager:     info={id=13 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{dee9d4d Task{10e3bab #10 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=CHANGE f=NONE p=WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} leash=Surface(name=Task=10)/@0x57ec077 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} m=CHANGE f=NONE p=WCT{RemoteToken{2c67f02 Display{#0 state=ON size=2400x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x6c4925c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{2c67f02 Display{#0 state=ON size=2400x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x244cc20 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:3}]}
+12-30 04:57:24.469 12778 12778 D nativeloader: Configuring clns-6 for other apk /data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/lib/x86_64:/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:57:24.542 12778 12778 V GraphicsEnvironment: ANGLE GameManagerService for com.aistudio.kagethunder.kxqmvz.teste: false
+12-30 04:57:24.542 12778 12778 V GraphicsEnvironment: com.aistudio.kagethunder.kxqmvz.teste is not listed in per-application setting
+12-30 04:57:25.042   548  2470 D CoreBackPreview: Window{d3a51b0 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fead8dc, mPriority=0, mIsAnimationCallback=false}
+12-30 04:57:25.568   548   567 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:57:25.572   548   567 I ActivityTaskManager: Displayed com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity for user 0: +2s617ms
+12-30 04:57:25.593   548  2488 D CoreBackPreview: Window{73242dd u0 Splash Screen com.aistudio.kagethunder.kxqmvz.teste}: Setting back callback null
+12-30 04:57:25.594   548  2488 W InputManager-JNI: Input channel object '73242dd Splash Screen com.aistudio.kagethunder.kxqmvz.teste (client)' was disposed without first being removed with the input manager!
+12-30 04:57:25.819   548  2488 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:d1c63821: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-30 04:57:25.819   548  2488 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:d1c63821: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 04:57:25.833  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, false)
+12-30 04:57:30.442 12778 13007 D ProfileInstaller: Installing profile for com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:57:35.658 13008 13008 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:35.663 13008 13008 I AndroidRuntime: Using default boot image
+12-30 04:57:35.663 13008 13008 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:35.769 13008 13008 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:36.877 13008 13008 D AndroidRuntime: Shutting down VM
+12-30 04:57:40.553 13037 13037 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:40.557 13037 13037 I AndroidRuntime: Using default boot image
+12-30 04:57:40.557 13037 13037 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:40.665 13037 13037 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:41.772 13037 13037 D AndroidRuntime: Shutting down VM
+12-30 04:57:44.054 13069 13069 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:44.058 13069 13069 I AndroidRuntime: Using default boot image
+12-30 04:57:44.058 13069 13069 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:44.160 13069 13069 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:45.213 13069 13069 D AndroidRuntime: Shutting down VM
+12-30 04:57:46.136 13089 13089 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:46.140 13089 13089 I AndroidRuntime: Using default boot image
+12-30 04:57:46.140 13089 13089 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:46.249 13089 13089 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:47.334 13089 13089 D AndroidRuntime: Shutting down VM
+12-30 04:57:49.802 13115 13115 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:49.806 13115 13115 I AndroidRuntime: Using default boot image
+12-30 04:57:49.806 13115 13115 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:49.912 13115 13115 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:50.983 13115 13115 D AndroidRuntime: Shutting down VM
+12-30 04:57:51.907 13135 13135 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:51.911 13135 13135 I AndroidRuntime: Using default boot image
+12-30 04:57:51.911 13135 13135 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:52.027 13135 13135 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:53.098 13135 13135 D AndroidRuntime: Shutting down VM
+12-30 04:57:55.732 13165 13165 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:57:55.735 13165 13165 I AndroidRuntime: Using default boot image
+12-30 04:57:55.736 13165 13165 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:57:55.849 13165 13165 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:57:56.916 13165 13165 D AndroidRuntime: Shutting down VM
+12-30 04:57:58.827  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, false)
+12-30 04:58:12.021   548  2492 I ActivityManager: Force stopping com.aistudio.kagethunder.kxqmvz.teste appid=10192 user=0: from pid 13215
+12-30 04:58:12.022   548  2492 I ActivityManager: Killing 12778:com.aistudio.kagethunder.kxqmvz.teste/u0a192 (adj 0): stop com.aistudio.kagethunder.kxqmvz.teste due to from pid 13215
+12-30 04:58:12.022   548  2492 W ActivityTaskManager: Force removing ActivityRecord{6e29fa u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity t10 f}}: app died, no saved state
+12-30 04:58:12.023   912   957 V WindowManagerShell: Transition requested: android.os.BinderProxy@8b495ef TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=10 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=0 lastActiveTime=1144233 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@6cd8fc} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:58:12.023   548  2492 W InputManager-JNI: Input channel object 'Letterbox_fullWindow_ActivityRecord{6e29fa u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity t10} (client)' was disposed without first being removed with the input manager!
+12-30 04:58:12.075  1142  1142 D CarrierSvcBindHelper: onHandleForceStop: [com.aistudio.kagethunder.kxqmvz.teste]
+12-30 04:58:12.114   548  2294 V ActivityManager: Got obituary of 12778:com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:58:12.114   548  2294 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:faad8e4b: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-30 04:58:12.114   548  2294 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:faad8e4b: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 04:58:12.115   548  2294 I WindowManager: WIN DEATH: Window{d3a51b0 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:58:12.115   548  2294 W InputManager-JNI: Input channel object 'd3a51b0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity (client)' was disposed without first being removed with the input manager!
+12-30 04:58:12.241  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, true)
+12-30 04:58:12.456   548   567 V WindowManager: Sent Transition #14 createdAt=12-30 04:58:12.022 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=10 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=0 lastActiveTime=1144233 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{dee9d4d Task{10e3bab #10 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:58:12.456   548   567 V WindowManager:     info={id=14 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{dee9d4d Task{10e3bab #10 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=CLOSE f=NONE p=WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} leash=Surface(name=Task=10)/@0x57ec077 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{WCT{RemoteToken{ced2ac8 Task{a569744 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER p=WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} leash=Surface(name=Task=1)/@0x5728965 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1920, 1080) d=0 endFixedRotation=0},{WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} m=CHANGE f=SHOW_WALLPAPER p=WCT{RemoteToken{2c67f02 Display{#0 state=ON size=1920x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x6c4925c sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1920, 1080) d=0},{null m=TO_FRONT f=IS_WALLPAPER p=WCT{RemoteToken{2c67f02 Display{#0 state=ON size=1920x1080 ROTATION_90}}} leash=Surface(name=Surface(name=WallpaperWindowToken{9526298 token=android.os.Binder@a52147b})/@0x65a04b7 - rotation-leash)/@0xa56eb3b sb=Rect(0, 0 - 1920, 1080) eb=Rect(0, 0 - 1080, 2400) d=0 r=1->0:-1},{WCT{RemoteToken{2c67f02 Display{#0 state=ON size=1920x1080 ROTATION_90}}} m=CHANGE f=SHOW_WALLPAPER|IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x244cc20 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1920, 1080) d=0}]}
+12-30 04:58:12.674  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, true)
+12-30 04:58:12.687   548   562 W WindowManager: Exception thrown during dispatchAppVisibility Window{d3a51b0 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity EXITING}
+12-30 04:58:13.800  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, true)
+12-30 04:58:14.075  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, true)
+12-30 04:58:14.682  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, true)
+12-30 04:58:14.858  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, true)
+12-30 04:58:15.666  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, true)
+12-30 04:58:16.339  1191  1235 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:58:16.765   548   561 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-30 04:58:16.777   912   957 V WindowManagerShell: Transition requested: android.os.BinderProxy@3cc9418 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} topActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=1 lastActiveTime=1197817 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@5ca8e71} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 102 - 0, 0) topActivityInfo=ActivityInfo{b0b4456 com.example.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:58:16.778   548   580 I ActivityManager: Start proc 13298:com.aistudio.kagethunder.kxqmvz.teste/u0a192 for next-top-activity {com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:58:16.836   548  2387 D CoreBackPreview: Window{627b8e u0 Splash Screen com.aistudio.kagethunder.kxqmvz.teste}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fb0af2, mPriority=0, mIsAnimationCallback=false}
+12-30 04:58:17.043 13298 13298 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:58:17.043 13298 13298 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:58:17.106   548   567 V WindowManager: Sent Transition #18 createdAt=12-30 04:58:16.746 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity } baseActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} topActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} origActivity=null realActivity=ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity} numActivities=1 lastActiveTime=1197817 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{d59f231 Task{db6378d #11 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 102 - 0, 0) topActivityInfo=ActivityInfo{9fd3d16 com.example.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 04:58:17.106   548   567 V WindowManager:     info={id=18 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{d59f231 Task{db6378d #11 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=OPEN f=NONE leash=Surface(name=Task=11)/@0x1269bb sb=Rect(0, 0 - 1080, 1920) eb=Rect(0, 0 - 1080, 1920) d=0 endFixedRotation=1},{WCT{RemoteToken{ced2ac8 Task{a569744 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x5728965 sb=Rect(0, 0 - 1080, 1920) eb=Rect(0, 0 - 1080, 1920) d=0}]}
+12-30 04:58:17.225   548   567 V WindowManager:     info={id=19 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{d59f231 Task{db6378d #11 type=standard A=10192:com.aistudio.kagethunder.kxqmvz.teste}}} m=CHANGE f=NONE p=WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} leash=Surface(name=Task=11)/@0x1269bb sb=Rect(0, 0 - 1080, 1920) eb=Rect(0, 0 - 1920, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{fd0984d DefaultTaskDisplayArea@70952821}} m=CHANGE f=NONE p=WCT{RemoteToken{2c67f02 Display{#0 state=ON size=1920x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0x6c4925c sb=Rect(0, 0 - 1080, 1920) eb=Rect(0, 0 - 1920, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{2c67f02 Display{#0 state=ON size=1920x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x244cc20 sb=Rect(0, 0 - 1080, 1920) eb=Rect(0, 0 - 1920, 1080) d=0 r=0->1:3}]}
+12-30 04:58:18.369 13298 13298 D nativeloader: Configuring clns-6 for other apk /data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/lib/x86_64:/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:58:18.395 13298 13298 V GraphicsEnvironment: ANGLE GameManagerService for com.aistudio.kagethunder.kxqmvz.teste: false
+12-30 04:58:18.395 13298 13298 V GraphicsEnvironment: com.aistudio.kagethunder.kxqmvz.teste is not listed in per-application setting
+12-30 04:58:18.542  1191  1235 I Launcher.IconCache: Database bulk icon loading failed, using fallback bulk icon loading for: ComponentInfo{com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}
+12-30 04:58:18.855   548  2386 D CoreBackPreview: Window{b959023 u0 com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c8e0aa2, mPriority=0, mIsAnimationCallback=false}
+12-30 04:58:19.374   548   567 W ziparchive: Unable to open '/data/app/~~HO16ltFyaHZStmFKt2m5VQ==/com.aistudio.kagethunder.kxqmvz.teste-mGhtygdZsZ7AeDst4J81Wg==/base.dm': No such file or directory
+12-30 04:58:19.389   548   567 I ActivityTaskManager: Displayed com.aistudio.kagethunder.kxqmvz.teste/com.example.MainActivity for user 0: +2s632ms
+12-30 04:58:19.408   548   561 D CoreBackPreview: Window{627b8e u0 Splash Screen com.aistudio.kagethunder.kxqmvz.teste EXITING}: Setting back callback null
+12-30 04:58:19.417   548  2386 W InputManager-JNI: Input channel object '627b8e Splash Screen com.aistudio.kagethunder.kxqmvz.teste (client)' was disposed without first being removed with the input manager!
+12-30 04:58:19.538   548  2487 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:e5f99741: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-30 04:58:19.538   548  2487 I ImeTracker: com.aistudio.kagethunder.kxqmvz.teste:e5f99741: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 04:58:19.546  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, false)
+12-30 04:58:24.544 13298 13540 D ProfileInstaller: Installing profile for com.aistudio.kagethunder.kxqmvz.teste
+12-30 04:58:30.785 13545 13545 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:58:30.789 13545 13545 I AndroidRuntime: Using default boot image
+12-30 04:58:30.789 13545 13545 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:58:30.899 13545 13545 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:58:32.020 13545 13545 D AndroidRuntime: Shutting down VM
+12-30 04:58:34.509 13570 13570 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:58:34.514 13570 13570 I AndroidRuntime: Using default boot image
+12-30 04:58:34.515 13570 13570 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:58:34.624 13570 13570 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:58:35.689 13570 13570 D AndroidRuntime: Shutting down VM
+12-30 04:58:36.630 13590 13590 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:58:36.634 13590 13590 I AndroidRuntime: Using default boot image
+12-30 04:58:36.634 13590 13590 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:58:36.739 13590 13590 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:58:37.822 13590 13590 D AndroidRuntime: Shutting down VM
+12-30 04:58:40.385 13620 13620 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 04:58:40.389 13620 13620 I AndroidRuntime: Using default boot image
+12-30 04:58:40.389 13620 13620 I AndroidRuntime: Leaving lock profiling enabled
+12-30 04:58:40.493 13620 13620 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 04:58:41.545 13620 13620 D AndroidRuntime: Shutting down VM
+12-30 04:58:43.558  1688  1688 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.aistudio.kagethunder.kxqmvz.teste fieldId=0 fieldName=null extras=null}, false)
