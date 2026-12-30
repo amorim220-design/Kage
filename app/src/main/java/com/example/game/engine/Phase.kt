@@ -272,7 +272,7 @@ class Phase(val level: Level, private val keeper: SaveKeeper) {
             if (e.behavior == EnemyBehavior.DEAD || (e.id !in waveIds && e.reinforcement == 0)) continue
             val inside = e.x.coerceIn(now.from + 0.5f, now.to - 0.5f)
             if (inside != e.x && abs(inside - e.x) < 1.5f) e.x = inside
-            val away = abs(e.floorY - p.floorY) > 2.4f || inside != e.x
+            val away = abs(e.floorY - p.floorY) > 1.6f || inside != e.x
             e.astray = if (away) e.astray + dt else 0f
             if (e.astray > 4f) {
                 e.astray = 0f
