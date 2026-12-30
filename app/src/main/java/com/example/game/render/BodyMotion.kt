@@ -103,8 +103,9 @@ class BodyMotion {
     /**
      * @param unit   world units per pixel of the drawing
      * @param bridge false swaps the drawing as it is (the frames of the run, which are already a cycle)
+     * @param folds  whether turning around passes through the narrow side view. Not in the middle of a blow: there it looks like folded paper
      */
-    fun show(image: ImageBitmap, shape: BodyShape, right: Boolean, unit: Float, lean: Float = 0f, shift: Float = 0f, lift: Float = 0f, bridge: Boolean = true, spinning: Boolean = false) {
+    fun show(image: ImageBitmap, shape: BodyShape, right: Boolean, unit: Float, lean: Float = 0f, shift: Float = 0f, lift: Float = 0f, bridge: Boolean = true, spinning: Boolean = false, folds: Boolean = true) {
         val old = this.shape
         val dir = if (right) 1f else -1f
         if (old != null && bridge && (image !== sprite || right != this.right)) {
@@ -114,8 +115,7 @@ class BodyMotion {
                 val now = (shape.center[i] - shape.width * 0.5f) * unit * dir
                 off[i] = (before - now).coerceIn(-0.60f, 0.60f)
                 val w = old.half[i] * this.unit * (1f + wid[i]) / (shape.half[i] * unit)
-                // Turning around passes through the narrow side view
-                wid[i] = (if (right != this.right) w * 0.45f else w).coerceIn(0.45f, 1.7f) - 1f
+                wid[i] = (if (right == this.right) w else if (folds) w * 0.45f else 1f).coerceIn(0.45f, 1.7f) - 1f
             }
             val h = (old.foot - old.top) * this.unit * (1f + tall) / ((shape.foot - shape.top) * unit)
             tall = h.coerceIn(0.55f, 1.5f) - 1f

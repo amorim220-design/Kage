@@ -654,9 +654,14 @@ object SwordCombatController {
                 if (move.air) swing(if (back) 20f else 200f, if (back) -330f else -150f, 1.95f, 0.88f, x = 0f, y = 0.95f, time = 0.17f)
                 else swing(if (back) -190f else 200f, if (back) 175f else -170f, 2.35f, 0.34f, tilt = 5f, x = 0f, y = 1.05f, time = t + 0.05f)
             }
-            // Two rounds at the height of the shoulders, then over the head and down
-            TrailKind.AXE -> if (index < move.hits.lastIndex) swing(200f, -520f, 1.12f, 0.30f, tilt = 6f, x = 0f, y = 1.42f, time = 0.46f, width = 0.40f, sweep = 0.40f, late = 0.36f)
-                else swing(150f, -48f, 1.75f, 1.0f, width = 0.85f)
+            // Two whole rounds in the raised hand, seen from the front like the axe itself, then over the head and down
+            TrailKind.AXE -> {
+                val from = floatArrayOf(145f, -21f, -381f)[index]
+                val to = floatArrayOf(-21f, -381f, -555f)[index]
+                val time = floatArrayOf(0.26f, 0.50f, 0.27f)[index]
+                swing(from, to, 0.62f, 1f, x = -0.08f, y = 1.61f, time = time + 0.10f, width = 0.24f, sweep = time, late = if (index == 2) -0.27f else 0f)
+                if (index == move.hits.lastIndex) swing(150f, -48f, 1.75f, 1.0f, width = 0.85f)
+            }
             TrailKind.FALLING -> swing(62f, -148f, 1.75f, 0.95f, x = 0f, y = 0.95f)
             TrailKind.LOW -> swing(200f, -170f, 2.35f, 0.20f, x = 0f, y = 0.35f)
             TrailKind.THRUST, TrailKind.NONE -> Unit

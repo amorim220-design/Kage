@@ -99,9 +99,11 @@ internal fun BodyMotion.driveKage(p: PlayerState, pose: KagePose, look: KageLook
 
     // The run keeps its own drawings, one after the other, exactly as they are
     val running = p.action == KageAction.RUN && was == KageAction.RUN
+    // The axe is as large as Kage: measured with him it would squeeze his body, so these drawings show as they are
+    val axe = p.action == KageAction.AXE_SLAM && was == KageAction.AXE_SLAM
     val spinning = p.action == KageAction.AIR_ATTACK_3 || (p.flipTimer > 0f && sword == null)
     show(pose.sprite, look.shapes.of(pose.sprite), p.facingRight != pose.mirror, unit, if (pose.mirror) -pose.lean else pose.lean,
-        if (pose.mirror) -pose.shift else pose.shift, pose.lift, bridge = !running, spinning = spinning)
+        if (pose.mirror) -pose.shift else pose.shift, pose.lift, bridge = !running && !axe, spinning = spinning, folds = sword == null)
     pivot += ((if (pose.spin || !p.onGround) 0.92f else 0f) - pivot) * (dt * 26f).coerceAtMost(1f)
 
     bendGoal = when (p.action) {

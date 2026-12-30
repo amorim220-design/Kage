@@ -502,6 +502,8 @@ object EnemyDirector {
     private const val LEAP_HEIGHT = 1.75f
     private const val CHARGE_SPEED = 10.5f
     const val ROCK_GRAVITY = 13f
+    private const val ROCK_CHOSEN = 0.30f                      // of the warning that is left
+    private const val ROCK_NEAREST = 1.6f
 
     private fun updateB01(e: EnemyEntity, dt: Float, dx: Float, dist: Float, engine: KageGameEngine) {
         val mode = engine.difficulty
@@ -548,6 +550,8 @@ object EnemyDirector {
             }
             EnemyBehavior.TELEGRAPH -> {
                 e.stateTimer -= dt
+                // Bent over the rock it still turns to Kage; with the rock over its head it has chosen its side
+                if (e.bossAttackKind == BossAttackKind.ROCK && e.stateTimer > e.warnTime * ROCK_CHOSEN && abs(dx) > 0.4f) e.facingRight = dx >= 0f
                 glint(e, dt, engine)
                 if (e.bossAttackKind == BossAttackKind.ROCK && e.stateTimer + dt > e.warnTime * 0.55f && e.stateTimer <= e.warnTime * 0.55f) {
                     // The rock comes off the ground
@@ -609,6 +613,7 @@ object EnemyDirector {
             BossAttackKind.LEAP -> {
                 e.fromX = e.x
                 e.aimX = engine.player.x.coerceIn(maxOf(minX, e.x - 7.5f), minOf(maxX, e.x + 7.5f))
+                if (abs(e.aimX - e.x) > 0.4f) e.facingRight = e.aimX > e.x       // it never jumps backwards
                 // The ground burns where it is going to come down
                 val g = GameConstants.groundElevationAt(e.aimX)
                 engine.fx.flash(FxFlash(FxSheet.EMBER_CRACK, e.aimX, g + 0.02f, 4.2f, 0.95f, behind = true))
@@ -699,10 +704,12 @@ object EnemyDirector {
             BossAttackKind.ROCK -> {
                 val x = e.x + dir * 1.7f
                 val y = e.y + 2.9f
-                val flight = (0.42f + abs(p.x - x) * 0.055f).coerceIn(0.45f, 1.0f)
-                val goal = GameConstants.groundElevationAt(p.x) + 0.7f
+                // Always to the side it throws to: whoever got past it, or is right under its arms, sees the rock go away
+                val reach = ((p.x - x) * dir).coerceAtLeast(ROCK_NEAREST)
+                val flight = (0.42f + reach * 0.055f).coerceIn(0.45f, 1.0f)
+                val goal = GameConstants.groundElevationAt(x + dir * reach) + 0.7f
                 engine.spawnProjectile(
-                    kind = ProjectileKind.B01_ROCK, x = x, y = y, vx = (p.x - x) / flight, vy = (goal - y) / flight + 0.5f * ROCK_GRAVITY * flight,
+                    kind = ProjectileKind.B01_ROCK, x = x, y = y, vx = dir * reach / flight, vy = (goal - y) / flight + 0.5f * ROCK_GRAVITY * flight,
                     damage = mode.bossDamage(GameConstants.B01_ROCK_DAMAGE), fromPlayer = false, life = 2.5f, radius = 0.42f
                 )
                 engine.fx.cue("garra")

@@ -56,6 +56,45 @@ class GuardianTest {
         }
     }
 
+    /** Kage on either side, standing or going past it at any moment of the warning: what it throws goes where it is looking. */
+    @Test
+    fun whatItThrowsGoesToTheSideItLooksTo() {
+        for (kind in listOf(BossAttackKind.ROCK, BossAttackKind.BELL, BossAttackKind.SLAM)) for (side in listOf(-1f, 1f)) for (away in listOf(0.8f, 2.6f, 6f)) for (crosses in 0..12) {
+            var before = -1
+            var thrown = 0
+            var frames = 0
+            strike(kind, side * away, 2.4f) { e, boss ->
+                e.player.hp = 100
+                // Past it, 0.1 s later each time; the last one never does
+                if (frames++ == crosses * 6 && crosses < 12) e.player.x = 85f + side * (2f * away)
+                val now = e.projectiles.size
+                if (boss.behavior == EnemyBehavior.ATTACK && now > before && before >= 0 && thrown == 0) {
+                    thrown++
+                    val dir = if (boss.facingRight) 1f else -1f
+                    for (p in e.projectiles) assertTrue("$kind side $side away $away crosses $crosses: vx ${p.vx}, looks $dir", p.vx * dir > 0f)
+                }
+                before = now
+            }
+            assertEquals("$kind side $side away $away crosses $crosses", 1, thrown)
+        }
+    }
+
+    @Test
+    fun itNeverLeapsBackwards() {
+        for (side in listOf(-1f, 1f)) for (crosses in 0..7) {
+            var frames = 0
+            var was = Float.NaN
+            strike(BossAttackKind.LEAP, side * 3f, 2.2f) { e, boss ->
+                e.player.hp = 100
+                if (frames++ == crosses * 6) e.player.x = 85f + side * 6f
+                if (boss.behavior == EnemyBehavior.ATTACK && boss.hop > 0.05f) {
+                    if (!was.isNaN()) assertTrue("side $side crosses $crosses", (boss.x - was) * (if (boss.facingRight) 1f else -1f) >= -0.001f)
+                    was = boss.x
+                } else was = Float.NaN
+            }
+        }
+    }
+
     @Test
     fun theRingIsParriedAndTheWaveIsJumped() {
         var parried = false
