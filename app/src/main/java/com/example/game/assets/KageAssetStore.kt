@@ -9,13 +9,15 @@ import com.example.game.render.BodyShapes
 import com.example.game.render.CombatSheets
 import com.example.game.render.SceneSheets
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 
 /**
  * Loads and caches all real pre-processed KAGE F01 artwork:
  * - 6 parallax layers (F01-L00 .. F01-L05)
  * - 4 zone artworks (F01-Z01_A .. F01-Z04_A)
- * - cut-out transparent poses for E01, E02 and B01, and the folder of the Kage of the stage
+ * - cut-out transparent poses for E01 and E02, the drawings of the Guardian, and the folder of the Kage of the stage
  */
 class KageAssetStore(
     val l00Sky: ImageBitmap,
@@ -50,20 +52,7 @@ class KageAssetStore(
     val e02Stagger: ImageBitmap,
     val e02Dead: ImageBitmap,
     // B01 Guardião de Cinzas
-    val b01P1Idle: ImageBitmap,
-    val b01P1Walk: ImageBitmap,
-    val b01P1Raise: ImageBitmap,
-    val b01P1Slam: ImageBitmap,
-    val b01P1Stand: ImageBitmap,
-    val b01P1Windup: ImageBitmap,
-    val b01P1Swipe: ImageBitmap,
-    val b01P1Stagger: ImageBitmap,
-    val b01P2Idle: ImageBitmap,
-    val b01P2Walk: ImageBitmap,
-    val b01P2Stagger: ImageBitmap,
-    val b01P2Raise: ImageBitmap,
-    val b01P2Slam: ImageBitmap,
-    val b01Dead: ImageBitmap,
+    val guardian: GuardianLook,
     // Prepared lights of the sword
     val vfx: CombatSheets,
     // Fire, lamps, mist and sky
@@ -94,6 +83,13 @@ class KageAssetStore(
             val drawings = HashMap<String, ImageBitmap>()
             fun s(name: String) = decodeAsset(context, "sprites/$name").also { drawings[name.removeSuffix(".png")] = it }
 
+            // Many drawings, so they are read alongside the rest
+            val guardian = async {
+                val names = context.assets.list("guardiao").orEmpty().filter { it.endsWith(".webp") }
+                val pictures = names.chunked(names.size / 3 + 1).map { part -> async { part.map { it.removeSuffix(".webp") to decodeAsset(context, "guardiao/$it") } } }.awaitAll().flatten().toMap()
+                val shapes = BodyShapes.read(context.assets.open("guardiao/medidas.txt").use { it.reader().readText() }, pictures)
+                GuardianLook(pictures, shapes, pictures.getValue("pedra_solta"), pictures.getValue("anel"))
+            }
             val measures = context.assets.open("sprites/medidas.txt").use { it.reader().readText() }
             val list = { path: String -> context.assets.list(path).orEmpty().toList() }
             fun look(id: String, base: KageLook?) = KageLook.read(id, base, list, { decodeAsset(context, it) }, { path -> context.assets.open(path).use { it.reader().readText() } })
@@ -132,20 +128,7 @@ class KageAssetStore(
                 e02Hit = s("e02_hit.png"),
                 e02Stagger = s("e02_stagger.png"),
                 e02Dead = s("e02_dead.png"),
-                b01P1Idle = s("b01_p1_idle.png"),
-                b01P1Walk = s("b01_p1_walk.png"),
-                b01P1Raise = s("b01_p1_raise.png"),
-                b01P1Slam = s("b01_p1_slam.png"),
-                b01P1Stand = s("b01_p1_stand.png"),
-                b01P1Windup = s("b01_p1_windup.png"),
-                b01P1Swipe = s("b01_p1_swipe.png"),
-                b01P1Stagger = s("b01_p1_stagger.png"),
-                b01P2Idle = s("b01_p2_idle.png"),
-                b01P2Walk = s("b01_p2_walk.png"),
-                b01P2Stagger = s("b01_p2_stagger.png"),
-                b01P2Raise = s("b01_p2_raise.png"),
-                b01P2Slam = s("b01_p2_slam.png"),
-                b01Dead = s("b01_dead.png"),
+                guardian = guardian.await(),
                 vfx = CombatSheets(
                     ribbon = v("fita"),
                     steelRibbon = v("fita_aco"),

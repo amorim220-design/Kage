@@ -194,7 +194,8 @@ private fun OptionsPanel(
             Choice("INIMIGO", listOf("ERRANTE" to EnemyType.E01_ASH_WANDERER, "VIGIA" to EnemyType.E02_PAPER_WATCHER, "GUARDIÃO" to EnemyType.B01_ASH_GUARDIAN), chosen.foe) {
                 pick(chosen.copy(foe = it, count = if (it == EnemyType.B01_ASH_GUARDIAN) 1 else chosen.count))
             }
-            if (chosen.foe != EnemyType.B01_ASH_GUARDIAN) Choice("QUANTOS", listOf("1" to 1, "2" to 2, "3" to 3, "4" to 4), chosen.count) { pick(chosen.copy(count = it)) }
+            if (chosen.foe == EnemyType.B01_ASH_GUARDIAN) Choice("ETAPA", listOf("1" to 1, "2 EM BRASAS" to 2), chosen.stage) { pick(chosen.copy(stage = it)) }
+            else Choice("QUANTOS", listOf("1" to 1, "2" to 2, "3" to 3, "4" to 4), chosen.count) { pick(chosen.copy(count = it)) }
             Choice("ELE", listOf("FICA PARADO" to false, "ATACA" to true), chosen.strikes) { pick(chosen.copy(strikes = it)) }
             Choice("VIDA DELE", listOf("SEM FIM" to true, "NORMAL" to false), chosen.endless) { pick(chosen.copy(endless = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -30,11 +30,11 @@ class Pessoa(semente: Int, val reacao: Float = 0.27f, val variacao: Float = 0.04
             val avisa = x.behavior == EnemyBehavior.TELEGRAPH
             if (avisa && vistos[x.id] != true) {
                 val chefe = x.type == EnemyType.B01_ASH_GUARDIAN
-                val alcance = if (x.type == EnemyType.E02_PAPER_WATCHER) 11f else if (chefe) 4.2f else 2.8f
+                val alcance = if (x.type == EnemyType.E02_PAPER_WATCHER) 11f else if (chefe) (if (x.bossAttackKind == BossAttackKind.CHARGE) 9f else if (x.bossAttackKind == BossAttackKind.LEAP) 7.5f else 4.2f) else 2.8f
                 if (abs(x.x - p.x) < alcance && r.nextFloat() > distracao) {
-                    val voo = if (x.type == EnemyType.E02_PAPER_WATCHER) abs(x.x - p.x) / e.difficulty.speed(GameConstants.E02_ARROW_SPEED) else if (chefe) 0.08f else 0.06f
+                    val voo = if (x.type == EnemyType.E02_PAPER_WATCHER) abs(x.x - p.x) / e.difficulty.speed(GameConstants.E02_ARROW_SPEED) else if (chefe) (when (x.bossAttackKind) { BossAttackKind.CHARGE -> maxOf(0.08f, (abs(x.x - p.x) - 1.6f) / 10f); BossAttackKind.LEAP -> 0.80f; BossAttackKind.BELL, BossAttackKind.EMBERS, BossAttackKind.ROCK -> 99f; else -> x.bossAttackKind.lands }) else 0.06f
                     val alvo = t + x.warnTime + voo - 0.06f + r.nextGaussian().toFloat() * variacao
-                    planos.add(Plano(maxOf(alvo, t + reacao + r.nextGaussian().toFloat() * variacao), r.nextFloat() < 0.6f))
+                    if (voo < 50f) planos.add(Plano(maxOf(alvo, t + reacao + r.nextGaussian().toFloat() * variacao), r.nextFloat() < 0.6f))
                 }
             }
             vistos[x.id] = avisa
@@ -42,6 +42,9 @@ class Pessoa(semente: Int, val reacao: Float = 0.27f, val variacao: Float = 0.04
         // Onda no chão: pula. Coluna: sai de cima
         for (q in e.projectiles) if (!q.fromPlayer) {
             if (q.kind == ProjectileKind.B01_SHOCKWAVE && q.id !in ondas && (q.x - p.x) * q.vx < 0f && abs(q.x - p.x) < abs(q.vx) * 0.30f) { ondas.add(q.id); if (r.nextFloat() > distracao) i.jumpPressed = true }
+            // Anel do sino e pedra: apara ou passa com o dash quando chega perto. Brasa: sai da marca
+            if ((q.kind == ProjectileKind.B01_BELL_RING || q.kind == ProjectileKind.B01_ROCK) && q.id !in ondas && (q.x - p.x) * q.vx < 0f && abs(q.x - p.x) < abs(q.vx) * 0.11f + 0.7f) { ondas.add(q.id); if (r.nextFloat() > distracao) { if (r.nextFloat() < 0.5f) i.parryPressed = true else i.dashPressed = true } }
+            if (q.kind == ProjectileKind.B01_EMBER && q.maxLife - q.life > reacao && q.maxLife - q.life < q.warn && q.warn - (q.maxLife - q.life) < 0.5f && abs(q.x - p.x) < 0.8f && r.nextFloat() > distracao * 0.3f) { if (p.x > q.x) i.moveRight = true else i.moveLeft = true; return }
             if (q.kind == ProjectileKind.B01_ASH_PILLAR && q.maxLife - q.life > reacao && q.maxLife - q.life < q.warn + 0.4f && abs(q.x - p.x) < 1.25f) { if (p.x > q.x) i.moveRight = true else i.moveLeft = true; return }
         }
         val agora = planos.firstOrNull { t >= it.quando }

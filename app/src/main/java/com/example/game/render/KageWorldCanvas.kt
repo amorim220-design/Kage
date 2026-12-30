@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import com.example.game.assets.GuardianLook
 import com.example.game.assets.KageAssetStore
 import com.example.game.assets.KageLook
 import com.example.game.engine.CombatFx
@@ -190,7 +191,7 @@ fun KageWorldCanvas(
         warnings.clear()
         // 6. ACTORS (Enemies, Boss B01, Kage) — real cut-out sprites with crisp legibility
         for (e in engine.enemies) {
-            if (e.behavior == EnemyBehavior.DEAD && e.deathTimer > 3.5f) continue
+            if (e.behavior == EnemyBehavior.DEAD && e.deathTimer > 3.5f && e.type != EnemyType.B01_ASH_GUARDIAN) continue
             drawEnemy(e, engine, assets, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
         }
 
@@ -201,7 +202,7 @@ fun KageWorldCanvas(
 
         // 7. PROJECTILES & COMBAT VFX
         warnings.draw(this, assets.vfx, ppu, engine.worldTime)
-        drawProjectiles(engine.projectiles, assets.vfx, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
+        drawProjectiles(engine.projectiles, assets.vfx, assets.guardian, ::toScreenX, ::toScreenY, ppu, engine.worldTime)
         drawFxSwings(fx, assets.vfx, ::toScreenX, ::toScreenY, ppu)
         drawFxFlashes(fx, assets.vfx, behind = false, ::toScreenX, ::toScreenY, ppu)
         drawFxSparks(fx, ::toScreenX, ::toScreenY, ppu)
@@ -496,7 +497,7 @@ private fun DrawScope.drawKage(
     val body = Bodies.kage(engine)
     body.driveKage(p, pose, look, engine.fx.bodyTime)
 
-    val blinkAlpha = if (p.invulnTimer > 0f && p.action != KageAction.DASH && p.action != KageAction.AXE_SLAM && ((worldTime * 24f).toInt() % 2 == 0)) {
+    val blinkAlpha = if (p.invulnTimer > 0f && !engine.won && p.action != KageAction.DASH && p.action != KageAction.AXE_SLAM && ((worldTime * 24f).toInt() % 2 == 0)) {
         0.55f
     } else 1f
 
@@ -679,7 +680,7 @@ private fun DrawScope.drawEnemy(
 
     val isBoss = e.type == EnemyType.B01_ASH_GUARDIAN
     val shadowW = if (isBoss) 2.9f else 1.15f
-    val deadAlpha = if (e.behavior == EnemyBehavior.DEAD) (1f - e.deathTimer / 3.5f).coerceIn(0f, 1f) else 1f
+    val deadAlpha = if (e.behavior == EnemyBehavior.DEAD && !isBoss) (1f - e.deathTimer / 3.5f).coerceIn(0f, 1f) else 1f
 
     val groundY = toScreenY(GameConstants.groundElevationAt(e.x))
     contactShadow(assets.vfx.soft, sx, groundY, e.x, ppu, shadowW, 0.62f * deadAlpha * (1f - (groundY - feetY) / ppu * 0.30f).coerceIn(0.25f, 1f))
@@ -688,20 +689,26 @@ private fun DrawScope.drawEnemy(
     val warning = e.behavior == EnemyBehavior.TELEGRAPH
     val halo = when {
         isBoss && e.behavior == EnemyBehavior.STAGGER -> HALO_AMBER
-        warning -> HALO_WARN
+        warning || (isBoss && e.bossPhase == 2) -> HALO_WARN
         else -> HALO_VIOLET
     }
     val haloAlpha = when (halo) {
         HALO_AMBER -> 0.55f
-        HALO_WARN -> 0.42f
-        else -> if (isBoss && e.bossPhase == 2) 0.34f else 0.10f
+        HALO_WARN -> if (warning) 0.42f else 0.20f
+        else -> 0.10f
     }
-    val haloW = ppu * (if (isBoss) 4.2f else 2.0f)
+    val haloW = ppu * (if (isBoss) 5.4f else 2.0f)
     // The street's enemies only get it as a warning: there may be five of them, and the rim is enough to see them
-    if (isBoss || warning) softLight(assets.vfx.soft, sx, feetY - ppu * (if (isBoss) 1.5f else 0.95f), haloW, haloW, haloAlpha * deadAlpha, halo, BlendMode.SrcOver)
+    if ((isBoss && e.behavior != EnemyBehavior.DEAD) || warning) softLight(assets.vfx.soft, sx, feetY - ppu * (if (isBoss) 2.0f else 0.95f), haloW, haloW, haloAlpha * deadAlpha, halo, BlendMode.SrcOver)
 
     val body = Bodies.enemy(engine, e)
-    body.driveEnemy(e, selectEnemySprite(e, assets), assets, engine.fx.bodyTime, if (isBoss) 3.45f else 2.15f)
+    if (isBoss) {
+        val drawing = assets.guardian.of(e)
+        body.driveEnemy(e, drawing, assets.guardian.shapes, engine.fx.bodyTime, GuardianLook.UNIT, assets.guardian.flows)
+    } else {
+        val drawing = selectEnemySprite(e, assets)
+        body.driveEnemy(e, drawing, assets.shapes, engine.fx.bodyTime, 2.15f / drawing.height)
+    }
     val tint = if (e.hitFlashTimer <= 0f) 0 else if (isBoss) BOSS_HIT_TINT else HIT_TINT
     val shake = if (e.flinch > 0f) sin(worldTime * 160f) * (e.flinch / 0.20f).coerceAtMost(1f) * ppu * (if (isBoss) 0.02f else 0.04f) else 0f
     // Getting ready to strike, the whole edge of the body turns red hot
@@ -711,8 +718,8 @@ private fun DrawScope.drawEnemy(
         Difficulty.MEDIUM -> HARD_RIM
         Difficulty.HARD -> NIGHTMARE_RIM
     }
-    drawBody(body, engine, e.x, if (isBoss) 2.9f else GameConstants.KAGE_HEIGHT, sx + shake, feetY, groundY - feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight)
-    warnings.note(e, sx + shake, feetY)
+    drawBody(body, engine, e.x, if (isBoss) GameConstants.B01_HEIGHT else GameConstants.KAGE_HEIGHT, sx + shake, feetY, groundY - feetY, ppu, deadAlpha, tint, rim, if (e.behavior == EnemyBehavior.DEAD) 0f else if (warning) 1.3f else Bodies.fight)
+    warnings.note(e, sx + shake, feetY, ppu)
 
     // Floating compact HP bar for non-boss enemies when damaged
     if (!isBoss && e.behavior != EnemyBehavior.DEAD && e.hp < e.maxHp) {
@@ -785,26 +792,7 @@ private fun selectEnemySprite(e: EnemyEntity, assets: KageAssetStore): ImageBitm
             EnemyBehavior.RECOVER -> assets.e02Reload
             else -> assets.e02Idle
         }
-        EnemyType.B01_ASH_GUARDIAN -> {
-            if (e.behavior == EnemyBehavior.DEAD) return assets.b01Dead
-            if (e.behavior == EnemyBehavior.STAGGER) return if (e.bossPhase == 2) assets.b01P2Stagger else assets.b01P1Stagger
-            if (e.bossPhase == 2) {
-                when (e.behavior) {
-                    EnemyBehavior.TELEGRAPH -> assets.b01P2Raise
-                    EnemyBehavior.ATTACK -> assets.b01P2Slam
-                    EnemyBehavior.APPROACH -> if (((e.animTimer * 3.5f).toInt()) % 2 == 0) assets.b01P2Walk else assets.b01P2Idle
-                    else -> assets.b01P2Idle
-                }
-            } else {
-                when (e.behavior) {
-                    EnemyBehavior.APPROACH -> if (((e.animTimer * 3.5f).toInt()) % 2 == 0) assets.b01P1Walk else assets.b01P1Idle
-                    EnemyBehavior.TELEGRAPH -> if (e.bossAttackKind == BossAttackKind.SWIPE) assets.b01P1Windup else assets.b01P1Raise
-                    EnemyBehavior.ATTACK -> if (e.bossAttackKind == BossAttackKind.SWIPE) assets.b01P1Swipe else assets.b01P1Slam
-                    EnemyBehavior.RECOVER -> assets.b01P1Stand
-                    else -> assets.b01P1Idle
-                }
-            }
-        }
+        EnemyType.B01_ASH_GUARDIAN -> assets.guardian.of(e)
     }
 }
 
@@ -848,6 +836,7 @@ private fun DrawScope.drawSpriteOriented(
 private fun DrawScope.drawProjectiles(
     projectiles: List<ProjectileEntity>,
     sheets: CombatSheets,
+    guardian: GuardianLook,
     toScreenX: (Float) -> Float,
     toScreenY: (Float) -> Float,
     ppu: Float,
@@ -891,6 +880,61 @@ private fun DrawScope.drawProjectiles(
                     )
                 }
             }
+            ProjectileKind.B01_BELL_RING -> {
+                // The ring of sound, with a fainter one trailing behind
+                val fw = guardian.ring.width / 3
+                val step = (worldTime * 16f).toInt() % 3
+                val fade = (proj.life / 0.25f).coerceIn(0f, 1f)
+                val h = ppu * (3.3f + 0.10f * sin(worldTime * 31f))
+                val w = h * fw / guardian.ring.height
+                softLight(sheets.soft, sx, sy, ppu * 2.6f, ppu * 3.8f, 0.32f * fade, HALO_WARN)
+                for (k in 2 downTo 0) {
+                    val s = 1f - 0.16f * k
+                    drawImage(
+                        guardian.ring, IntOffset(((step + k) % 3) * fw, 0), IntSize(fw, guardian.ring.height),
+                        IntOffset((sx - dir * ppu * 0.42f * k - w * s * 0.5f).toInt(), (sy - h * s * 0.5f).toInt()), IntSize((w * s).toInt(), (h * s).toInt()),
+                        alpha = fade * (0.72f - 0.27f * k), blendMode = BlendMode.Plus
+                    )
+                }
+            }
+            ProjectileKind.B01_ROCK -> {
+                val w = ppu * 1.02f
+                val h = w * guardian.rock.height / guardian.rock.width
+                val ground = toScreenY(GameConstants.groundElevationAt(proj.x))
+                contactShadow(sheets.soft, sx, ground, proj.x, ppu, 1.1f, 0.5f * (1f - (ground - sy) / (ppu * 5f)).coerceIn(0.2f, 1f))
+                withTransform({ rotate((proj.maxLife - proj.life) * 330f * dir, Offset(sx, sy)) }) {
+                    drawImage(guardian.rock, IntOffset.Zero, IntSize(guardian.rock.width, guardian.rock.height), IntOffset((sx - w * 0.5f).toInt(), (sy - h * 0.5f).toInt()), IntSize(w.toInt(), h.toInt()), colorFilter = ROCK_SHADE)
+                }
+            }
+            ProjectileKind.B01_EMBER -> {
+                val elapsed = proj.maxLife - proj.life
+                val ground = toScreenY(proj.y)
+                if (elapsed < proj.warn) {
+                    val q = (elapsed / proj.warn).coerceIn(0f, 1f)
+                    val beat = 0.8f + 0.2f * sin(worldTime * (14f + 16f * q))
+                    softLight(sheets.emberCrack, sx, ground + ppu * 0.03f, ppu * (0.9f + 0.4f * q), ppu * (0.26f + 0.10f * q), (0.35f + 0.65f * q) * beat)
+                    softLight(sheets.soft, sx, ground, ppu * 1.3f, ppu * 0.5f, (0.25f + 0.55f * q) * beat, HALO_WARN)
+                    // It falls during the last instants, slanting like the rain
+                    val left = proj.warn - elapsed
+                    if (left < EMBER_FALL) {
+                        val up = left / EMBER_FALL * ppu * 6.4f
+                        val ex = sx + up * 0.20f
+                        val ey = ground - up
+                        // A burning stone, its tail thinner and darker the farther it is
+                        for (k in 5 downTo 0) {
+                            val a = k / 6f
+                            val len = ppu * 1.7f
+                            drawLine(
+                                (if (k < 2) EMBER_HOT else EMBER_RISE).copy(alpha = (1f - a) * (1f - a) * 0.85f),
+                                Offset(ex + len * 0.2f * (a + 0.17f), ey - len * (a + 0.17f)), Offset(ex + len * 0.2f * a, ey - len * a),
+                                ppu * 0.085f * (1f - a * 0.85f), blendMode = BlendMode.Plus
+                            )
+                        }
+                        softLight(sheets.soft, ex, ey, ppu * 0.75f, ppu * 0.75f, 0.7f, EMBER_LIGHT)
+                        softLight(sheets.soft, ex, ey, ppu * 0.24f, ppu * 0.24f, 1f)
+                    }
+                }
+            }
             ProjectileKind.B01_ASH_PILLAR -> {
                 val elapsed = proj.maxLife - proj.life
                 val groundY = toScreenY(proj.y)
@@ -923,6 +967,10 @@ private fun DrawScope.drawProjectiles(
 }
 
 private val EMBER_RISE = Color(0xFFFF9A3C)
+private val ROCK_SHADE = lightTint(Color(0xFFC3CEDF))        // the cold light of the yard
+private val EMBER_HOT = Color(0xFFFFD08A)
+private val EMBER_LIGHT = lightTint(Color(0xFFFF7A2A))
+private const val EMBER_FALL = 0.34f
 
 private val numberPaint = android.graphics.Paint().apply {
     textAlign = android.graphics.Paint.Align.CENTER

@@ -10,6 +10,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import com.example.game.assets.KageAssetStore
+import com.example.game.engine.EnemyDirector
 import com.example.game.engine.KageGameEngine
 import com.example.game.engine.Training
 import com.example.game.engine.TrainingOptions
@@ -35,9 +36,10 @@ fun main(args: Array<String>) {
     a["modo"]?.let { e.chooseDifficulty(Difficulty.entries[it.toInt()]) }
     e.resetStage(ZoneId.entries[a["zona"]?.toInt() ?: 0], keepTitle = false)
     a["x"]?.let { e.player.x = it.toFloat(); e.player.y = GameConstants.groundElevationAt(e.player.x); e.cameraX = e.player.x + 2f }
-    a["arena"]?.let { e.startTraining(Training(TrainingOptions(EnemyType.entries[it.toInt()], a["quantos"]?.toInt() ?: 1, a.containsKey("atacam"), !a.containsKey("cai"), a.containsKey("lento")))) }
+    a["arena"]?.let { e.startTraining(Training(TrainingOptions(EnemyType.entries[it.toInt()], a["quantos"]?.toInt() ?: 1, a.containsKey("atacam"), !a.containsKey("cai"), a.containsKey("lento"), a["etapa"]?.toInt() ?: 1))) }
     val mostra = (a["mostra"] ?: "").split(",").filter { it.isNotBlank() }.map { MoveGuide.valueOf(it) }.toMutableList()
     a["chefe"]?.let { v -> e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }.hp = v.toInt() }
+    a["golpe"]?.let { v -> val g = e.enemies.first { it.type == EnemyType.B01_ASH_GUARDIAN }; g.bossAttackKind = BossAttackKind.valueOf(v); g.x = e.player.x + (a["longe"]?.toFloat() ?: 2.8f); EnemyDirector.provoke(g, e) }
     a["alvos"]?.let { q -> prepara(e, q.toInt(), a["vida"]?.toInt()) }
     val fita = (a["fita"] ?: "").split(",").filter { it.isNotBlank() }.map { val p = it.split(":"); p[0].toFloat() to p[1] }.toMutableList()
     val fotos = (a["fotos"] ?: "").split(",").filter { it.isNotBlank() }.map { it.toFloat() }.toMutableList()
@@ -58,14 +60,17 @@ fun main(args: Array<String>) {
     var t = 0f
     val limite = a["tempo"]?.toFloat() ?: 5f
     var antes: Any? = null
+    var chefeAntes = ""
     val robo = Robo(a["robo"]?.toInt() ?: 1)
     var maior = 0
+    val pessoa = a["pessoa"]?.let { Pessoa(it.toInt(), 0.36f, 0.08f, a["distracao"]?.toFloat() ?: 0.35f) }
     val sons = StringBuilder()
     var ns = 0L
     var q = 0
     while (t < limite) {
         while (fita.isNotEmpty() && t >= fita[0].first) comanda(e, fita.removeAt(0).second)
         if (a.containsKey("robo")) robo.joga(e, t)
+        pessoa?.joga(e, t)
         if (mostra.isNotEmpty() && e.training?.showing == null) e.training!!.show(e, mostra.removeAt(0))
         e.stepFrame(dt)
         e.fx.drainCues { sons.appendLine("%.4f %s".format(java.util.Locale.ROOT, t, it)) }
@@ -80,6 +85,7 @@ fun main(args: Array<String>) {
             println("%.2f %-16s x=%.2f y=%.2f en=%.0f combo=%d inimigos=%s".format(t, p.action, p.x, p.y, p.energy, p.comboCount,
                 e.enemies.filter { it.behavior != EnemyBehavior.DEAD && kotlin.math.abs(it.x - p.x) < 9 }.map { "${it.behavior}:${it.hp}@%.1f,%.1f".format(it.x - p.x, it.y) }))
         }
+        if (a.containsKey("golpeschefe")) e.enemies.firstOrNull { it.type == EnemyType.B01_ASH_GUARDIAN }?.let { g -> val agora = if (g.behavior == EnemyBehavior.ATTACK) g.bossAttackKind.name else if (g.turning > 0f) "VIRA" else g.behavior.name; if (agora != chefeAntes) { chefeAntes = agora; println("%.2f %s hp=%d x=%.1f kage=%.1f".format(t, agora, g.hp, g.x, p.x)) } }
         val foto = fotos.isNotEmpty() && t >= fotos[0]
         if (cena != null && (ff != null || foto)) {
             tick++

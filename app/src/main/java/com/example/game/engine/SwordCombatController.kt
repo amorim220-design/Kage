@@ -400,7 +400,7 @@ object SwordCombatController {
             if (e.behavior == EnemyBehavior.DEAD || e.id in p.attackHitIds || !engine.canBeHit(e)) continue
             val boss = e.type == EnemyType.B01_ASH_GUARDIAN
             val half = if (boss) 1.25f else 0.58f
-            val tall = if (boss) 2.75f else 1.85f
+            val tall = if (boss) 3.6f else 1.85f
             val dx = e.x - p.x
             val inReach = if (around) abs(dx) <= reach + half else dx * dir >= -0.45f - half * 0.5f && dx * dir <= reach + half
             if (!inReach || p.y > e.y + tall + move.below || p.y + GameConstants.KAGE_HEIGHT + move.above < e.y) continue

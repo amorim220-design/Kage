@@ -182,6 +182,16 @@ fun DrawScope.drawFxSparks(fx: CombatFx, toScreenX: (Float) -> Float, toScreenY:
             drawCircle(HEAL_CORE.copy(alpha = 0.90f * k), r * 0.55f, Offset(sx, sy), blendMode = BlendMode.Plus)
             continue
         }
+        if (s.stone) {
+            // A chip with corners, turning as it flies
+            val r = s.size * ppu
+            val a = s.age * 9f + i
+            val cx = cos(a) * r
+            val cy = sin(a) * r
+            drawLine(STONE_EDGE, Offset(sx - cx, sy - cy), Offset(sx + cx, sy + cy), r * 1.7f, StrokeCap.Square, alpha = (left * 3f).coerceAtMost(1f))
+            drawLine(STONE, Offset(sx - cx * 0.9f, sy - cy * 0.9f - r * 0.15f), Offset(sx + cx * 0.6f, sy + cy * 0.6f - r * 0.15f), r * 1.1f, StrokeCap.Square, alpha = (left * 3f).coerceAtMost(1f))
+            continue
+        }
         val color = if (s.warm) WARM else if (fx.charge == 0) STEEL else COLD
         drawLine(color.copy(alpha = left), Offset(sx - dx, sy - dy), Offset(sx, sy), ppu * 0.028f * (0.3f + left), StrokeCap.Round, blendMode = BlendMode.Plus)
         if (left > 0.45f) drawLine(Color.White.copy(alpha = left), Offset(sx - dx * 0.4f, sy - dy * 0.4f), Offset(sx, sy), ppu * 0.013f, StrokeCap.Round, blendMode = BlendMode.Plus)
@@ -204,6 +214,8 @@ fun DrawScope.drawLightningWave(sheets: CombatSheets, sx: Float, sy: Float, dir:
 
 private val HEAL = Color(0xFF38E07C)
 private val HEAL_CORE = Color(0xFFC8FFDC)
+private val STONE = Color(0xFF7C7A76)
+private val STONE_EDGE = Color(0xFF1A1918)
 private val STEEL = Color(0xFFC9CDD2)
 private val COLD = Color(0xFF2FA8FF)
 private val WARM = Color(0xFFFF8A2A)

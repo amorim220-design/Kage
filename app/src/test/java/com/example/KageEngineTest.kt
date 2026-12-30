@@ -313,7 +313,9 @@ class KageEngineTest {
         engine.damageEnemy(boss, boss.hp, 1f, isHeavy = true)
         engine.stepFrame(frame)
         assertEquals(ScreenMode.PLAYING, engine.screenMode)
-        repeat(110) { engine.stepFrame(frame) }
+        repeat(150) { engine.stepFrame(frame) }
+        assertEquals("The body is still coming apart", ScreenMode.PLAYING, engine.screenMode)
+        repeat(120) { engine.stepFrame(frame) }
         assertEquals(ScreenMode.VICTORY, engine.screenMode)
     }
 

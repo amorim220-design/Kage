@@ -82,6 +82,7 @@ class BodyMotion {
 
     /** What the fighter was doing last frame, for whoever drives this body. */
     var tag: Any? = null
+    var tag2: Any? = null
     var owner: Any? = null
     var pivot = 0f             // height it turns around: 0 the feet, about 0.9 the waist
     var spin = 0f              // free turning in the air, degrees per second
@@ -96,7 +97,7 @@ class BodyMotion {
         off.fill(0f); offV.fill(0f); wid.fill(0f); widV.fill(0f)
         tall = 0f; tallV = 0f; bend = 0f; bendV = 0f; bendGoal = 0f; stretch = 0f; stretchV = 0f
         turn = 0f; turnV = 0f; turnGoal = 0f; shiftX = 0f; shiftXV = 0f; liftY = 0f; liftYV = 0f; lastShift = 0f; lastLift = 0f
-        tag = null; owner = null; pivot = 0f; spin = 0f; wasAloft = false; serial = 0; count = 0; clock = -1f
+        tag = null; tag2 = null; owner = null; pivot = 0f; spin = 0f; wasAloft = false; serial = 0; count = 0; clock = -1f
     }
 
     /**

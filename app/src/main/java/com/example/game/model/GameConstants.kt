@@ -115,13 +115,21 @@ object GameConstants {
     const val E02_ARROW_SPEED = 11.5f
 
     // Boss B01 — Guardião de Cinzas (KAGE_03 Section 2)
-    const val B01_MAX_HP = 800          // was 350, to match the faster attacks
-    const val B01_PHASE2_THRESHOLD = 400
+    const val B01_MAX_HP = 1200         // was 350; long enough for each stage to show all of its blows
+    const val B01_PHASE2_THRESHOLD = 600
     const val B01_SPEED = 2.3f
     const val B01_SLAM_DAMAGE = 18
     const val B01_SWIPE_DAMAGE = 14
     const val B01_WAVE_DAMAGE = 12
     const val B01_ASH_LINE_DAMAGE = 13
+    const val B01_LEAP_DAMAGE = 17
+    const val B01_RING_DAMAGE = 11
+    const val B01_ROCK_DAMAGE = 13
+    const val B01_CHARGE_DAMAGE = 16
+    const val B01_EMBER_DAMAGE = 9
+    const val B01_TURNING = 1.9f         // the change to the second stage
+    const val B01_FALL = 3.0f            // the body coming apart
+    const val B01_HEIGHT = 3.9f          // KAGE_02 asks for a colossus of about twice Kage and a half; this leaves room for the raised fists
     const val B01_STAGGER_DURATION = 1.65f
 
     // Parallax factors (KAGE_01 Section 8)

@@ -10,7 +10,9 @@ data class TrainingOptions(
     val count: Int = 1,
     val strikes: Boolean = false,
     val endless: Boolean = true,
-    val slow: Boolean = false
+    val slow: Boolean = false,
+    /** Which stage of the Guardian to practise on. */
+    val stage: Int = 1
 )
 
 /**
@@ -42,7 +44,7 @@ class Training(options: TrainingOptions = TrainingOptions()) {
     private var nextId = 900
 
     fun choose(engine: KageGameEngine, next: TrainingOptions) {
-        val others = next.foe != options.foe || next.count != options.count
+        val others = next.foe != options.foe || next.count != options.count || next.stage != options.stage || (next.foe == EnemyType.B01_ASH_GUARDIAN && next.endless != options.endless)
         options = next
         if (others) fill(engine)
     }
@@ -61,8 +63,17 @@ class Training(options: TrainingOptions = TrainingOptions()) {
         val home = home(place, type)
         val x = clearOf(home, home, engine.player.x)
         val hp = engine.difficulty.lifeOf(EnemyDirector.baseLife(type))
-        return EnemyEntity(nextId++, type, ZoneId.Z04, x, GameConstants.groundElevationAt(x), hp = hp, maxHp = hp, homeX = home)
+        return EnemyEntity(nextId++, type, ZoneId.Z04, x, GameConstants.groundElevationAt(x), hp = hp, maxHp = hp, homeX = home).also { if (type == EnemyType.B01_ASH_GUARDIAN) stand(it) }
     }
+
+    /** The Guardian starts in the stage that was asked for. */
+    private fun stand(e: EnemyEntity) {
+        e.bossPhase = options.stage
+        if (options.stage == 2 && !options.endless) e.hp = e.maxHp / 2
+    }
+
+    /** With endless life the Guardian never leaves its stage: life stops just above the half that would change it. */
+    internal fun floor(e: EnemyEntity): Int = if (!options.endless) 0 else if (e.type == EnemyType.B01_ASH_GUARDIAN && e.bossPhase == 1) e.maxHp / 2 + 1 else 1
 
     private fun home(place: Int, type: EnemyType) = CENTER + (if (type == EnemyType.E02_PAPER_WATCHER) 2.4f else 0.6f) + place * 1.6f
 
@@ -75,6 +86,8 @@ class Training(options: TrainingOptions = TrainingOptions()) {
     /** An enemy told to stand still walks back to its place and waits there. True while it is held. */
     internal fun holds(e: EnemyEntity, dt: Float, kageX: Float): Boolean {
         if (!quiet) return false
+        // Standing still, it still changes when its life says so
+        if (e.type == EnemyType.B01_ASH_GUARDIAN && (e.turning > 0f || (e.bossPhase == 1 && e.hp <= e.maxHp / 2))) return false
         if (e.behavior == EnemyBehavior.TELEGRAPH || e.behavior == EnemyBehavior.ATTACK || e.behavior == EnemyBehavior.RECOVER) return false
         val away = clearOf(e.homeX, e.x, kageX) - e.x
         if (abs(away) > 0.2f && e.reactAge > 0.9f) {
@@ -187,13 +200,12 @@ class Training(options: TrainingOptions = TrainingOptions()) {
             val e = foes[i]
             val boss = e.type == EnemyType.B01_ASH_GUARDIAN
             if (e.behavior == EnemyBehavior.DEAD) {
-                if (e.deathTimer > (if (boss) 2.4f else 1.3f)) foes[i] = rise(engine, e)
+                if (e.deathTimer > (if (boss) GameConstants.B01_FALL + 1.0f else 1.3f)) foes[i] = rise(engine, e)
                 continue
             }
             e.x = e.x.coerceIn(GameConstants.BOSS_ARENA_MIN_X + 0.8f, GameConstants.BOSS_ARENA_MAX_X - 0.8f)
             if (options.endless && e.hp < e.maxHp && e.reactAge > 1.3f) {
                 e.hp = e.maxHp
-                e.bossPhase = 1
             }
         }
     }
@@ -222,7 +234,7 @@ class Training(options: TrainingOptions = TrainingOptions()) {
         return EnemyEntity(
             nextId++, fallen.type, ZoneId.Z04, x, y, facingRight = engine.player.x > x, hp = fallen.maxHp, maxHp = fallen.maxHp, homeX = fallen.homeX,
             behavior = if (lying) EnemyBehavior.HURT else EnemyBehavior.IDLE, stateTimer = if (lying) 0.62f else 0f, downTimer = if (lying) 0.40f else 0f
-        )
+        ).also { if (!lying) stand(it) }
     }
 
     companion object {

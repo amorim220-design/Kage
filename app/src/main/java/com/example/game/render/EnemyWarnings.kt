@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.example.game.assets.GuardianLook
 import com.example.game.engine.EnemyDirector
 import com.example.game.model.BossAttackKind
 import com.example.game.model.EnemyBehavior
@@ -48,7 +49,7 @@ internal class EnemyWarnings {
     }
 
     /** Right after the body of [e] was drawn with its feet at ([sx], [feetY]). */
-    fun note(e: EnemyEntity, sx: Float, feetY: Float) {
+    fun note(e: EnemyEntity, sx: Float, feetY: Float, ppu: Float) {
         if (e.behavior != EnemyBehavior.TELEGRAPH || count >= MAX) return
         val eye: Offset
         val hilt: Offset
@@ -56,10 +57,12 @@ internal class EnemyWarnings {
         when (e.type) {
             EnemyType.E01_ASH_WANDERER -> { eye = lastBodySpot(0.604f, 0.300f); hilt = lastBodySpot(0.492f, 0.216f); tip = lastBodySpot(0.690f, 0.112f) }
             EnemyType.E02_PAPER_WATCHER -> { eye = lastBodySpot(0.424f, 0.262f); hilt = lastBodySpot(0.560f, 0.290f); tip = lastBodySpot(0.768f, 0.222f) }
-            EnemyType.B01_ASH_GUARDIAN -> if (e.bossAttackKind == BossAttackKind.SWIPE && e.bossPhase == 1) {
-                eye = lastBodySpot(0.722f, 0.380f); hilt = lastBodySpot(0.240f, 0.330f); tip = lastBodySpot(0.216f, 0.470f)
-            } else {
-                eye = lastBodySpot(0.560f, 0.330f); hilt = lastBodySpot(0.560f, 0.200f); tip = lastBodySpot(0.740f, 0.100f)
+            EnemyType.B01_ASH_GUARDIAN -> {
+                val at = GuardianLook.spotOf(e.bossAttackKind)
+                val side = if (e.facingRight) ppu else -ppu
+                tip = Offset(at[0] * side, -at[1] * ppu)
+                hilt = Offset(at[0] * side, -(at[1] - 0.6f) * ppu)
+                eye = tip
             }
         }
         val k = count++ * STRIDE
@@ -69,6 +72,7 @@ internal class EnemyWarnings {
         spots[k + 6] = 1f - (e.stateTimer / e.warnTime).coerceIn(0f, 1f)
         spots[k + 7] = 1f - (e.stateTimer / EnemyDirector.GLINT).coerceIn(0f, 1f)
         spots[k + 8] = if (e.type == EnemyType.B01_ASH_GUARDIAN) 1.8f else 1f
+        spots[k + 10] = if (e.bossAttackKind == BossAttackKind.ROCK) 0.84f else 0.62f
         spots[k + 9] = if (e.type == EnemyType.E02_PAPER_WATCHER) (if (e.facingRight) 1f else -1f) else 0f
     }
 
@@ -78,7 +82,8 @@ internal class EnemyWarnings {
             val q = spots[k + 6]
             val flare = spots[k + 7]
             val big = spots[k + 8]
-            val rise = (q * 4f).coerceAtMost(1f)
+            // The Guardian's light waits for its hand to be up there
+            val rise = if (big > 1f) ((q - spots[k + 10]) * 6f).coerceIn(0f, 1f) else (q * 4f).coerceAtMost(1f)
             val eyeX = spots[k]
             val eyeY = spots[k + 1]
             val hx = spots[k + 2]
@@ -124,7 +129,7 @@ internal class EnemyWarnings {
 
     private companion object {
         const val MAX = 6
-        const val STRIDE = 10
+        const val STRIDE = 11
         val EYES = lightTint(Color(0xFFFF4A1C))
         val CORE = lightTint(Color(0xFFFFE0A8))
         val HEAT = lightTint(Color(0xFFFF7A2A))

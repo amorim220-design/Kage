@@ -120,7 +120,8 @@ internal fun BodyMotion.driveKage(p: PlayerState, pose: KagePose, look: KageLook
     step(dt, pace, if (p.action == KageAction.RUN) 0f else p.vx)
 }
 
-internal fun BodyMotion.driveEnemy(e: EnemyEntity, image: ImageBitmap, assets: KageAssetStore, now: Float, tall: Float) {
+/** @param unit world units to a pixel of the drawing; [flows] when the drawings already are an even movement */
+internal fun BodyMotion.driveEnemy(e: EnemyEntity, image: ImageBitmap, shapes: BodyShapes, now: Float, unit: Float, flows: Boolean = false) {
     val dt = tick(now)
     val boss = e.type == EnemyType.B01_ASH_GUARDIAN
     val height = e.y - GameConstants.groundElevationAt(e.x)
@@ -158,7 +159,8 @@ internal fun BodyMotion.driveEnemy(e: EnemyEntity, image: ImageBitmap, assets: K
 
     // Turned around by the blow, and back
     val turned = !boss && e.react == HitReact.TWISTED && e.reactAge < 0.13f && (e.behavior == EnemyBehavior.HURT || e.behavior == EnemyBehavior.DEAD)
-    show(image, assets.shapes.of(image), e.facingRight != turned, tall / image.height)
+    show(image, shapes.of(image), e.facingRight != turned, unit, bridge = !flows || tag2 != e.behavior)
+    tag2 = e.behavior
     pivot += ((if (aloft) 0.95f else 0f) - pivot) * (dt * 22f).coerceAtMost(1f)
 
     val hurt = e.behavior == EnemyBehavior.HURT || e.behavior == EnemyBehavior.STAGGER || e.behavior == EnemyBehavior.DEAD
@@ -180,7 +182,7 @@ internal fun BodyMotion.driveEnemy(e: EnemyEntity, image: ImageBitmap, assets: K
         else -> 0f
     }
     val pace = when {
-        boss -> if (e.behavior == EnemyBehavior.ATTACK) 34f else 15f
+        boss -> if (e.behavior == EnemyBehavior.ATTACK) 46f else if (e.behavior == EnemyBehavior.TELEGRAPH) 30f else 22f
         down -> 26f
         e.behavior == EnemyBehavior.HURT || e.behavior == EnemyBehavior.DEAD -> if (e.reactAge < 0.12f) 44f else 20f
         e.behavior == EnemyBehavior.ATTACK || e.behavior == EnemyBehavior.TELEGRAPH -> 34f

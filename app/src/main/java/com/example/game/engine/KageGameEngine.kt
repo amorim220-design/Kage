@@ -22,6 +22,8 @@ class KageGameEngine {
     private var slowScale = 1f
     private var slowTimer = 0f
     private var victoryTimer = 0f
+    /** The last blow has landed and the Guardian is coming apart. */
+    val won: Boolean get() = victoryTimer > 0f
 
     var screenMode: ScreenMode = ScreenMode.TITLE
     var cameraX: Float = 6.0f
@@ -185,6 +187,9 @@ class KageGameEngine {
             e.side = 0
             e.bossChainLeft = 0
             e.bossBreath = 0f
+            e.hop = 0f
+            e.turning = 0f
+            e.far = 0f
         }
         if (!checkpointReached) enemies.removeAll { it.reinforcement > 0 }     // they come again with their fight
         resetPlayerAt(spawnX)
@@ -689,7 +694,9 @@ class KageGameEngine {
 
     fun damageEnemy(e: EnemyEntity, damage: Int, knockDir: Float, isHeavy: Boolean, breaks: Boolean = isHeavy) {
         if (e.behavior == EnemyBehavior.DEAD) return
-        e.hp = (e.hp - damage).coerceAtLeast(if (training?.options?.endless == true) 1 else 0)
+        // While its bell bursts the Guardian is made of fire: the blade does little
+        @Suppress("NAME_SHADOWING") val damage = if (e.turning > 0f) (damage * 0.25f).toInt().coerceAtLeast(1) else damage
+        e.hp = (e.hp - damage).coerceAtLeast(training?.floor(e) ?: 0)
         e.hitFlashTimer = 0.045f
         showDamage(e, damage, if (isHeavy) 0xFF5DE7FFL else 0xFFEDF2FAL)
 
@@ -708,8 +715,8 @@ class KageGameEngine {
                 fx.zoom(0.06f)
                 slowMotion(0.30f, 0.7f)
                 addCameraShake(0.35f)
-                spawnVfx(VfxKind.SHOCK_RING, e.x, e.y + 1.2f, true, 0.65f, colorArgb = 0xFF5DE7FFL)
-                if (training == null) victoryTimer = 1.4f          // lets the last cut be seen before the screen comes in
+                fx.flash(FxFlash(FxSheet.EMBER_BURST, e.x, e.y + 2.4f, 4.6f, 0.34f))
+                if (training == null) victoryTimer = GameConstants.B01_FALL + 0.9f     // lets the body come apart before the screen comes in
             }
             return
         }
@@ -724,7 +731,7 @@ class KageGameEngine {
 
     /** Quick hits add up in one number instead of piling several on top of each other. */
     private fun showDamage(e: EnemyEntity, damage: Int, color: Long) {
-        val y = e.y + (if (e.type == EnemyType.B01_ASH_GUARDIAN) 1.45f else 1.05f) + 1.15f + (e.id % 3) * 0.30f
+        val y = e.y + (if (e.type == EnemyType.B01_ASH_GUARDIAN) 2.0f else 1.05f) + 1.15f + (e.id % 3) * 0.30f
         val shown = e.damageShown
         if (shown != null && shown.age < 0.32f && worldTime - e.damageSince < 1.0f) {
             e.damageSum += damage
@@ -816,9 +823,8 @@ class KageGameEngine {
     }
 
     fun triggerBossPhase2Effects(boss: EnemyEntity) {
-        addCameraShake(0.35f)
-        spawnVfx(VfxKind.SHOCK_RING, boss.x, boss.y + 1.2f, true, 0.60f, colorArgb = 0xFF915CD6L)
-        showDialogue("Guardião de Cinzas", "O sino racha em brasas — ETAPA II: cuidado com as linhas de cinzas!", 4.5f)
+        addCameraShake(0.15f)
+        showDialogue("Guardião de Cinzas", "O sino se parte em brasas. ETAPA II: desvie da investida e saia das marcas no chão!", 4.5f)
     }
 
     fun spawnProjectile(
@@ -830,7 +836,8 @@ class KageGameEngine {
         fromPlayer: Boolean,
         life: Float,
         radius: Float,
-        warn: Float = 0f
+        warn: Float = 0f,
+        vy: Float = 0f
     ) {
         projectiles.add(
             ProjectileEntity(
@@ -844,7 +851,8 @@ class KageGameEngine {
                 life = life,
                 maxLife = life,
                 radius = radius,
-                warn = warn
+                warn = warn,
+                vy = vy
             )
         )
     }
@@ -864,6 +872,33 @@ class KageGameEngine {
             proj.x += proj.vx * dt
             if (proj.kind == ProjectileKind.B01_SHOCKWAVE) {
                 proj.y = GameConstants.groundElevationAt(proj.x) + 0.32f
+            }
+
+            if (proj.kind == ProjectileKind.B01_ROCK) {
+                proj.vy -= EnemyDirector.ROCK_GRAVITY * dt
+                proj.y += proj.vy * dt
+                val g = GameConstants.groundElevationAt(proj.x)
+                if (proj.y <= g + 0.25f) {
+                    breakRock(proj.x, g + 0.2f)
+                    addCameraShake(0.12f)
+                    if (abs(player.x - proj.x) <= 0.95f && player.y - g <= 0.9f) applyDamageToPlayer(proj.damage, null, if (proj.vx >= 0f) 1f else -1f, parryable = false)
+                    iter.remove()
+                    continue
+                }
+            }
+
+            if (proj.kind == ProjectileKind.B01_EMBER) {
+                // Its shadow glows on the ground until it falls there
+                val elapsed = proj.maxLife - proj.life
+                if (elapsed >= proj.warn && !proj.triggered) {
+                    proj.triggered = true
+                    fx.flash(FxFlash(FxSheet.EMBER_SLAM, proj.x, proj.y, 1.9f, 0.30f))
+                    fx.emberSpray(proj.x, proj.y + 0.2f, 1f, 2)
+                    fx.emberSpray(proj.x, proj.y + 0.2f, -1f, 2)
+                    fx.cue("brasa")
+                    if (abs(player.x - proj.x) <= proj.radius + GameConstants.KAGE_HALF_WIDTH * 0.5f && player.y - proj.y <= 1.6f) applyDamageToPlayer(proj.damage, null, if (player.x >= proj.x) 1f else -1f, parryable = false)
+                }
+                continue
             }
 
             if (proj.kind == ProjectileKind.B01_ASH_PILLAR) {
@@ -887,7 +922,7 @@ class KageGameEngine {
             if (proj.fromPlayer) {
                 for (e in enemies) {
                     if (e.behavior == EnemyBehavior.DEAD || proj.hitIds.contains(e.id)) continue
-                    val eh = if (e.type == EnemyType.B01_ASH_GUARDIAN) 2.7f else 1.75f
+                    val eh = if (e.type == EnemyType.B01_ASH_GUARDIAN) 3.7f else 1.75f
                     val ew = if (e.type == EnemyType.B01_ASH_GUARDIAN) 1.2f else 0.55f
                     if (abs(e.x - proj.x) <= (proj.radius + ew) && proj.y in (e.y - 0.3f)..(e.y + eh + 0.3f)) {
                         proj.hitIds.add(e.id)
@@ -904,13 +939,15 @@ class KageGameEngine {
                 val verticalHit = if (proj.kind == ProjectileKind.B01_SHOCKWAVE) {
                     // Low shockwave can be jumped cleanly!
                     player.y <= proj.y + 0.42f
+                } else if (proj.kind == ProjectileKind.B01_BELL_RING) {
+                    true                                        // taller than any jump
                 } else {
                     abs(kageCenterY - proj.y) <= 0.92f
                 }
 
                 if (abs(player.x - proj.x) <= (proj.radius + GameConstants.KAGE_HALF_WIDTH) && verticalHit) {
                     val knockDir = if (proj.vx >= 0f) 1f else -1f
-                    val parried = applyDamageToPlayer(proj.damage, null, knockDir, parryable = proj.kind == ProjectileKind.E02_ARROW)
+                    val parried = applyDamageToPlayer(proj.damage, null, knockDir, parryable = proj.kind == ProjectileKind.E02_ARROW || proj.kind == ProjectileKind.B01_BELL_RING || proj.kind == ProjectileKind.B01_ROCK)
                     if (parried && proj.kind == ProjectileKind.E02_ARROW) {
                         // Reflect arrow right back!
                         proj.vx = -proj.vx * 1.35f
@@ -930,12 +967,21 @@ class KageGameEngine {
                         )
                         proj.active = false
                     } else {
-                        proj.active = false
+                        if (proj.kind == ProjectileKind.B01_ROCK) breakRock(proj.x, proj.y)
+                        // Whoever dashes through the ring is through it
+                        proj.active = proj.kind == ProjectileKind.B01_BELL_RING && !parried && player.invulnTimer > 0f && player.action == KageAction.DASH
                     }
                 }
             }
         }
         returned?.let { projectiles.add(it) }
+    }
+
+    private fun breakRock(x: Float, y: Float) {
+        fx.flash(FxFlash(FxSheet.EMBER_BURST, x, y + 0.2f, 1.9f, 0.20f, behind = true))
+        fx.flash(FxFlash(FxSheet.SLAM, x, GameConstants.groundElevationAt(x), 2.2f, 0.26f, strength = 0.7f))
+        fx.shards(x, y + 0.2f, 9)
+        fx.cue("pedra")
     }
 
     private fun updateZonesAndStory(dt: Float) {
@@ -974,7 +1020,7 @@ class KageGameEngine {
             bossArenaLocked = true
             if (!playedBossBeat) {
                 playedBossBeat = true
-                showDialogue("Santuário do Sino", "O Guardião de Cinzas desperta! Salte a onda rasteira e aproveite o núcleo exposto.", 5.2f)
+                showDialogue("Santuário do Sino", "O Guardião de Cinzas desperta! Salte a onda rasteira, apare o anel do sino e bata com o núcleo exposto.", 5.2f)
             }
         }
     }

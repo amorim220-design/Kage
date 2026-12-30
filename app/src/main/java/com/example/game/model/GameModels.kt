@@ -213,10 +213,19 @@ enum class EnemyBehavior {
     DEAD
 }
 
-enum class BossAttackKind {
-    SLAM,
-    SWIPE,
-    ASH_LINES
+/**
+ * What the Guardian of Ash can do. The first five are its first stage, the last three the second.
+ * Seconds: how long the warning lasts, how long the blow itself runs, and when in it the blow lands.
+ */
+enum class BossAttackKind(val warning: Float, val blow: Float, val lands: Float) {
+    SLAM(0.78f, 0.48f, 0.10f),      // fist on the ground: a wave runs along it, to be jumped
+    SWIPE(0.58f, 0.40f, 0.07f),
+    LEAP(0.62f, 1.12f, 0.80f),      // comes down where Kage was
+    BELL(0.80f, 0.78f, 0.42f),      // a ring of sound, to be parried or dashed through
+    ROCK(1.10f, 0.56f, 0.14f),      // torn from the ground and thrown
+    DOUBLE(0.74f, 0.62f, 0.16f),    // both burning fists: lines of ash, and then its core is open
+    CHARGE(0.66f, 1.60f, 0.0f),     // runs at Kage; dazed if it meets the end of the yard
+    EMBERS(0.80f, 1.10f, 0.10f)     // burning rain
 }
 
 data class EnemyEntity(
@@ -255,6 +264,13 @@ data class EnemyEntity(
     var answering: Boolean = false,      // striking back: light cuts no longer stop it
     var side: Int = 0,                   // which side of Kage it wants, 0 for any
     var bossChainLeft: Int = 0,
+    var since: Float = 0f,               // how long it has been doing what it is doing
+    var sinceOf: EnemyBehavior = EnemyBehavior.IDLE,
+    var hop: Float = 0f,                 // height of the Guardian's leap
+    var aimX: Float = 0f,                // where that leap comes down
+    var fromX: Float = 0f,
+    var turning: Float = 0f,             // seconds left of the change to the second stage
+    var far: Float = 0f,                 // how long Kage has kept away
     var bossBreath: Float = 0f,
     // Reaction to being hit
     var juggleHits: Int = 0,
@@ -269,7 +285,10 @@ enum class ProjectileKind {
     E02_ARROW,
     KAGE_LIGHTNING_WAVE,
     B01_SHOCKWAVE,
-    B01_ASH_PILLAR
+    B01_ASH_PILLAR,
+    B01_BELL_RING,
+    B01_ROCK,
+    B01_EMBER
 }
 
 data class ProjectileEntity(
@@ -286,6 +305,7 @@ data class ProjectileEntity(
     var active: Boolean = true,
     var triggered: Boolean = false,
     val warn: Float = 0f,                // time of warning before it can hurt
+    var vy: Float = 0f,                  // of what is thrown in an arc
     val hitIds: MutableSet<Int> = mutableSetOf()
 )
 

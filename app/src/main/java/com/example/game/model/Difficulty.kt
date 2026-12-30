@@ -27,9 +27,9 @@ enum class Difficulty(
     /** Seconds before the Guardian can be brought to its knees again by the last cut of a combo. */
     val bossBreath: Float
 ) {
-    EASY("FÁCIL", "Poucos inimigos, com tempo para respirar.", 1f, 1f, 1f, 1f, 1f, 1f, 2, Int.MAX_VALUE, 0, 2, 1, 0f),
-    MEDIUM("MÉDIO", "Inimigos mais rápidos e em maior número, até 3 de uma vez.", 1.35f, 1.25f, 1.25f, 0.80f, 1.35f, 0.45f, 3, 3, 1, 3, 2, 5f),
-    HARD("DIFÍCIL", "4 de uma vez em cima de você, atacando sem parar.", 1.40f, 1.35f, 1.35f, 0.66f, 1.60f, 0.12f, 4, 2, 2, 4, 2, 7f);
+    EASY("FÁCIL", "Poucos inimigos, com tempo para respirar.", 1f, 1f, 1f, 1f, 1f, 1f, 2, Int.MAX_VALUE, 0, 2, 1, 4f),
+    MEDIUM("MÉDIO", "Inimigos mais rápidos e em maior número, até 3 de uma vez.", 1.35f, 1.25f, 1.25f, 0.80f, 1.35f, 0.45f, 3, 3, 1, 3, 2, 6f),
+    HARD("DIFÍCIL", "4 de uma vez em cima de você, atacando sem parar.", 1.40f, 1.35f, 1.35f, 0.66f, 1.60f, 0.12f, 4, 2, 2, 4, 2, 8f);
 
     val surrounds: Boolean get() = reinforcements > 0
 

@@ -42,7 +42,7 @@ class FxSwing(
     var age = -delay
 }
 
-class FxSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val life: Float, val size: Float, val warm: Boolean, val gravity: Float, val heal: Boolean = false) {
+class FxSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, val life: Float, val size: Float, val warm: Boolean, val gravity: Float, val heal: Boolean = false, val stone: Boolean = false) {
     var age = 0f
 }
 
@@ -181,6 +181,11 @@ class CombatFx {
                 0.5f + 0.8f * Random.nextFloat(), 0.10f + 0.12f * Random.nextFloat(), true, -1.2f
             )
         )
+    }
+
+    /** Bits of a broken rock. */
+    fun shards(x: Float, y: Float, count: Int) = repeat(count) {
+        add(FxSpark(x, y, (Random.nextFloat() - 0.5f) * 11f, 3f + 6f * Random.nextFloat(), 0.45f + 0.3f * Random.nextFloat(), 0.035f + 0.05f * Random.nextFloat(), false, 24f, stone = true))
     }
 
     private fun spark(x: Float, y: Float, dir: Float, spread: Float, warm: Boolean) {
