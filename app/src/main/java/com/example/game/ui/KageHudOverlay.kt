@@ -133,7 +133,7 @@ fun KageHudOverlay(
                             modifier = Modifier.border(1.dp, KageCopper.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
                         ) {
                             Text(
-                                text = "${hud.zone.code} · ${hud.zone.displayName}",
+                                text = hud.roomName,
                                 style = MaterialTheme.typography.labelSmall.copy(color = KageAshText),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                                 maxLines = 1
@@ -237,12 +237,12 @@ fun KageHudOverlay(
             // The Guardian is tall: what is said in that fight goes under the path, off its head and arms
             if (hud.bossActive) DialogueStrip(hud.dialogue, short, Modifier.widthIn(max = if (short) 236.dp else 330.dp))
             // Interact prompt near R01
-            AnimatedVisibility(visible = hud.nearR01, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(visible = hud.prompt != null, enter = fadeIn(), exit = fadeOut()) {
                 Surface(
                     color = KageIndigo.copy(alpha = 0.92f),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
-                        .testTag("interact_r01_button")
+                        .testTag("interact_button")
                         .heightIn(min = 48.dp)
                         .border(1.5.dp, KageAmber, RoundedCornerShape(8.dp))
                         .clickable { onInteractClick() }
@@ -259,7 +259,7 @@ fun KageHudOverlay(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "[E] ${stringResource(R.string.btn_interact)}",
+                            text = hud.prompt.orEmpty(),
                             style = MaterialTheme.typography.labelLarge.copy(color = KageAmber)
                         )
                     }

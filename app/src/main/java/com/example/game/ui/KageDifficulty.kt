@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.game.model.Difficulty
-import com.example.game.model.ZoneId
 import com.example.ui.theme.*
 
 /** The difficulty chosen last, remembered between sessions. */
@@ -52,7 +51,7 @@ internal val Difficulty.color: Color
 
 /** Shown before every start: one tap on a card picks the mode and begins. */
 @Composable
-fun DifficultyScreen(zone: ZoneId, current: Difficulty, onPick: (Difficulty) -> Unit, onDismiss: () -> Unit) {
+fun DifficultyScreen(where: String, current: Difficulty, onPick: (Difficulty) -> Unit, onDismiss: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -73,7 +72,7 @@ fun DifficultyScreen(zone: ZoneId, current: Difficulty, onPick: (Difficulty) -> 
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.difficulty_title), style = MaterialTheme.typography.headlineMedium.copy(color = KageAmber))
-                    Text("${zone.code} · ${zone.displayName}", style = MaterialTheme.typography.labelSmall.copy(color = KageMutedText))
+                    Text(where, style = MaterialTheme.typography.labelSmall.copy(color = KageMutedText))
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterEnd)) {
                     Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_close), tint = KageAshText)

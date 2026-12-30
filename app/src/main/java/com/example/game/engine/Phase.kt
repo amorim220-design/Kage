@@ -141,7 +141,8 @@ class Phase(val level: Level, private val keeper: SaveKeeper) {
             engine.player.hp = engine.player.maxHp
             engine.player.healCharges = flasks
             keep(engine, script.atX)
-        } else fade = 1f
+        } else if (END in flags) engine.phaseOver()
+        else fade = 1f
     }
 
     fun bossFell(engine: KageGameEngine) {
@@ -306,8 +307,16 @@ class Phase(val level: Level, private val keeper: SaveKeeper) {
             fight?.closes == true && t?.kind != "alavanca" -> null
             t != null -> when (t.kind) { "alavanca" -> "PUXAR"; "lanterna" -> "ACENDER"; else -> "PEGAR" }
             doorway != null -> "ENTRAR"
-            else -> null
+            else -> ladderHere(engine)?.let { if (it > 0) "SUBIR" else "DESCER" }
         }
+    }
+
+    /** At the foot of a ladder 1, at its head -1, elsewhere null. For whoever plays with buttons that have no up and down. */
+    private fun ladderHere(engine: KageGameEngine): Int? {
+        val p = engine.player
+        if (!p.onGround || (p.action != KageAction.IDLE && p.action != KageAction.RUN)) return null
+        val l = room.ladders.firstOrNull { abs(it.x - p.x) < 0.60f && p.y > it.y0 - 0.2f && p.y < it.y1 + 0.2f } ?: return null
+        return if (p.y < l.y1 - 1f) 1 else -1
     }
 
     /** Where a thing stands. What can be broken stands under its own block, not on it. */
@@ -341,8 +350,8 @@ class Phase(val level: Level, private val keeper: SaveKeeper) {
             }
             return true
         }
-        val d = doorway ?: return false
-        go(engine, d)
+        val d = doorway
+        if (d != null) go(engine, d) else engine.input.climbs = ladderHere(engine) ?: return false
         return true
     }
 
@@ -361,7 +370,8 @@ class Phase(val level: Level, private val keeper: SaveKeeper) {
         leaving = {
             if (d.to == END) {
                 flags.add(END)
-                engine.phaseOver()
+                keep(engine, engine.player.x)
+                if (END in level.scenes) play(engine, END) else engine.phaseOver()
             } else enter(engine, level.room(d.to), d.atX, d.atY, fresh = false)
         }
     }

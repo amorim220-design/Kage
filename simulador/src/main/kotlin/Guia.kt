@@ -34,7 +34,7 @@ class Guia(val luta: Pessoa) {
         // Quebra o que está no caminho
         val pedra = f.room.things.firstOrNull { it.kind in Phase.BREAKABLE && it.id !in f.flags && abs(it.x - p.x) < 2.3f + it.wide * 0.5f && f.room.blocks.any { b -> b.id == it.id } && it.x > p.x }
         if (pedra != null && p.onGround) { i.moveRight = p.x < pedra.x - 2.0f - pedra.wide * 0.3f; p.facingRight = true; if (pedra.kind == "raizes") { p.energy = maxOf(p.energy, 30f); i.powerPressed = true } else if (p.action == KageAction.IDLE || p.action == KageAction.RUN) i.heavyPressed = true; return }
-        if (f.prompt != null && f.prompt != "ENTRAR") { i.interactPressed = true; return }
+        if (f.prompt != null && f.prompt !in setOf("ENTRAR", "SUBIR", "DESCER")) { i.interactPressed = true; return }
         val rota = f.room.path
         val resta = if (f.fight != null) e.enemies.filter { it.behavior != EnemyBehavior.DEAD }.minByOrNull { abs(it.x - p.x) + 3 * abs(it.y - p.y) } else null
         if (preso > 6f && resta == null) {

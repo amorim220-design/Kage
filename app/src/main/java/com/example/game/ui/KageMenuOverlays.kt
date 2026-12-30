@@ -6,8 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,7 +43,8 @@ import com.example.R
 import com.example.game.assets.KageAssetStore
 import com.example.game.model.Difficulty
 import com.example.game.model.HudSnapshot
-import com.example.game.model.ZoneId
+import com.example.game.model.Room
+import com.example.game.model.SavedGame
 import com.example.ui.theme.*
 
 @Composable
@@ -53,16 +52,19 @@ fun KageTitleScreen(
     assets: KageAssetStore,
     moveControl: MoveControlSetting,
     difficulty: Difficulty,
-    onStartZone: (ZoneId, Difficulty) -> Unit,
+    saved: SavedGame?,
+    onContinue: () -> Unit,
+    onStart: (Room?, Difficulty) -> Unit,
     onArrange: () -> Unit,
     onArena: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showControlsModal by remember { mutableStateOf(false) }
     var showZones by remember { mutableStateOf(false) }
-    var starting by remember { mutableStateOf<ZoneId?>(null) }
-    BackHandler(enabled = starting != null || showControlsModal || showZones) {
-        if (starting != null) starting = null else if (showControlsModal) showControlsModal = false else showZones = false
+    var starting by remember { mutableStateOf<Start?>(null) }
+    var asking by remember { mutableStateOf(false) }
+    BackHandler(enabled = starting != null || showControlsModal || showZones || asking) {
+        if (starting != null) starting = null else if (asking) asking = false else if (showControlsModal) showControlsModal = false else showZones = false
     }
     // The cover is only in memory while the title is on the screen
     val context = LocalContext.current
@@ -91,7 +93,7 @@ fun KageTitleScreen(
                 .size(fullWidth * 0.295f, fullHeight * 0.128f)
                 .clip(RoundedCornerShape(8.dp))
                 .testTag("title_play_button")
-                .clickable(role = Role.Button) { starting = ZoneId.Z01 }
+                .clickable(role = Role.Button) { if (saved != null) asking = true else starting = Start(null) }
                 .semantics { text = AnnotatedString(play) }
         )
         val rowHeight = fullHeight * 0.088f
@@ -108,15 +110,19 @@ fun KageTitleScreen(
             )
         }
 
-        if (showZones) ZonePicker(assets, onPick = { starting = it }, onDismiss = { showZones = false })
+        if (showZones) RoomPicker(assets.level, assets, onPick = { starting = Start(it) }, onDismiss = { showZones = false })
+        if (asking && saved != null) ContinuePanel(saved, assets.level, onContinue, onNew = { asking = false; starting = Start(null) }, onDismiss = { asking = false })
         if (showControlsModal) {
             ControlsHelpModal(moveControl, onArrange = onArrange, onDismiss = { showControlsModal = false })
         }
-        starting?.let { zone ->
-            DifficultyScreen(zone, difficulty, onPick = { onStartZone(zone, it) }, onDismiss = { starting = null })
+        starting?.let { start ->
+            DifficultyScreen(start.room?.name ?: assets.level.title, difficulty, onPick = { onStart(start.room, it) }, onDismiss = { starting = null })
         }
     }
 }
+
+/** What is about to begin: the phase from its opening, or from one of its rooms. */
+private class Start(val room: Room?)
 
 private const val COVER_SHAPE = 2400f / 1079f
 
@@ -151,72 +157,6 @@ private fun CoverItem(text: String, letters: TextUnit, line: Boolean, modifier: 
 private val COVER_GOLD = Color(0xFFC9964E)
 private val COVER_IVORY = Color(0xFFF1E9DC)
 
-/** The four zones, with their own pictures, over the cover. */
-@Composable
-private fun ZonePicker(assets: KageAssetStore, onPick: (ZoneId) -> Unit, onDismiss: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(KageGraphiteDeep.copy(alpha = 0.80f))
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onDismiss),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.menu_zone_select),
-                style = MaterialTheme.typography.headlineMedium.copy(color = KageAshText)
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(ZoneId.entries) { zone -> ZoneCard(zone = zone, artwork = assets.zoneArt[zone.index], onClick = { onPick(zone) }) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ZoneCard(
-    zone: ZoneId,
-    artwork: androidx.compose.ui.graphics.ImageBitmap,
-    onClick: () -> Unit
-) {
-    Surface(
-        color = KageGraphite.copy(alpha = 0.92f),
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier
-            .width(158.dp)
-            .height(142.dp)
-            .testTag("zone_card_${zone.code}")
-            .border(1.5.dp, KageCopper, RoundedCornerShape(10.dp))
-            .clickable { onClick() }
-    ) {
-        Column {
-            Image(
-                bitmap = artwork,
-                contentDescription = zone.displayName,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(88.dp)
-            )
-            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-                Text(
-                    text = zone.code,
-                    style = MaterialTheme.typography.labelSmall.copy(color = KageElectricCyan)
-                )
-                Text(
-                    text = zone.displayName,
-                    style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText, fontSize = 12.sp),
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun KagePauseOverlay(
     hud: HudSnapshot,
@@ -225,7 +165,8 @@ fun KagePauseOverlay(
     onArrange: () -> Unit,
     onResume: () -> Unit,
     onRestartCheckpoint: () -> Unit,
-    onJumpZone: (ZoneId) -> Unit,
+    musicOn: Boolean,
+    onMusic: (Boolean) -> Unit,
     onBackTitle: () -> Unit
 ) {
     var showControls by remember { mutableStateOf(false) }
@@ -257,7 +198,7 @@ fun KagePauseOverlay(
                     style = MaterialTheme.typography.headlineMedium.copy(color = KageAmber)
                 )
                 Text(
-                    text = "${hud.zone.code} · ${hud.zone.displayName}  |  Inimigos: ${hud.defeatedCount}/${hud.totalEnemies}  |  R01: ${if (hud.r01Collected) "Coletado" else "Pendente"}",
+                    text = "${hud.roomName}  ·  ${clockOf(hud.playedSeconds)}  ·  Registro: ${if (hud.r01Collected) "encontrado" else "não encontrado"}",
                     style = MaterialTheme.typography.labelSmall.copy(color = KageMutedText),
                     textAlign = TextAlign.Center
                 )
@@ -290,22 +231,21 @@ fun KagePauseOverlay(
                     MoveControlPicker(moveControl)
                     ArrangeButton(onArrange)
                 }
-                DifficultyPicker(hud.difficulty, onDifficulty)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    DifficultyPicker(hud.difficulty, onDifficulty)
+                    OutlinedButton(
+                        onClick = { onMusic(!musicOn) },
+                        shape = RoundedCornerShape(8.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (musicOn) KageElectricCyan else KageIndigoLight),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("pause_music")
+                    ) {
+                        Text(stringResource(if (musicOn) R.string.music_on else R.string.music_off), style = MaterialTheme.typography.labelSmall.copy(color = if (musicOn) KageElectricCyan else KageMutedText), maxLines = 1)
+                    }
+                }
 
                 if (showControls) {
                     ControlsSummaryBox()
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ZoneId.entries.forEach { z ->
-                        OutlinedButton(
-                            onClick = { onJumpZone(z) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        ) {
-                            Text(z.code, style = MaterialTheme.typography.labelSmall.copy(color = KageAmber))
-                        }
-                    }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -330,8 +270,7 @@ fun KagePauseOverlay(
 }
 
 @Composable
-fun KageOutcomeOverlay(
-    isVictory: Boolean,
+fun KageDefeatOverlay(
     hud: HudSnapshot,
     onDifficulty: (Difficulty) -> Unit,
     onPrimaryAction: () -> Unit,
@@ -350,7 +289,7 @@ fun KageOutcomeOverlay(
             modifier = Modifier
                 .widthIn(max = 540.dp)
                 .fillMaxWidth(0.86f)
-                .border(2.dp, if (isVictory) KageElectricCyan else KageDangerRed, RoundedCornerShape(14.dp))
+                .border(2.dp, KageDangerRed, RoundedCornerShape(14.dp))
         ) {
             Column(
                 modifier = Modifier.padding(22.dp),
@@ -358,25 +297,19 @@ fun KageOutcomeOverlay(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = stringResource(if (isVictory) R.string.victory_title else R.string.defeat_title),
+                    text = stringResource(R.string.defeat_title),
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        color = if (isVictory) KageElectricCyan else KageDangerRed
+                        color = KageDangerRed
                     ),
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = stringResource(if (isVictory) R.string.victory_subtitle else R.string.defeat_subtitle),
+                    text = stringResource(R.string.defeat_subtitle),
                     style = MaterialTheme.typography.bodyMedium.copy(color = KageAshText),
                     textAlign = TextAlign.Center
                 )
-                if (isVictory) {
-                    Text(
-                        text = "Modo: ${hud.difficulty.title.lowercase().replaceFirstChar(Char::uppercase)}  ·  Inimigos derrotados: ${hud.defeatedCount}/${hud.totalEnemies}  ·  Registro R01: ${if (hud.r01Collected) "Encontrado" else "Não coletado"}",
-                        style = MaterialTheme.typography.labelSmall.copy(color = KageAmber)
-                    )
-                }
                 // After a fall the mode can change at no cost: the stage goes on from the same checkpoint
-                if (!isVictory) DifficultyPicker(hud.difficulty, onDifficulty)
+                DifficultyPicker(hud.difficulty, onDifficulty)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(
                         onClick = onPrimaryAction,
@@ -386,7 +319,7 @@ fun KageOutcomeOverlay(
                             .height(48.dp)
                     ) {
                         Text(
-                            text = stringResource(if (isVictory) R.string.menu_restart_stage else R.string.menu_restart_checkpoint),
+                            text = stringResource(R.string.menu_restart_checkpoint),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }

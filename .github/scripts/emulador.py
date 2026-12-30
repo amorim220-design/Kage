@@ -29,14 +29,39 @@ def toca(texto):
     x0, y0, x1, y1 = map(int, re.search(r'text="' + re.escape(texto) + r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ui).groups())
     sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}")
 
-def comeca(modo, nome=None):
-    """JOGAR abre a escolha de dificuldade; o cartão começa a fase"""
-    toca("JOGAR"); time.sleep(1.5)
+def tem(texto):
+    sh("uiautomator dump /sdcard/ui.xml"); return f'text="{texto}' in sh("cat /sdcard/ui.xml")
+
+def comeca(modo, nome=None, sala="Pátio"):
+    """ESCOLHER TRECHO abre a lista de salas, a sala abre a escolha de dificuldade, e o cartão começa"""
+    toca("ESCOLHER TRECHO"); time.sleep(1.5)
+    for _ in range(9):
+        if tem(sala): break
+        sh("input swipe 1700 540 700 540 500"); time.sleep(0.8)
+    toca(sala); time.sleep(1.2)
     if nome: foto(nome)
-    toca(modo); time.sleep(1.2)
+    toca(modo); time.sleep(2.5)
 
 # as zonas abrem por cima da capa e a volta fecha
-toca("SELECIONAR ZONA"); time.sleep(1.5); foto("01b-zonas"); sh("input keyevent KEYCODE_BACK"); time.sleep(1)
+toca("ESCOLHER TRECHO"); time.sleep(1.5); foto("01b-trechos"); sh("input keyevent KEYCODE_BACK"); time.sleep(1)
+
+# a fase do começo: a abertura, a cripta, sair e voltar pelo progresso salvo
+video = threading.Thread(target=lambda: sh("screenrecord --size 1200x540 --time-limit 75 /sdcard/fase.mp4")); video.start(); time.sleep(1)
+toca("JOGAR"); time.sleep(1.5); foto("f0-dificuldade"); toca("FÁCIL"); time.sleep(3); foto("f1-abertura-1")
+sh("input tap 1200 500"); time.sleep(3); sh("input tap 1200 500"); time.sleep(3); foto("f1-abertura-2")
+toca("PULAR CENA"); time.sleep(4); foto("f2-cripta")
+sh("input keyevent --longpress KEYCODE_D; input swipe 420 880 640 880 2500"); foto("f3-cripta-andando")
+video.join(); subprocess.run(["adb", "pull", "/sdcard/fase.mp4", str(saida / "fase.mp4")])
+sh("input keyevent KEYCODE_BACK"); time.sleep(1.5); foto("f4-pausa"); toca("VOLTAR AO T"); time.sleep(2)
+(saida / "memoria-cripta.txt").write_text(sh(f"dumpsys meminfo {pkg}"))
+for k, sala in enumerate(("Rua dos", "Telhados", "As duas", "Riacho", "Subida", "Dentro", "Sob o", "Ponte", "Escadaria", "Santu", "Port")):
+    try:
+        comeca("DIFÍCIL" if k % 2 else "FÁCIL", sala=sala)
+        for n in range(2): foto(f"s{k:02d}-{n}"); sh("input swipe 420 880 640 880 1200")
+        if k in (5, 9): (saida / f"memoria-{k}.txt").write_text(sh(f"dumpsys meminfo {pkg}"))
+        sh("input keyevent KEYCODE_BACK"); time.sleep(1); toca("VOLTAR AO T"); time.sleep(1.5)
+    except Exception as erro:
+        foto(f"s{k:02d}-erro"); print("sala", sala, repr(erro)); sh(f"am force-stop {pkg}"); sh(f"am start -W -n {pkg}/com.example.MainActivity"); time.sleep(9)
 
 # a arena de treino: a lista mostra um golpe, o polegar assume, as opções trocam o inimigo, e dá para voltar ao título
 toca("ARENA DE TREINO"); time.sleep(2.5); foto("a1-arena")

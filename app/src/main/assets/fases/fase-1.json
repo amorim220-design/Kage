@@ -3,8 +3,8 @@
 "cenas": {
   "abertura": {"musica": "abertura", "quadros": [
     {"imagem": "cenas/abertura_1", "de": [0.30, 0.52, 1.35], "ate": [0.42, 0.50, 1.15], "falas": [["", "Um sino toca ao longe. Kage abre os olhos."], ["Nami", "Você voltou. O mundo não."]]},
-    {"imagem": "cenas/abertura_1", "de": [0.62, 0.50, 1.30], "ate": [0.56, 0.52, 1.45], "falas": [["Kage", "Quem... é você?"], ["Nami", "Uma centelha do que restou."], ["Kage", "Onde está Hana?"], ["Nami", "Procure a ferreira. Ela guardou algo seu."]]},
-    {"imagem": "cenas/abertura_2", "de": [0.50, 0.55, 1.25], "ate": [0.50, 0.45, 1.05], "falas": [["Kage", "Quanto tempo?"], ["Nami", "Três anos."], ["", "O sino toca mais uma vez."]]}
+    {"imagem": "cenas/abertura_2", "de": [0.62, 0.55, 1.10], "ate": [0.52, 0.55, 1.35], "falas": [["Kage", "Quem... é você?"], ["Nami", "Uma centelha do que restou."], ["Kage", "Onde está Hana?"], ["Nami", "Procure a ferreira. Ela guardou algo seu."]]},
+    {"imagem": "cenas/abertura_3", "de": [0.52, 0.72, 1.75], "ate": [0.52, 0.50, 1.05], "falas": [["Kage", "Quanto tempo?"], ["Nami", "Três anos."], ["", "O sino toca mais uma vez."]]}
   ]},
   "mei": {"musica": "mei", "da": ["poder", "nucleo", "abrigo"], "para": "floresta", "em": 3.0, "quadros": [
     {"imagem": "cenas/mei_1", "de": [0.62, 0.48, 1.12], "ate": [0.50, 0.50, 1.30], "falas": [["Mei", "Sua lâmina está inteira. Você, nem tanto."], ["Kage", "Mei."], ["Mei", "Demorou para abrir os olhos."], ["Kage", "Você me trouxe de volta?"]]},

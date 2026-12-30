@@ -63,6 +63,8 @@ enum class KageAction {
 data class InputState(
     var moveLeft: Boolean = false,
     var moveRight: Boolean = false,
+    /** Asked for with the use button at a ladder: he goes on by himself, up (1) or down (-1), until its end or another order. */
+    var climbs: Int = 0,
     var moveUp: Boolean = false,
     var moveDown: Boolean = false,
     var stickX: Float = 0f,                  // the stick, -1 to 1 each way, up positive
@@ -92,8 +94,8 @@ data class InputState(
             return if (stickX > 0f) speed else -speed
         }
 
-    val aimsUp: Boolean get() = moveUp || (stickY > 0.45f && stickY > kotlin.math.abs(stickX))
-    val aimsDown: Boolean get() = moveDown || (stickY < -0.45f && -stickY > kotlin.math.abs(stickX))
+    val aimsUp: Boolean get() = moveUp || climbs > 0 || (stickY > 0.45f && stickY > kotlin.math.abs(stickX))
+    val aimsDown: Boolean get() = moveDown || climbs < 0 || (stickY < -0.45f && -stickY > kotlin.math.abs(stickX))
 
     private companion object {
         const val STICK_DEAD_ZONE = 0.18f
@@ -384,6 +386,7 @@ data class HudSnapshot(
     val nearR01: Boolean = false,
     val prompt: String? = null,          // what the use button does here
     val roomName: String = "",
+    val roomId: String = "",
     val flasks: Int = GameConstants.HEAL_MAX_CHARGES,
     val inPhase: Boolean = false,
     val playedSeconds: Float = 0f,

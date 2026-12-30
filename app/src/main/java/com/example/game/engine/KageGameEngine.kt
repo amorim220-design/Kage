@@ -520,6 +520,9 @@ class KageGameEngine {
         return e.id < Phase.FIRST_OF_WAVE && (e.x < lock.start - 0.2f || e.x > lock.endInclusive + 0.2f)
     }
 
+    /** Someone has seen Kage and is coming, or the way is closed: for the music. */
+    val inFight: Boolean get() = phase?.fight != null || enemies.any { it.behavior != EnemyBehavior.DEAD && it.behavior != EnemyBehavior.IDLE && canBeHit(it) && abs(it.x - player.x) < 11f }
+
     fun nobodyLeftNearby(): Boolean = enemies.none { it.behavior != EnemyBehavior.DEAD && canBeHit(it) && abs(it.x - player.x) < 10f }
 
     private fun updatePlayer(dt: Float) {
@@ -884,10 +887,15 @@ class KageGameEngine {
             }
             return true
         }
+        // The use button started the climb: any order of the thumb or of the sword takes over
+        if (input.climbs != 0 && (axis != 0f || p.action != KageAction.CLIMB && !p.onGround || p.jumpBufferTimer > 0f)) input.climbs = 0
         val ladder = here.room.ladders.firstOrNull { abs(it.x - p.x) < 0.62f && p.y in (it.y0 - 0.15f)..(it.y1 + 0.15f) }
         if (p.action != KageAction.CLIMB) {
             val free = p.action == KageAction.IDLE || p.action == KageAction.RUN || p.action == KageAction.JUMP_RISE || p.action == KageAction.JUMP_APEX || p.action == KageAction.JUMP_FALL || p.action == KageAction.LAND
-            if (ladder == null || !free) return false
+            if (ladder == null || !free) {
+                input.climbs = 0
+                return false
+            }
             val goesUp = input.aimsUp && p.y < ladder.y1 - 0.3f
             val goesDown = input.aimsDown && p.onGround && p.y > ladder.y0 + 0.6f && p.jumpBufferTimer <= 0f
             if (!goesUp && !goesDown) return false
@@ -923,10 +931,12 @@ class KageGameEngine {
         // Climbing, a floor just above is not under his feet
         noteFloor(ground.floor(p.x, p.y, 0f))
         if (p.y >= ladder.y1) {
+            input.climbs = 0
             p.y = ladder.y1
             p.onGround = true
             p.action = KageAction.IDLE
         } else if (p.y <= ladder.y0 || (way < 0f && p.y <= p.floorY)) {
+            input.climbs = 0
             p.y = maxOf(ladder.y0, p.floorY)
             p.onGround = true
             p.action = KageAction.IDLE
@@ -1429,6 +1439,7 @@ class KageGameEngine {
             nearR01 = nearR01,
             prompt = phase?.prompt,
             roomName = phase?.room?.name.orEmpty(),
+            roomId = phase?.room?.id.orEmpty(),
             flasks = phase?.flasks ?: GameConstants.HEAL_MAX_CHARGES,
             inPhase = phase != null,
             playedSeconds = phase?.seconds ?: 0f,

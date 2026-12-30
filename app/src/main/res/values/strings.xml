@@ -5,7 +5,7 @@
     <string name="stage_f01_title">F01 — Aldeia sem Amanhecer</string>
     <string name="menu_play">JOGAR</string>
     <string name="menu_controls">CONTROLES</string>
-    <string name="menu_zone_select">SELECIONAR ZONA</string>
+    <string name="menu_zone_select">ESCOLHER TRECHO</string>
     <string name="menu_arena">ARENA DE TREINO</string>
     <string name="menu_cover">KAGE, O Último Trovão</string>
     <string name="menu_continue">CONTINUAR</string>
@@ -78,4 +78,21 @@
     <string name="cd_close">Fechar</string>
     <string name="difficulty_title">ESCOLHA A DIFICULDADE</string>
     <string name="difficulty_last">última escolha</string>
+    <string name="scene_skip">PULAR CENA</string>
+    <string name="continue_title">CONTINUAR DE ONDE PAROU?</string>
+    <string name="new_game">NOVO JOGO</string>
+    <string name="new_game_warning">Um novo jogo apaga o progresso salvo.</string>
+    <string name="room_pick_title">ESCOLHER TRECHO</string>
+    <string name="room_pick_note">Começar por aqui não mexe no progresso salvo.</string>
+    <string name="phase_end_title">FASE 1 CONCLUÍDA</string>
+    <string name="phase_end_text">O sino se calou. O caminho para a floresta está aberto.</string>
+    <string name="phase_end_time">TEMPO</string>
+    <string name="phase_end_falls">QUEDAS</string>
+    <string name="phase_end_scroll">REGISTRO</string>
+    <string name="phase_end_mode">MODO</string>
+    <string name="found">Encontrado</string>
+    <string name="not_found">Não encontrado</string>
+    <string name="play_again">JOGAR DE NOVO</string>
+    <string name="music_on">MÚSICA LIGADA</string>
+    <string name="music_off">MÚSICA DESLIGADA</string>
 </resources>

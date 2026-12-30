@@ -1,5 +1,6 @@
 package com.example.game.assets
 
+import com.example.game.model.Level
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -64,7 +65,9 @@ class KageAssetStore(
     // E03 Barrigudo de Carvão
     val e03: Map<String, ImageBitmap>,
     // The rooms of the phase, read as Kage goes
-    val rooms: RoomArt
+    val rooms: RoomArt,
+    /** The phase itself: rooms, fights, words. */
+    val level: Level
 ) {
     /** The drawings of one version. Slow for the ones that are not the hero. */
     suspend fun look(id: String): KageLook = if (id == kage.id) kage else withContext(Dispatchers.IO) { readLook(id) }
@@ -83,6 +86,9 @@ class KageAssetStore(
 
         /** The painting of the title. It isn't kept: ten megabytes that the fight has no use for. */
         suspend fun cover(context: Context): ImageBitmap = withContext(Dispatchers.IO) { decodeAsset(context, "menu/capa.webp") }
+
+        /** A picture of a scene, only while the scene runs. Null when there is none: the words go on over the dark. */
+        suspend fun picture(context: Context, name: String): ImageBitmap? = withContext(Dispatchers.IO) { runCatching { decodeAsset(context, "$name.webp") }.getOrNull() }
 
         suspend fun load(context: Context): KageAssetStore = withContext(Dispatchers.IO) {
             fun p(name: String) = decodeAsset(context, "parallax/$name")
@@ -172,7 +178,8 @@ class KageAssetStore(
                 ),
                 e03 = listOf("idle", "walk", "windup", "attack", "recover", "hit", "stagger", "dead").associateWith { s("e03_$it.png") },
                 shapes = BodyShapes.read(measures, drawings),
-                rooms = RoomArt { decodeAsset(context, "$it.webp") }
+                rooms = RoomArt { decodeAsset(context, "$it.webp") },
+                level = Level.read(context.assets.open("fases/fase-1.json").use { it.reader().readText() })
             )
         }
     }

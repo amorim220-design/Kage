@@ -20,12 +20,19 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.game.assets.KageAssetStore
 import com.example.game.audio.CombatSounds
+import com.example.game.audio.Music
 import com.example.game.engine.KageGameEngine
 import com.example.game.model.Difficulty
 import com.example.game.model.HudSnapshot
+import com.example.game.model.EnemyType
+import com.example.game.model.MemoryKeeper
+import com.example.game.model.Room
+import com.example.game.model.SavedGame
 import com.example.game.model.ScreenMode
 import com.example.game.render.KageWorldCanvas
 import com.example.ui.theme.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun KageGameScreen(modifier: Modifier = Modifier) {
@@ -82,11 +89,14 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
     val engine = remember { KageGameEngine().apply { chooseDifficulty(difficulty.mode) } }
     val moveControl = remember { MoveControlSetting(context.applicationContext) }
     val sounds = remember { CombatSounds(context.applicationContext) }
-    DisposableEffect(sounds) { onDispose { sounds.release() } }
+    val music = remember { Music(context.applicationContext) }
+    var musicOn by remember { mutableStateOf(music.on) }
+    val keeper = remember { PhoneKeeper(context.applicationContext) }
+    DisposableEffect(sounds) { onDispose { sounds.release(); music.release() } }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner, sounds) {
         val watch = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) sounds.hush() else if (event == Lifecycle.Event.ON_RESUME) sounds.wake()
+            if (event == Lifecycle.Event.ON_PAUSE) { sounds.hush(); music.hush() } else if (event == Lifecycle.Event.ON_RESUME) { sounds.wake(); music.wake() }
         }
         owner.lifecycle.addObserver(watch)
         onDispose { owner.lifecycle.removeObserver(watch) }
@@ -115,6 +125,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
 
                 engine.stepFrame(rawDt)
                 engine.fx.drainCues(sounds::play)
+                music.update(pieceFor(engine), engine.inFight, rawDt)
                 frameTick++
 
                 // Refresh Compose HUD snapshot at ~20Hz or immediately on screen state change
@@ -125,6 +136,19 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+
+    // The pictures of the room Kage is in, and of the ones its doors lead to, read away from the thread that draws
+    LaunchedEffect(hud.roomId) {
+        val room = engine.phase?.room ?: return@LaunchedEffect
+        withContext(Dispatchers.IO) { assets.rooms.prepare(assets.level, room) }
+    }
+
+    fun begin(saved: SavedGame?, from: Room?) {
+        // Trying out a room leaves the saved game alone
+        engine.startPhase(assets.level, if (from != null) MemoryKeeper() else keeper, saved, from?.id)
+        engine.phase?.shown = { assets.rooms.ready == it.id }
+        hud = engine.buildHudSnapshot()
     }
 
     // Request keyboard focus whenever entering active play
@@ -157,6 +181,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                 engine.resetStage(keepTitle = true)
                 hud = engine.buildHudSnapshot()
             }
+            ScreenMode.SCENE -> engine.skipScene()
             ScreenMode.TITLE -> Unit
         }
     }
@@ -179,11 +204,15 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                     assets = assets,
                     moveControl = moveControl,
                     difficulty = difficulty.mode,
-                    onStartZone = { zone, mode ->
+                    saved = remember { keeper.unfinished() },
+                    onContinue = {
+                        keeper.unfinished()?.let { difficulty.choose(it.difficulty); begin(it, null) }
+                    },
+                    onStart = { room, mode ->
                         difficulty.choose(mode)
                         engine.chooseDifficulty(mode)
-                        engine.resetStage(startZone = zone, keepTitle = false)
-                        hud = engine.buildHudSnapshot()
+                        if (room == null) keeper.forget()
+                        begin(null, room)
                     },
                     onArrange = { arranging = true },
                     onArena = {
@@ -194,8 +223,9 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
             }
             else -> {
                 val arena = engine.training
+                val scene = engine.scene
                 // Live 6-layer parallax world + sprites + VFX
-                KageWorldCanvas(
+                if (scene == null) KageWorldCanvas(
                     engine = engine,
                     assets = assets,
                     frameTick = frameTick,
@@ -215,7 +245,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         engine.screenMode = ScreenMode.PAUSED
                         hud = engine.buildHudSnapshot()
                     }
-                ) else KageHudOverlay(
+                ) else if (scene == null) KageHudOverlay(
                     hud = hud,
                     onPauseClick = {
                         engine.screenMode = ScreenMode.PAUSED
@@ -229,6 +259,8 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         engine.input.interactPressed = true
                     }
                 )
+
+                if (scene != null) SceneOverlay(scene, frameTick, onNext = engine::nextLine, onSkip = engine::skipScene)
 
                 // Large multi-touch controls during active gameplay
                 if (hud.screenMode == ScreenMode.PLAYING) {
@@ -276,10 +308,8 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                                 engine.respawnAtCheckpoint()
                                 hud = engine.buildHudSnapshot()
                             },
-                            onJumpZone = { zone ->
-                                engine.resetStage(startZone = zone, keepTitle = false)
-                                hud = engine.buildHudSnapshot()
-                            },
+                            musicOn = musicOn,
+                            onMusic = { music.turn(it); musicOn = it },
                             onBackTitle = {
                                 engine.resetStage(keepTitle = true)
                                 hud = engine.buildHudSnapshot()
@@ -287,8 +317,7 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         )
                     }
                     ScreenMode.DEFEAT -> {
-                        KageOutcomeOverlay(
-                            isVictory = false,
+                        KageDefeatOverlay(
                             hud = hud,
                             onDifficulty = changeDifficulty,
                             onPrimaryAction = {
@@ -302,15 +331,10 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
                         )
                     }
                     ScreenMode.VICTORY -> {
-                        KageOutcomeOverlay(
-                            isVictory = true,
+                        PhaseEndOverlay(
                             hud = hud,
-                            onDifficulty = changeDifficulty,
-                            onPrimaryAction = {
-                                engine.resetStage(keepTitle = false)
-                                hud = engine.buildHudSnapshot()
-                            },
-                            onBackTitle = {
+                            onAgain = { keeper.forget(); begin(null, null) },
+                            onTitle = {
                                 engine.resetStage(keepTitle = true)
                                 hud = engine.buildHudSnapshot()
                             }
@@ -322,6 +346,16 @@ fun KageGameScreen(modifier: Modifier = Modifier) {
         }
         if (arranging) ControlEditorScreen(moveControl, onDone = { arranging = false })
     }
+}
+
+/** What should be heard now. */
+private fun pieceFor(engine: KageGameEngine): String {
+    if (engine.training != null) return ""
+    if (engine.screenMode == ScreenMode.TITLE) return "abertura"
+    engine.scene?.let { return it.script.music }
+    val phase = engine.phase ?: return ""
+    if (engine.bossArenaLocked) return if (engine.enemies.any { it.type == EnemyType.B01_ASH_GUARDIAN && it.bossPhase == 2 }) "chefe2" else "chefe1"
+    return phase.room.music
 }
 
 private fun handleHardwareKeyEvent(
@@ -345,6 +379,10 @@ private fun handleHardwareKeyEvent(
         }
     }
 
+    if (engine.screenMode == ScreenMode.SCENE) {
+        if (isDown && (event.key == Key.Spacebar || event.key == Key.Enter || event.key == Key.J || event.key == Key.E)) engine.nextLine()
+        return true
+    }
     if (engine.screenMode != ScreenMode.PLAYING) return false
 
     when (event.key) {
